@@ -24,6 +24,8 @@ CAPS = {
 DEFAULT_CAP = 1024
 # Full-screen backgrounds keep their own (already modest) resolution.
 BACKGROUNDS: set = set()
+# Pixel-effect atlases: exact dots and frame positions, so never resized and stored lossless.
+EXACT = {'fx_v15'}
 
 
 def convert(png: pathlib.Path) -> tuple[int, int]:
@@ -32,6 +34,12 @@ def convert(png: pathlib.Path) -> tuple[int, int]:
     im.load()
     if im.mode not in ('RGB', 'RGBA'):
         im = im.convert('RGBA')
+    out = png.with_suffix('.webp')
+    if folder in EXACT:
+        im.save(out, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+        before = png.stat().st_size
+        png.unlink()
+        return before, out.stat().st_size
     if (folder, png.stem) in BACKGROUNDS:
         cap = max(im.size)
     else:
@@ -41,7 +49,6 @@ def convert(png: pathlib.Path) -> tuple[int, int]:
         im = im.resize(
             (round(im.width * scale), round(im.height * scale)), Image.LANCZOS
         )
-    out = png.with_suffix('.webp')
     im.save(out, 'WEBP', quality=90, alpha_quality=100, method=6)
     before = png.stat().st_size
     png.unlink()

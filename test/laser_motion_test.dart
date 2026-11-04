@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shootingstar/data/aircraft_assembly.dart';
 import 'package:shootingstar/game/battle_painter.dart';
 import 'package:shootingstar/game/engine.dart';
-import 'package:shootingstar/game/laser_beam.dart';
+import 'package:shootingstar/game/pixel_shots.dart';
 
 GameEngine arena({bool empty = false}) => GameEngine(
   stageIndex: 0,
@@ -32,7 +32,7 @@ void main() {
       final ages = [0.0, .02, .08, .20, .285, .30];
       for (var i = 0; i < ages.length; i++) {
         final x = 60.0 + i * 120;
-        LaserBeam.paint(
+        PixelShots.laser(
           c,
           ui.Offset(x, 280),
           ui.Offset(x, 30),

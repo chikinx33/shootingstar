@@ -8,6 +8,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'pixel_fx.dart';
 import 'ship_sprite_art.dart';
 
 import 'arcade_style.dart';
@@ -22,8 +23,6 @@ class RasterAssets {
   static const grids = <String, (int, int)>{
     'enemies': (4, 3),
     'bosses': (4, 3),
-    'projectiles': (6, 4),
-    'effects': (4, 4),
     'icons': (8, 8),
     'panels': (2, 4),
     'worlds': (4, 3),
@@ -35,7 +34,11 @@ class RasterAssets {
   static Future<void> _load() async {
     try {
       // The living room comes first: it is the lobby's whole background.
-      await Future.wait([FlightSceneArt.loadLobbyHome(), UiKit.load()]);
+      await Future.wait([
+        FlightSceneArt.loadLobbyHome(),
+        UiKit.load(),
+        PixelFx.load(),
+      ]);
       await GameArt.load();
       try {
         await ShipSpriteArt.load();

@@ -17,8 +17,6 @@ abstract final class ToonAssets {
     'icons': (8, 8),
     'panels': (2, 4),
     'worlds': (4, 3),
-    'projectiles': (6, 4),
-    'effects': (4, 4),
   };
   static final images = <String, ui.Image>{};
   static Rect source(String name, int index) {

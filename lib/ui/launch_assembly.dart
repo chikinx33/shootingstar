@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../art/flight_scene_art.dart';
+import '../art/pixel_fx.dart';
 import '../art/ship_sprite_art.dart';
 import '../data/houses.dart';
 import '../l10n/app_language.dart';
@@ -373,30 +374,21 @@ class _SortiePainter extends CustomPainter {
             ? [(SortieIntro.breakAt, 0)]
             : [(SortieIntro.wingsAt, 2), (SortieIntro.weaponsAt, 3)]) {
       final d = s - at;
-      if (d < 0 || d > .35) continue;
-      final grow = Curves.easeOutCubic.transform(d / .35);
+      // the pixel spark and burst play out on their own clocks
+      if (d < 0 || d > .7) continue;
       for (final point in ShipSpriteArt.layerPoints(
         shipId,
         (id) => beat == 0 ? shed.contains(id) : SortieIntro.beatOf(id) == beat,
         hidden: hidden,
       )) {
-        ShipSpriteArt.paintFx(
+        PixelFx.draw(
           canvas,
-          'hit_spark',
+          'spark-gold-5',
           center + (point - b.center) * side,
-          side * (.18 + .32 * grow),
-          d * 6,
-          opacity: 1 - d / .35,
+          progress: d / .4,
         );
       }
-      ShipSpriteArt.paintFx(
-        canvas,
-        'level_burst',
-        center,
-        side * (.6 + 1.1 * grow),
-        0,
-        opacity: (1 - d / .35) * .7,
-      );
+      PixelFx.draw(canvas, 'levelup-gold', center, progress: d / .7);
     }
   }
 

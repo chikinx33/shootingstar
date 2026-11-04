@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../art/raster_assets.dart';
-import '../art/experience_gem_art.dart';
+import '../art/pixel_fx.dart';
+import '../art/pixel_ink.dart';
 import 'engine.dart';
 import 'world_art.dart';
 import 'combat_vfx.dart';
@@ -13,7 +13,7 @@ abstract final class ResolutionVfx {
     Canvas c,
     GameEngine g,
     bool reduced, {
-    void Function(Canvas, Offset, double)? crystal,
+    required void Function(Canvas, Offset, double) crystal,
   }) {
     // Every XP-bearing crystal remains visible; only duplicate trails are reduced.
     var index = 0;
@@ -23,17 +23,16 @@ abstract final class ResolutionVfx {
         final direction = g.position - mote.position;
         final tail =
             direction / math.max(1, direction.distance) * (12 + p * 18);
-        c.drawLine(
+        PixelInk.line(
+          c,
           mote.position - tail,
           mote.position,
-          CombatVfx.ink(CombatVfx.cyan, .55, 3),
+          CombatVfx.cyan,
+          opacity: .6,
+          tone: 3,
         );
       }
-      if (crystal == null) {
-        ExperienceGemArt.paint(c, mote.position, mote.value);
-      } else {
-        crystal(c, ExperienceCrystal.at(mote.position, mote.value), 0);
-      }
+      crystal(c, ExperienceCrystal.at(mote.position, mote.value), 0);
     }
     if (g.collectingMagnet) {
       CombatVfx.ring(
@@ -60,13 +59,11 @@ abstract final class ResolutionVfx {
           Offset(math.cos(angle), math.sin(angle)) *
               foe.radius *
               (.2 + (n % 4) * .23);
-      RasterAssets.sprite(
+      PixelFx.draw(
         c,
-        'effects',
-        (phase * 4).floor().clamp(0, 3),
+        'boom-fire-${const [9, 13, 20, 13][n % 4]}',
         at,
-        (42 + n % 4 * 22) * (.6 + .4 * math.sin(phase * math.pi)),
-        opacity: 1 - phase * .65,
+        progress: phase,
       );
     }
     if (t < BossResolution.breakupAt) {
@@ -91,14 +88,8 @@ abstract final class ResolutionVfx {
     } else {
       final age = t - BossResolution.breakupAt;
       if (age < .65) {
-        RasterAssets.sprite(
-          c,
-          'effects',
-          (age / .65 * 4).floor().clamp(0, 3),
-          foe.position,
-          160 + age * 100,
-          opacity: 1 - age,
-        );
+        PixelFx.draw(c, 'boom-fire-42', foe.position, progress: age / .65);
+        PixelFx.draw(c, 'boom-plasma-20', foe.position, progress: age / .8);
       }
       final fade = (1 - age / 1.7).clamp(0.0, 1.0);
       if (fade <= 0) return;
@@ -128,10 +119,13 @@ abstract final class ResolutionVfx {
         WorldArt.boss(c, foe, g.worldIndex, g.atmosphereTime);
         c.restore();
         if (!reduced) {
-          c.drawLine(
+          PixelInk.line(
+            c,
             foe.position + direction * distance,
             foe.position + direction * math.max(0, distance - 28),
-            CombatVfx.ink(CombatVfx.gold, fade * .4, 3),
+            CombatVfx.gold,
+            opacity: fade * .6,
+            tone: 3,
           );
         }
       }

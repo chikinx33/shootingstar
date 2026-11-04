@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shootingstar/art/experience_gem_art.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/seeded_random.dart';
 
@@ -215,31 +214,24 @@ void main() {
     },
   );
 
-  test(
-    'three original gem tiers render with distinct color and silhouette',
-    () async {
-      final recorder = ui.PictureRecorder(), canvas = ui.Canvas(recorder);
-      canvas.scale(5);
-      for (var i = 0; i < 3; i++)
-        ExperienceGemArt.paint(
-          canvas,
-          ui.Offset(16 + i * 28, 16),
-          [4.0, 8.0, 16.0][i],
-        );
-      final picture = recorder.endRecording(),
-          image = await picture.toImage(440, 160);
-      final png = await image.toByteData(format: ui.ImageByteFormat.png);
-      final dir = Directory('.local/experience-v61')
-        ..createSync(recursive: true);
-      File('${dir.path}/gem-tiers.png')
-          .writeAsBytesSync(png!.buffer.asUint8List());
-      final pixels = await image.toByteData();
-      final green = pixels!.getUint32((70 * 440 + 90) * 4);
-      final blue = pixels.getUint32((70 * 440 + 230) * 4);
-      final gold = pixels.getUint32((70 * 440 + 370) * 4);
-      expect({green, blue, gold}.length, 3);
-      image.dispose();
-      picture.dispose();
-    },
-  );
+  test('three gem tiers are baked pixel loops in both sizes', () {
+    final atlas =
+        jsonDecode(File('assets/art/fx_v15/fx_atlas.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final effects = atlas['effects'] as Map<String, dynamic>;
+    for (var grade = 0; grade < 3; grade++) {
+      for (final name in ['gem-$grade', 'gem-$grade-big']) {
+        final clip = effects[name] as Map<String, dynamic>;
+        expect(clip['loop'], isTrue, reason: name);
+        expect((clip['frames'] as List).length, greaterThan(8), reason: name);
+      }
+      // the house stages draw the bigger set (the glint's light sets the box)
+      expect(
+        ((effects['gem-$grade-big'] as Map)['size'] as List)[1],
+        greaterThanOrEqualTo(
+          ((effects['gem-$grade'] as Map)['size'] as List)[1],
+        ),
+      );
+    }
+  });
 }

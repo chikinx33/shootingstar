@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../data/houses.dart';
 import 'game_icons.dart';
 import 'menu_art.dart';
+import 'pixel_fx.dart';
 
 /// v12.15 (user 2026-10-26: every old picture must go): the one registry for
 /// pictures drawn through the legacy atlas slots (`ToonTile`, `MenuImage`,
@@ -68,7 +69,7 @@ abstract final class GameArt {
   static Future<void> loadBattle() => _battleLoading ??= _loadBattle();
   static Future<void> _loadBattle() async {
     try {
-      await load();
+      await Future.wait([load(), PixelFx.load()]);
       await Future.wait([
         for (final e in _battlePictures.entries) _decode(e.key, e.value),
       ]);
@@ -115,26 +116,6 @@ abstract final class GameArt {
         ][id % 6];
       case 'icons':
         return icons[id];
-      case 'projectiles':
-        return const [
-          'assets/art/fx_v11/player_bolt.webp',
-          'assets/art/fx_v11/player_missile.webp',
-          'assets/art/fx_v11/enemy_orb.webp',
-        ][id == 2 || id == 18
-            ? 1
-            : [4, 15, 16, 20].contains(id)
-            ? 2
-            : 0];
-      case 'effects':
-        return const [
-          'assets/art/fx_v11/explosion.webp',
-          'assets/art/fx_v11/hit_spark.webp',
-          'assets/art/fx_v11/level_burst.webp',
-        ][switch (id) {
-          0 || 1 || 2 || 10 || 15 => 0,
-          6 || 9 || 12 || 13 => 2,
-          _ => 1,
-        }];
     }
     return null;
   }

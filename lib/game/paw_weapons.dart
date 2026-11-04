@@ -3,8 +3,8 @@ part of 'engine.dart';
 /// v12 "exaggerated" survivor weapons, picked from level-up cards on top of
 /// the airframe's own guns (user feedback 2026-10-24: Survivor.io-style
 /// hammers, slow giant shells, a laser that beats on one target, boomerang
-/// crescents, an edge-bouncing ball). Everything is drawn as light — see
-/// [GlowShots] — never as bullet pictures. Each one grows by enhance /
+/// crescents, an edge-bouncing ball). Everything is drawn as pixel effects —
+/// see `PixelShots` — never as bullet pictures. Each one grows by enhance /
 /// evolve / ultimate steps (weapon_growth.dart). The same effect list also
 /// carries the weapon ultimates of the main gun and the mounted parts.
 class PawFx {

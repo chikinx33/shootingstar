@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../art/menu_art.dart';
 import '../art/raster_assets.dart';
 import 'engine.dart';
-import 'glow_shots.dart';
+import '../art/pixel_fx.dart';
+import '../art/pixel_ink.dart';
+import 'pixel_shots.dart';
 
 /// v12.17 chick tail squad on the field (chick_squad.dart): frost trail and
 /// egg bombs under everything, lightning links, the tail chicks with small
@@ -20,39 +22,27 @@ abstract final class ChickSquadPainter {
     final t = game.combatTime;
     // ice chick: fading frost under the trail
     for (final f in s.frost) {
-      canvas.drawCircle(
+      PixelFx.draw(
+        canvas,
+        'frost',
         f.at,
-        14,
-        Paint()
-          ..color = const Color(0xFFBFF4FF)
-              .withValues(alpha: (f.life / 3).clamp(0, 1) * .35),
+        progress: 1 - (f.life / 3).clamp(0.0, 1.0),
       );
     }
     // bomb chick: eggs about to burst
     for (final egg in s.eggs) {
-      final pulse = 1.0 + (reduced ? 0 : math.sin(t * 30) * .08);
-      canvas.drawOval(
-        Rect.fromCenter(center: egg.at, width: 13 * pulse, height: 16 * pulse),
-        Paint()..color = const Color(0xFFFFF4E0),
-      );
-      canvas.drawOval(
-        Rect.fromCenter(center: egg.at, width: 13 * pulse, height: 16 * pulse),
-        Paint()
-          ..color = const Color(0xFF3A2410)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
+      PixelFx.draw(canvas, 'egg', egg.at, time: reduced ? 0 : t);
     }
     // lightning chick: crackling links ahead and behind
     for (final c in s.tail) {
       if (c.kind != ChickKind.lightning) continue;
       for (final (from, to) in game.chickLinks(c)) {
-        GlowShots.lightning(
+        PixelShots.lightning(
           canvas,
           from,
           to,
           2.2,
-          GlowShots.gold,
+          PixelShots.gold,
           (t * 14).floor() + c.kind,
           opacity: .85,
         );
@@ -126,13 +116,12 @@ abstract final class ChickSquadPainter {
     );
     // the tether line and the donut gauge while the craft is in reach
     if (c.inReach) {
-      canvas.drawLine(
+      PixelInk.line(
+        canvas,
         game.position,
         at,
-        Paint()
-          ..color = const Color(0xCCFFE07A)
-          ..strokeWidth = 2.5
-          ..strokeCap = StrokeCap.round,
+        const Color(0xFFFFE07A),
+        opacity: .85,
       );
     }
     canvas.save();

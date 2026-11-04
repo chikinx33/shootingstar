@@ -85,7 +85,6 @@ abstract final class ShipSpriteArt {
         droneAsset,
         mortarMountAsset,
         for (final id in supportPartIds) supportOrbAsset(id),
-        for (final n in fxNames) fxAsset(n),
       };
       await Future.wait([
         for (final asset in assets)
@@ -134,44 +133,6 @@ abstract final class ShipSpriteArt {
   }
 
   static const droneAsset = 'assets/art/ship_parts/sunshine/drone.webp';
-
-  static const fxNames = [
-    'enemy_orb',
-    'enemy_big',
-    'player_bolt',
-    'player_missile',
-    'explosion',
-    'hit_spark',
-    'churu_pickup',
-    'level_burst',
-  ];
-  static String fxAsset(String name) => 'assets/art/fx_v11/$name.webp';
-
-  /// Draws an fx_v11 sprite [size] px across at [at], turned by [rotation].
-  static bool paintFx(
-    Canvas canvas,
-    String name,
-    Offset at,
-    double size,
-    double rotation, {
-    double opacity = 1,
-  }) {
-    final image = images[fxAsset(name)];
-    if (image == null) return false;
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    if (rotation != 0) canvas.rotate(rotation);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: Offset.zero, width: size, height: size),
-      Paint()
-        ..filterQuality = FilterQuality.medium
-        ..color = Colors.white.withValues(alpha: opacity.clamp(0, 1)),
-    );
-    canvas.restore();
-    return true;
-  }
 
   /// Draws a combat drone [size] px wide at the canvas origin, facing up.
   static bool paintDrone(Canvas canvas, double size) {

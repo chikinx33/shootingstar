@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../art/pixel_fx.dart';
 import '../art/ship_sprite_art.dart';
 
 import '../data/ship_modules.dart';
@@ -37,7 +38,9 @@ abstract final class SkillCardArt {
     for (final e in effects) fx(e),
     for (final a in all) '$root$a.webp',
   ];
-  static String fx(String name) => '${root}fx_$name.webp';
+
+  /// v12.18: the card-screen glows are pixel stills (tools/pixelfx_fx).
+  static String fx(String name) => '${PixelFx.root}ui_$name.webp';
 
   /// Illustration for [choice], or null when it has none (special cards).
   static String? art(UpgradeChoice choice) {

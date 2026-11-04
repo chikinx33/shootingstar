@@ -7,14 +7,12 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../art/ship_sprite_art.dart';
-import 'glow_shots.dart';
+import 'pixel_shots.dart';
+import '../art/pixel_fx.dart';
+import '../art/pixel_ink.dart';
 import '../art/menu_art.dart';
 
-import 'package:flutter/foundation.dart' show listEquals;
-
 import '../art/raster_assets.dart';
-import '../art/experience_gem_art.dart';
-import '../art/game_art.dart';
 import '../data/ship_modules.dart';
 import '../data/aircraft_assembly.dart';
 import '../data/aircraft_geometry.dart';
@@ -23,26 +21,23 @@ import 'engine.dart';
 import 'world_art.dart';
 import 'chick_squad_painter.dart';
 import 'combat_vfx.dart';
-import 'laser_beam.dart';
 import 'resolution_vfx.dart';
 
 class BattlePainter extends CustomPainter {
   final GameEngine game;
   final bool reducedEffects;
-  // The reference path is retained for pixel comparison and CPU diagnosis.
-  final bool cacheProjectiles;
 
   /// The sortie intro draws the cat's craft itself until it lands in place.
   final bool hideHero;
-  BattlePainter(
-    this.game, {
-    this.reducedEffects = false,
-    this.cacheProjectiles = true,
-    this.hideHero = false,
-  }) : super(repaint: RasterAssets.revision);
+  BattlePainter(this.game, {this.reducedEffects = false, this.hideHero = false})
+    : super(repaint: RasterAssets.revision);
 
-  /// Impact/explosion family (0-2, 15) → v11 cartoon explosion; sparks
-  /// (3, 4, 7, 14) → v11 hit star. Other effect cells keep their art.
+  static const _booms = [6, 9, 13, 20, 30, 42];
+
+  /// v12.18 (user 2026-11-04: every effect is retro pixel art now): the old
+  /// effect cells on the pixel sheets. 0-2 and 15 explode, 3/4/7/14 spark,
+  /// the band cells are dot auras of their colour. One-shots play by
+  /// [progress] (0..1).
   void _fx(
     Canvas canvas,
     int index,
@@ -50,59 +45,53 @@ class BattlePainter extends CustomPainter {
     double diameter, {
     double opacity = 1,
     double rotation = 0,
+    double progress = .25,
   }) {
-    final v11 = switch (index) {
-      0 || 1 || 2 || 15 => 'explosion',
-      3 || 4 || 7 || 14 => 'hit_spark',
-      _ => null,
-    };
-    if (v11 != null &&
-        ShipSpriteArt.paintFx(
+    switch (index) {
+      case 0 || 1 || 2 || 15:
+        final r = PixelFx.nearest(_booms, diameter / 2 / PixelFx.dot / 1.3);
+        PixelFx.draw(
           canvas,
-          v11,
+          'boom-fire-$r',
           at,
-          diameter,
-          rotation,
+          progress: progress,
           opacity: opacity,
-        )) {
-      return;
+        );
+      case 3 || 4 || 7 || 14:
+        PixelFx.draw(
+          canvas,
+          'spark-gold-${diameter > 30 ? 5 : 3}',
+          at,
+          progress: progress,
+          opacity: opacity,
+        );
+      default:
+        final aura = switch (index) {
+          6 => const Color(0xFF5FE8E0),
+          8 => const Color(0xFF6CC8FF),
+          9 => const Color(0xFFBE8EFF),
+          10 => const Color(0xFFFF9A3D),
+          11 => const Color(0xFF9FE4FF),
+          12 => const Color(0xFFFFB04A),
+          13 => const Color(0xFFFF6B57),
+          _ => null,
+        };
+        if (aura != null) {
+          _aura(
+            canvas,
+            at,
+            diameter,
+            aura,
+            opacity,
+            reducedEffects ? 0 : rotation + game.atmosphereTime * 1.4,
+          );
+        }
     }
-    // v12.9.6 (user 2026-10-25): the old band/ring pictures are vector
-    // effects now (soft glow, glowing edge, a crisp line, turning sheens).
-    final aura = switch (index) {
-      6 => const Color(0xFF5FE8E0),
-      8 => const Color(0xFF6CC8FF),
-      9 => const Color(0xFFBE8EFF),
-      10 => const Color(0xFFFF9A3D),
-      11 => const Color(0xFF9FE4FF),
-      12 => const Color(0xFFFFB04A),
-      13 => const Color(0xFFFF6B57),
-      _ => null,
-    };
-    if (aura != null) {
-      _vectorAura(
-        canvas,
-        at,
-        diameter,
-        aura,
-        opacity,
-        reducedEffects ? 0 : rotation + game.atmosphereTime * 1.4,
-      );
-      return;
-    }
-    _fxLegacy(
-      canvas,
-      index,
-      at,
-      diameter,
-      opacity: opacity,
-      rotation: rotation,
-    );
   }
 
-  /// A vector aura of [color]: a soft inner glow, a blurred glowing edge,
-  /// a crisp bright line and three turning sheens.
-  void _vectorAura(
+  /// A dot aura of [color]: a thin dithered body (left out on very big
+  /// ones), a rim and three turning bright arcs.
+  void _aura(
     Canvas canvas,
     Offset at,
     double diameter,
@@ -113,101 +102,62 @@ class BattlePainter extends CustomPainter {
     final r = diameter / 2;
     final a = opacity.clamp(0.0, 1.0);
     if (r <= 0 || a <= 0) return;
-    final bounds = Rect.fromCircle(center: at, radius: r);
-    canvas.drawCircle(
-      at,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            color.withValues(alpha: 0),
-            color.withValues(alpha: .10 * a),
-            color.withValues(alpha: .34 * a),
-          ],
-          stops: const [0, .72, 1],
-        ).createShader(bounds),
-    );
-    final edge = r * .96;
-    canvas.drawCircle(
+    if (r < 150) {
+      PixelInk.disc(canvas, at, r, color, opacity: a, fill: .4, rim: false);
+    }
+    final edge = r - PixelFx.dot;
+    PixelInk.ring(
+      canvas,
       at,
       edge,
-      Paint()
-        ..style = PaintingStyle.stroke
-        // v12.14: a wider faint stroke instead of a per-frame blur
-        ..strokeWidth = math.max(3, r * .14)
-        ..color = color.withValues(alpha: .26 * a),
+      color,
+      width: r > 60 ? 2 : 1,
+      opacity: math.min(1, a * 2),
     );
-    canvas.drawCircle(
-      at,
-      edge,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1.2, r * .022)
-        ..color = Color.lerp(
-          color,
-          Colors.white,
-          .55,
-        )!.withValues(alpha: .9 * a),
-    );
-    final sheen = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = math.max(1.6, r * .045)
-      ..color = Colors.white.withValues(alpha: .6 * a);
     for (var i = 0; i < 3; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: at, radius: edge),
+      PixelInk.arc(
+        canvas,
+        at,
+        edge,
         spin + i * math.pi * 2 / 3,
         .55,
-        false,
-        sheen,
+        color,
+        opacity: math.min(1, a * 2.4),
+        glow: false,
+        tone: 5,
       );
     }
   }
 
   /// v12.9.8 telegraphs: a blinking warning line before a snipe, a wider
-  /// glowing lane before a beam.
+  /// glowing lane before a beam (dots since v12.18).
   void _dangerLines(Canvas canvas) {
     for (final l in game.dangerLines) {
       final t = (1 - l.time / l.total).clamp(0.0, 1.0);
       final blink = reducedEffects ? 1.0 : .6 + .4 * math.sin(l.time * 30);
       final end = l.origin + Offset(math.cos(l.angle), math.sin(l.angle)) * 900;
       if (l.beam) {
-        canvas.drawLine(
+        PixelInk.line(
+          canvas,
           l.origin,
           end,
-          Paint()
-            ..color = const Color(0xFFFF4D6A).withValues(alpha: .18 + .22 * t)
-            ..strokeWidth = 6 + 10 * t
-            ..strokeCap = StrokeCap.round,
+          PixelShots.red,
+          width: ((6 + 10 * t) / PixelFx.dot).roundToDouble(),
+          opacity: .25 + .3 * t,
         );
       }
-      canvas.drawLine(
+      PixelInk.line(
+        canvas,
         l.origin,
         end,
-        Paint()
-          ..color = const Color(0xFFFF6B7D).withValues(alpha: .75 * blink)
-          ..strokeWidth = l.beam ? 2.5 : 1.6,
+        PixelShots.red,
+        opacity: .85 * blink,
+        dash: l.beam ? 0 : 3,
       );
     }
   }
 
-  void _fxLegacy(
-    Canvas canvas,
-    int index,
-    Offset at,
-    double diameter, {
-    double opacity = 1,
-    double rotation = 0,
-  }) => RasterAssets.sprite(
-    canvas,
-    'effects',
-    index,
-    at,
-    diameter,
-    opacity: opacity,
-    rotation: rotation,
-  );
+  /// A dot beam: red for the empire, cyan for the cats.
   void _beam(
     Canvas canvas,
     Offset from,
@@ -217,34 +167,15 @@ class BattlePainter extends CustomPainter {
     double opacity = 1,
   }) {
     if ((to - from).distance < .01) return;
-    final alpha = opacity.clamp(0.0, 1.0);
-    canvas.drawLine(
+    PixelInk.beam(
+      canvas,
       from,
       to,
-      Paint()
-        ..color = const Color(0xFF17202C).withValues(alpha: alpha)
-        ..strokeWidth = width + 3
-        ..strokeCap = StrokeCap.round,
+      width,
+      hostile ? PixelShots.red : PixelShots.cyan,
+      opacity: opacity.clamp(0.0, 1.0),
+      time: game.atmosphereTime,
     );
-    canvas.drawLine(
-      from,
-      to,
-      Paint()
-        ..color = (hostile ? const Color(0xFFFF674B) : const Color(0xFF4DE0FA))
-            .withValues(alpha: alpha)
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round,
-    );
-    if (width >= 8) {
-      canvas.drawLine(
-        from,
-        to,
-        Paint()
-          ..color = const Color(0xFFFFF5C9).withValues(alpha: alpha)
-          ..strokeWidth = width * .35
-          ..strokeCap = StrokeCap.round,
-      );
-    }
   }
 
   void _gauge(Canvas canvas, Offset at, double width, double value) {
@@ -262,221 +193,40 @@ class BattlePainter extends CustomPainter {
     );
   }
 
-  static final _projectilePictures = <(int, double, Color, bool), ui.Picture>{};
-  static final _gemPictures = <int, ui.Picture>{};
-  static final _crystalFields = <(List<(Offset, int)>, ui.Picture)>[];
-  static int _pictureRevision = -1;
-
-  @visibleForTesting
-  static int get cachedProjectilePictures => _projectilePictures.length;
-  @visibleForTesting
-  static int get cachedCrystalFields => _crystalFields.length;
-
-  void _ensurePictureRevision() {
-    final revision = RasterAssets.revision.value;
-    if (_pictureRevision == revision) return;
-    for (final picture in _projectilePictures.values) {
-      picture.dispose();
-    }
-    _projectilePictures.clear();
-    for (final picture in _gemPictures.values) {
-      picture.dispose();
-    }
-    _gemPictures.clear();
-    for (final field in _crystalFields) {
-      field.$2.dispose();
-    }
-    _crystalFields.clear();
-    _pictureRevision = revision;
+  /// An experience gem from the pixel sheets; the house stages draw the big
+  /// set (v12.4.2 user: house-stage gems read too small on a phone).
+  String _gem(Offset at) {
+    final grade = ExperienceCrystal.grade(ExperienceCrystal.valueOf(at));
+    return game.screenMode ? 'gem-$grade-big' : 'gem-$grade';
   }
 
-  void _crystal(Canvas canvas, Offset at, double rotation) {
-    final value = ExperienceCrystal.valueOf(at);
-    final grade = ExperienceCrystal.grade(value);
-    // v12.4.2 user: house-stage gems read too small on a phone
-    final scale = game.screenMode ? 1.9 : 1.0;
-    if (!cacheProjectiles || !GameArt.ready) {
-      canvas.save();
-      canvas.translate(at.dx, at.dy);
-      canvas.scale(scale);
-      ExperienceGemArt.paint(canvas, Offset.zero, value, rotation: rotation);
-      canvas.restore();
-      return;
-    }
-    _ensurePictureRevision();
-    if (!_gemPictures.containsKey(grade)) {
-      final recorder = ui.PictureRecorder();
-      ExperienceGemArt.paint(Canvas(recorder), Offset.zero, value);
-      _gemPictures[grade] = recorder.endRecording();
-    }
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    if (rotation != 0) canvas.rotate(rotation);
-    canvas.scale(scale);
-    canvas.drawPicture(_gemPictures[grade]!);
-    canvas.restore();
-  }
+  double _gemTime(Offset at) =>
+      reducedEffects ? 0 : game.combatTime + at.dx * .013;
+
+  void _crystal(Canvas canvas, Offset at, double rotation) => PixelFx.draw(
+    canvas,
+    _gem(at),
+    at,
+    time: _gemTime(at),
+    rotation: rotation,
+  );
+
+  static final _gems = PixelBatch();
 
   void _crystalField(Canvas canvas, bool Function(Offset, double) onScreen) {
-    if (cacheProjectiles && reducedEffects && GameArt.ready) {
-      final visible = [
-        for (final point in game.crystals)
-          if (onScreen(point, 24))
-            (point, ExperienceCrystal.grade(ExperienceCrystal.valueOf(point))),
-      ];
-      if (visible.length >= 128 && visible.length <= 1536) {
-        _ensurePictureRevision();
-        var index = 0;
-        for (var start = 0; start < visible.length; start += 128) {
-          final points = visible.sublist(
-            start,
-            math.min(start + 128, visible.length),
-          );
-          if (index >= _crystalFields.length ||
-              !listEquals(points, _crystalFields[index].$1)) {
-            final recorder = ui.PictureRecorder(), field = Canvas(recorder);
-            for (final point in points) {
-              _crystal(field, point.$1, 0);
-            }
-            final entry = (points, recorder.endRecording());
-            if (index < _crystalFields.length) {
-              _crystalFields[index].$2.dispose();
-              _crystalFields[index] = entry;
-            } else {
-              _crystalFields.add(entry);
-            }
-          }
-          canvas.drawPicture(_crystalFields[index++].$2);
-        }
-        for (var i = index; i < _crystalFields.length; i++) {
-          _crystalFields[i].$2.dispose();
-        }
-        _crystalFields.removeRange(index, _crystalFields.length);
-        return;
-      }
-    }
     for (final crystal in game.crystals) {
       if (!onScreen(crystal, 12)) continue;
-      _crystal(
-        canvas,
-        crystal,
-        reducedEffects ? 0 : math.sin(game.combatTime * 3 + crystal.dx) * .15,
-      );
+      _gems.add(_gem(crystal), crystal, time: _gemTime(crystal));
     }
-  }
-
-  bool _cachedShot(Canvas canvas, Shot shot) {
-    // Only invariant, moving pulse sprites/trails. Missiles, laser/area cues,
-    // fuses and age-dependent effects always use the original path.
-    if (!cacheProjectiles ||
-        !GameArt.ready ||
-        (shot.kind != 0 && shot.kind != 4) ||
-        shot.velocity.distance <= 10) {
-      return false;
-    }
-    _ensurePictureRevision();
-    final index = shot.kind == 4
-        ? 4
-        : game.mainPower >= 3
-        ? 1
-        : 0;
-    final size = shot.kind == 4
-        ? math.max(14.0, shot.radius * 5.3)
-        : (19 + math.max(0, shot.radius - 3) * 2).toDouble();
-    final tint = shot.hostile
-        ? const Color(0xFFFF9778)
-        : CombatVfx.color(shot.weapon);
-    final key = (index, size, tint, reducedEffects);
-    var picture = _projectilePictures[key];
-    if (picture == null) {
-      if (_projectilePictures.length >= 128) {
-        _projectilePictures.remove(_projectilePictures.keys.first)!.dispose();
-      }
-      final recorder = ui.PictureRecorder(), local = Canvas(recorder);
-      _uncachedShot(
-        local,
-        Shot(
-          Offset.zero,
-          const Offset(0, -100),
-          0,
-          shot.kind,
-          weapon: shot.weapon,
-          radius: shot.radius,
-        ),
-      );
-      picture = recorder.endRecording();
-      _projectilePictures[key] = picture;
-    }
-    canvas.save();
-    canvas.translate(shot.position.dx, shot.position.dy);
-    canvas.rotate(math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2);
-    canvas.drawPicture(picture);
-    canvas.restore();
-    return true;
+    _gems.flush(canvas);
   }
 
   void _shot(Canvas canvas, Shot shot) {
-    // v12: every ordinary projectile is drawn as light (GlowShots).
-    if (_glowShot(canvas, shot)) return;
-    if (game.unifiedModules && shot.weapon.startsWith('part:')) {
-      if (shot.age < 0 || shot.life <= 0) return;
-      final at = game.partShotVisualPosition(shot, reduced: reducedEffects);
-      final missile = shot.kind == 1;
-      if (missile && shot.closeRange && shot.target != null) {
-        canvas.drawCircle(
-          shot.target!.position,
-          12,
-          Paint()
-            ..color = const Color(0x883EE8FF)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5,
-        );
-      }
-      canvas.save();
-      canvas.translate(at.dx, at.dy);
-      canvas.rotate(math.atan2(shot.velocity.dx, -shot.velocity.dy));
-      final tail = Paint()
-        ..color = missile ? const Color(0x99FFBF5A) : const Color(0xAA38DDF2)
-        ..strokeWidth = missile ? 3 : 2
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(const Offset(0, 3), Offset(0, missile ? 17 : 10), tail);
-      if (missile) {
-        ShipSpriteArt.paintFx(
-          canvas,
-          'player_missile',
-          Offset.zero,
-          shot.weapon.contains(':W2:') ? 20 : 16,
-          0,
-        );
-      } else {
-        canvas.drawLine(
-          const Offset(0, -4),
-          const Offset(0, 3),
-          Paint()
-            ..color = const Color(0xFF101C2A)
-            ..strokeWidth = 5
-            ..strokeCap = StrokeCap.round,
-        );
-        canvas.drawLine(
-          const Offset(0, -4),
-          const Offset(0, 3),
-          Paint()
-            ..color = const Color(0xFFFFE68A)
-            ..strokeWidth = 2.5
-            ..strokeCap = StrokeCap.round,
-        );
-      }
-      canvas.restore();
-      return;
-    }
-    // v11 PNG projectiles: pink enemy orbs, yellow bolts, missiles.
-    if (_fxShot(canvas, shot)) return;
-    if (_cachedShot(canvas, shot)) return;
-    _uncachedShot(canvas, shot);
+    // v12.18: every ordinary projectile is a pixel sprite (PixelShots).
+    if (_pixelShot(canvas, shot)) return;
+    _specialShot(canvas, shot);
   }
 
-  /// Glow projectiles by family. Returns false for special shots (shells
-  /// with fuses, lasers, area cues) that keep their own drawing.
   void _sprite(
     Canvas canvas,
     String name,
@@ -539,27 +289,27 @@ class BattlePainter extends CustomPainter {
           // a glowing paw: pad plus three toe beans
           final dir = fx.position - game.position;
           final a = math.atan2(dir.dy, dir.dx) + math.pi / 2;
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.orb,
+            PixelShape.orb,
             fx.position,
             fx.radius * 2.1,
-            GlowShots.gold,
+            PixelShots.gold,
           );
           for (var i = -1; i <= 1; i++) {
             final t = a + i * .62;
-            GlowShots.paint(
+            PixelShots.paint(
               canvas,
-              GlowShape.orb,
+              PixelShape.orb,
               fx.position +
                   Offset(math.sin(t), -math.cos(t)) * fx.radius * 1.15,
               fx.radius * .95,
-              GlowShots.orange,
+              PixelShots.orange,
             );
           }
         case 'yarn':
-          GlowShots.disc(canvas, fx.position, fx.radius, yarnPink);
-          GlowShots.ring(
+          PixelShots.disc(canvas, fx.position, fx.radius, yarnPink);
+          PixelShots.ring(
             canvas,
             fx.position,
             fx.radius * .62,
@@ -567,34 +317,34 @@ class BattlePainter extends CustomPainter {
             width: 2,
             opacity: .7,
           );
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.star,
+            PixelShape.star,
             fx.position +
                 Offset(math.cos(fx.spin), math.sin(fx.spin)) * fx.radius,
             10,
-            GlowShots.gold,
+            PixelShots.gold,
           );
         case 'blast':
           final k = (fx.age / fx.life).clamp(0.0, 1.0);
-          GlowShots.disc(
+          PixelShots.disc(
             canvas,
             fx.position,
             fx.radius * (.35 + k * .65),
             yarnPink,
             opacity: (1 - k) * .55,
           );
-          GlowShots.ring(
+          PixelShots.ring(
             canvas,
             fx.position,
             fx.radius * (.5 + k * .5),
-            GlowShots.orange,
+            PixelShots.orange,
             width: 5,
             opacity: 1 - k,
           );
         case 'laser':
           final pulse = .85 + math.sin(fx.age * 40) * .15;
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             fx.position,
             fx.origin,
@@ -602,40 +352,40 @@ class BattlePainter extends CustomPainter {
             laserRed,
             opacity: math.min(1, fade * 4),
           );
-          GlowShots.disc(canvas, fx.origin, fx.radius * 1.6, laserRed);
+          PixelShots.disc(canvas, fx.origin, fx.radius * 1.6, laserRed);
         case 'crescent':
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.crescent,
+            PixelShape.crescent,
             fx.position,
             fx.radius * 2.2,
-            GlowShots.cyan,
+            PixelShots.cyan,
             angle: fx.spin,
           );
         case 'ball':
-          GlowShots.disc(
+          PixelShots.disc(
             canvas,
             fx.position,
             fx.radius,
-            GlowShots.gold,
+            PixelShots.gold,
             opacity: math.min(1, fade * 3),
           );
-          GlowShots.ring(
+          PixelShots.ring(
             canvas,
             fx.position,
             fx.radius * .7,
-            GlowShots.cyan,
+            PixelShots.cyan,
             width: 3,
             opacity: math.min(1, fade * 3),
           );
         case 'giantpaw':
           // the paw drops from the sky, slams, then lifts away
           final k = (fx.age / .45).clamp(0.0, 1.0);
-          GlowShots.ring(
+          PixelShots.ring(
             canvas,
             fx.position,
             fx.radius * (.4 + .6 * k),
-            GlowShots.orange,
+            PixelShots.orange,
             width: 4,
             opacity: fx.returning ? fade : .6,
           );
@@ -647,82 +397,84 @@ class BattlePainter extends CustomPainter {
             opacity: fx.returning ? fade : k,
           );
         case 'yarnstorm':
-          GlowShots.disc(canvas, fx.position, fx.radius, yarnPink);
+          PixelShots.disc(canvas, fx.position, fx.radius, yarnPink);
           for (var i = 0; i < 3; i++) {
             final a = fx.spin + i * math.pi * 2 / 3;
-            GlowShots.paint(
+            PixelShots.paint(
               canvas,
-              GlowShape.star,
+              PixelShape.star,
               fx.position + Offset(math.cos(a), math.sin(a)) * fx.radius,
               12,
-              GlowShots.gold,
+              PixelShots.gold,
             );
           }
         case 'net':
         case 'goo':
-          canvas.drawCircle(
-            fx.position,
-            fx.radius,
-            Paint()
-              ..color = (fx.kind == 'net' ? yarnPink : GlowShots.green)
-                  .withValues(alpha: .16 * fade),
-          );
-          GlowShots.ring(
+          PixelInk.disc(
             canvas,
             fx.position,
             fx.radius,
-            fx.kind == 'net' ? yarnPink : GlowShots.green,
+            fx.kind == 'net' ? yarnPink : PixelShots.green,
+            opacity: fade,
+            fill: .3,
+            rim: false,
+          );
+          PixelShots.ring(
+            canvas,
+            fx.position,
+            fx.radius,
+            fx.kind == 'net' ? yarnPink : PixelShots.green,
             width: 2,
             opacity: .6 * fade,
           );
         case 'satellite':
           if (fx.target != null) {
-            GlowShots.beam(
+            PixelShots.beam(
               canvas,
               fx.position,
               fx.origin,
               14 + math.sin(game.combatTime * 30) * 2,
               laserRed,
             );
-            GlowShots.disc(canvas, fx.origin, 20, laserRed);
+            PixelShots.disc(canvas, fx.origin, 20, laserRed);
           }
           _sprite(canvas, 'satellite', fx.position, 58);
         case 'typhoon':
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.crescent,
+            PixelShape.crescent,
             fx.position,
             fx.radius * 2.4,
-            GlowShots.cyan,
+            PixelShots.cyan,
             angle: game.combatTime * 9,
           );
         case 'pinball':
-          GlowShots.disc(canvas, fx.position, fx.radius, GlowShots.gold);
-          GlowShots.ring(
+          PixelShots.disc(canvas, fx.position, fx.radius, PixelShots.gold);
+          PixelShots.ring(
             canvas,
             fx.position,
             fx.radius * .72,
-            GlowShots.pink,
+            PixelShots.pink,
             width: 4,
           );
         case 'cloud':
           _sprite(canvas, 'cloud', fx.position, 74);
         case 'shell':
           if (fx.age < 0) break;
-          GlowShots.ring(
+          PixelShots.ring(
             canvas,
             fx.origin,
             fx.radius * .9,
-            GlowShots.orange,
+            PixelShots.orange,
             width: 2,
             opacity: .5,
           );
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.orb,
+            PixelShape.orb,
             fx.position,
             18,
-            GlowShots.orange,
+            PixelShots.orange,
           );
         case 'mothership':
           _sprite(
@@ -736,30 +488,30 @@ class BattlePainter extends CustomPainter {
           _sprite(canvas, 'para', fx.position, 22);
         case 'sunbeam':
           final wobble = 1 + math.sin(game.combatTime * 40) * .08;
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             fx.position,
             Offset(fx.position.dx, game.viewRect.top),
             fx.radius * 1.4 * wobble,
-            GlowShots.gold,
+            PixelShots.gold,
             opacity: math.min(1, fade * 4),
           );
         case 'rail':
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             fx.position,
             Offset(fx.position.dx, game.viewRect.top),
             fx.radius * fade,
-            GlowShots.cyan,
+            PixelShots.cyan,
           );
         case 'claw':
           for (var i = -1; i <= 1; i++) {
-            GlowShots.paint(
+            PixelShots.paint(
               canvas,
-              GlowShape.crescent,
+              PixelShape.crescent,
               fx.position + Offset(i * fx.radius * .55, 0),
               fx.radius * 1.6,
-              GlowShots.violet,
+              PixelShots.violet,
               angle: fx.spin,
               opacity: math.min(1, fade * 2),
             );
@@ -767,7 +519,7 @@ class BattlePainter extends CustomPainter {
         case 'zap':
           final seed = (fx.spin + fx.age * 30).floor();
           for (var i = 0; i + 1 < fx.chain.length; i++) {
-            GlowShots.lightning(
+            PixelShots.lightning(
               canvas,
               fx.chain[i],
               fx.chain[i + 1],
@@ -799,14 +551,12 @@ class BattlePainter extends CustomPainter {
     final dir = Offset(math.sin(angle), -math.cos(angle));
     final width = length * image.width / image.height;
     if (!reducedEffects) {
-      final flicker = 1 + math.sin(game.atmosphereTime * 40 + at.dx) * .18;
-      GlowShots.paint(
+      PixelFx.draw(
         canvas,
-        GlowShape.bean,
-        at - dir * (length * .5 + 5 * flicker),
-        12 * flicker,
-        art == 5 ? GlowShots.orange : GlowShots.pink,
-        angle: angle,
+        'jet-${art == 5 ? 'orange' : 'pink'}-4',
+        at - dir * (length * .5),
+        time: game.atmosphereTime + at.dx * .01,
+        rotation: angle,
       );
     }
     canvas.save();
@@ -830,34 +580,34 @@ class BattlePainter extends CustomPainter {
     final r = shot.radius * grow;
     final ending = shot.life < 1.2;
     final blink = ending ? (math.sin(shot.age * 26) > 0 ? 1.0 : .35) : 1.0;
-    canvas.drawCircle(
+    PixelInk.disc(
+      canvas,
       at,
       r,
-      Paint()..color = GlowShots.pink.withValues(alpha: .1 * blink),
+      PixelShots.pink,
+      opacity: blink,
+      fill: .2,
+      rim: false,
     );
-    final ring = Paint()
-      ..color = (ending ? Colors.white : GlowShots.pink).withValues(
-        alpha: .75 * blink,
-      )
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
     final spin = reducedEffects ? 0.0 : shot.age * 1.6;
     for (var i = 0; i < 8; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: at, radius: r),
+      PixelInk.arc(
+        canvas,
+        at,
+        r,
         spin + i * math.pi / 4,
         math.pi / 7,
-        false,
-        ring,
+        PixelShots.pink,
+        opacity: blink,
+        tone: ending ? 5 : 3,
       );
     }
-    GlowShots.paint(
+    PixelShots.paint(
       canvas,
-      GlowShape.star,
+      PixelShape.star,
       at,
       22 * grow,
-      GlowShots.pink,
+      PixelShots.pink,
       angle: spin * .5,
       opacity: blink,
     );
@@ -901,46 +651,80 @@ class BattlePainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// v12.18: what an enemy suffers, upright around it in pixels — flames
+  /// for burning (status 3), ice shards for frozen or slowed (2), bubbles
+  /// for every other damage over time; a gold ring while it is exposed and
+  /// the bulwark's dithered bubble while it is up.
+  void _status(Canvas canvas, Foe e) {
+    final r = e.radius;
+    if (e.statusTime > 0) {
+      final kind = switch (e.status) {
+        2 => 'frozen',
+        3 => 'burning',
+        _ => 'poisoned',
+      };
+      PixelFx.draw(
+        canvas,
+        'status-$kind-${r > 24 ? 10 : 6}',
+        e.position,
+        time: reducedEffects ? 0 : game.combatTime + e.phase,
+        scale: r > 45 ? 2 : 1,
+      );
+    }
+    if (e.vulnerable > 0) {
+      PixelInk.ring(
+        canvas,
+        e.position,
+        r + 7,
+        const Color(0xFFFFD96F),
+        opacity: .85,
+      );
+    }
+    if (e.role == content.EnemyRole.bulwark && e.phase % 6 < 4) {
+      PixelInk.disc(
+        canvas,
+        e.position,
+        r + 5,
+        const Color(0xFF9DCAEF),
+        fill: .12,
+        glow: 0,
+      );
+    }
+  }
+
   /// v12.16 까미's invincible charge: a golden paw shield around the craft
   /// (drawn at combat scale; turning dashes, a pulsing rim).
-  void _invincibleBubble(Canvas canvas) {
+  void _invincibleBubble(Canvas canvas, Offset at) {
     final t = game.combatTime;
     final left = game.invincibleUntil - t;
     final blink = left < 1.5 && !reducedEffects
         ? (math.sin(t * 24) > 0 ? 1.0 : .45)
         : 1.0;
-    final r = 118.0 + (reducedEffects ? 0 : math.sin(t * 6) * 5);
-    canvas.drawCircle(
-      Offset.zero,
-      r,
-      Paint()..color = const Color(0xFFFFD447).withValues(alpha: .16 * blink),
-    );
-    canvas.drawCircle(
-      Offset.zero,
-      r,
-      Paint()
-        ..color = const Color(0xFFFFE07A).withValues(alpha: .9 * blink)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 7,
-    );
-    final dash = Paint()
-      ..color = Colors.white.withValues(alpha: .85 * blink)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 6;
+    final r =
+        (118.0 + (reducedEffects ? 0 : math.sin(t * 6) * 5)) *
+        AircraftGeometry.combatScale;
+    const gold = Color(0xFFFFD447);
+    PixelInk.disc(canvas, at, r, gold, opacity: blink, fill: .22, rim: false);
+    PixelInk.ring(canvas, at, r, gold, width: 2, opacity: blink);
     final spin = reducedEffects ? 0.0 : t * 2.2;
     for (var i = 0; i < 6; i++) {
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset.zero, radius: r + 14),
+      PixelInk.arc(
+        canvas,
+        at,
+        r + 7,
         spin + i * math.pi / 3,
         .45,
-        false,
-        dash,
+        gold,
+        width: 2,
+        opacity: blink,
+        tone: 5,
       );
     }
   }
 
-  bool _glowShot(Canvas canvas, Shot shot) {
+  /// Pixel projectiles by family. Returns false for special shots (shells
+  /// with fuses, lasers, area cues) that keep their own drawing.
+  bool _pixelShot(Canvas canvas, Shot shot) {
     if (shot.weapon == 'ult-missile' && shot.velocity.distance > 1) {
       // v12.16 치즈's storm: fish missiles with their own exhaust
       return _missile(
@@ -961,20 +745,20 @@ class BattlePainter extends CustomPainter {
       final arc = shot.kind == 22 && shot.fuse > 0
           ? math.sin((shot.age / shot.fuse).clamp(0, 1) * math.pi) * 24
           : 0.0;
-      GlowShots.ring(
+      PixelShots.ring(
         canvas,
         center,
         shot.radius * 1.1,
-        GlowShots.orange,
+        PixelShots.orange,
         width: 2,
         opacity: .55,
       );
-      GlowShots.paint(
+      PixelShots.paint(
         canvas,
-        GlowShape.orb,
+        PixelShape.orb,
         shot.position - Offset(0, arc),
         shot.kind == 22 ? 16 : 20,
-        GlowShots.orange,
+        PixelShots.orange,
       );
       return true;
     }
@@ -992,64 +776,64 @@ class BattlePainter extends CustomPainter {
         if (shot.weapon == 'enemy-orb' ||
             shot.weapon == 'boss-volley' ||
             shot.weapon == 'enemy-big') {
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.orb,
+            PixelShape.orb,
             at,
             shot.weapon == 'enemy-big' ? 26 : math.max(14, shot.radius * 3.6),
-            GlowShots.pink,
+            PixelShots.pink,
           );
           return true;
         }
         if (shot.weapon == 'enemy-needle') {
           // v12.9.8: long thin needle for fast snipes and needle trains
-          GlowShots.paint(
+          PixelShots.paint(
             canvas,
-            GlowShape.bean,
+            PixelShape.bean,
             at,
             24,
-            GlowShots.violet,
+            PixelShots.violet,
             angle: angle,
           );
           return true;
         }
-        GlowShots.paint(
+        PixelShots.paint(
           canvas,
-          GlowShape.bean,
+          PixelShape.bean,
           at,
           math.max(13, shot.radius * 4.2),
-          GlowShots.pink,
+          PixelShots.pink,
           angle: angle,
         );
         return true;
       case 19:
-        GlowShots.paint(
+        PixelShots.paint(
           canvas,
-          GlowShape.diamond,
+          PixelShape.diamond,
           at,
           math.max(16, shot.radius * 4.6),
-          GlowShots.violet,
+          PixelShots.violet,
           angle: angle,
         );
         return true;
       case 20:
         if (_missile(canvas, at, angle, 6, 28)) return true;
         if (!reducedEffects) {
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             at,
             at - shot.velocity / shot.velocity.distance * 22,
             4,
-            GlowShots.orange,
+            PixelShots.orange,
             opacity: .55,
           );
         }
-        GlowShots.paint(
+        PixelShots.paint(
           canvas,
-          GlowShape.oval,
+          PixelShape.oval,
           at,
           18,
-          GlowShots.orange,
+          PixelShots.orange,
           angle: angle,
         );
         return true;
@@ -1077,30 +861,30 @@ class BattlePainter extends CustomPainter {
       }
       if (missile) {
         if (!reducedEffects) {
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             at,
             at - shot.velocity / shot.velocity.distance * 20,
             4,
-            GlowShots.cyan,
+            PixelShots.cyan,
             opacity: .5,
           );
         }
-        GlowShots.paint(
+        PixelShots.paint(
           canvas,
-          GlowShape.oval,
+          PixelShape.oval,
           at,
           shot.weapon.contains(':W2:') ? 22 : 17,
-          GlowShots.cyan,
+          PixelShots.cyan,
           angle: angle,
         );
       } else {
-        GlowShots.paint(
+        PixelShots.paint(
           canvas,
-          shot.weapon.contains('drone') ? GlowShape.diamond : GlowShape.bean,
+          shot.weapon.contains('drone') ? PixelShape.diamond : PixelShape.bean,
           at,
           15,
-          shot.weapon.contains('drone') ? GlowShots.green : GlowShots.gold,
+          shot.weapon.contains('drone') ? PixelShots.green : PixelShots.gold,
           angle: angle,
         );
       }
@@ -1111,12 +895,12 @@ class BattlePainter extends CustomPainter {
       // short light trail, tinted per cat — no bullet pictures
       final tint = switch (game.shipIndex) {
         1 => const Color(0xFF9FE2FF),
-        2 => GlowShots.violet,
-        _ => GlowShots.cyan,
+        2 => PixelShots.violet,
+        _ => PixelShots.cyan,
       };
       final size = math.max(17.0, shot.radius * 3.6);
       if (!reducedEffects) {
-        GlowShots.beam(
+        PixelShots.beam(
           canvas,
           at,
           at - shot.velocity / shot.velocity.distance * size * .9,
@@ -1125,22 +909,22 @@ class BattlePainter extends CustomPainter {
           opacity: .45,
         );
       }
-      GlowShots.paint(canvas, GlowShape.oval, at, size, tint, angle: angle);
+      PixelShots.paint(canvas, PixelShape.oval, at, size, tint, angle: angle);
       return true;
     }
     if (shot.weapon == 'pet') {
       // the chick's round pellets keep the old orb look, now as light
-      GlowShots.paint(canvas, GlowShape.orb, at, 15, GlowShots.orange);
+      PixelShots.paint(canvas, PixelShape.orb, at, 15, PixelShots.orange);
       return true;
     }
     if (shot.kind == 0) {
       // the cat's own nose cannon
-      GlowShots.paint(
+      PixelShots.paint(
         canvas,
-        GlowShape.bean,
+        PixelShape.bean,
         at,
         16 + math.max(0, shot.radius - 3) * 2.4,
-        game.shipIndex == 2 ? GlowShots.orange : GlowShots.gold,
+        game.shipIndex == 2 ? PixelShots.orange : PixelShots.gold,
         angle: angle,
       );
       return true;
@@ -1148,54 +932,28 @@ class BattlePainter extends CustomPainter {
     return false;
   }
 
-  bool _fxShot(Canvas canvas, Shot shot) {
-    if (shot.velocity.distance <= 10) return false;
-    final String name;
-    final double size;
-    if (shot.kind == 4) {
-      name = 'enemy_orb';
-      size = math.max(15.0, shot.radius * 5.4);
-    } else if (shot.kind == 19) {
-      // guided bolts read as the bigger spiked orb
-      name = 'enemy_big';
-      size = math.max(20.0, shot.radius * 4);
-    } else if (shot.kind == 0 && !shot.hostile) {
-      name = 'player_bolt';
-      size = 16 + math.max(0, shot.radius - 3) * 2;
-    } else {
-      return false;
-    }
-    final spin = name == 'player_bolt'
-        ? math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2
+  void _specialShot(Canvas canvas, Shot shot) {
+    final angle = shot.velocity.distance > 1
+        ? math.atan2(shot.velocity.dx, -shot.velocity.dy)
         : 0.0;
-    return ShipSpriteArt.paintFx(canvas, name, shot.position, size, spin);
-  }
-
-  void _uncachedShot(Canvas canvas, Shot shot) {
     if (shot.kind == 28) {
-      RasterAssets.sprite(
+      PixelShots.paint(
         canvas,
-        'projectiles',
-        2,
+        PixelShape.bean,
         shot.position,
         18,
-        rotation: math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2,
+        PixelShots.gold,
+        angle: angle,
       );
       return;
     }
     if (shot.kind == 27) {
-      canvas.drawCircle(
+      PixelShots.paint(
+        canvas,
+        PixelShape.orb,
         shot.position,
-        9,
-        Paint()..color = const Color(0xFF986BDD),
-      );
-      canvas.drawCircle(
-        shot.position,
-        9,
-        Paint()
-          ..color = const Color(0xFF24202E)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
+        20,
+        PixelShots.violet,
       );
       return;
     }
@@ -1203,31 +961,27 @@ class BattlePainter extends CustomPainter {
       final to = shot.anchor ?? shot.position;
       final progress = (shot.age / .45).clamp(0.0, 1.0);
       final at = Offset.lerp(shot.position, to, progress)!;
-      canvas.drawCircle(
-        to,
-        shot.radius,
-        Paint()..color = const Color(0x44FFD45A),
-      );
-      canvas.drawCircle(
-        to,
-        shot.radius,
-        Paint()
-          ..color = const Color(0xFFFFD45A)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-      RasterAssets.sprite(
+      PixelInk.disc(
         canvas,
-        'projectiles',
-        2,
+        to,
+        shot.radius,
+        PixelShots.gold,
+        fill: .25,
+        rim: false,
+      );
+      PixelShots.ring(canvas, to, shot.radius, PixelShots.gold, width: 3);
+      PixelShots.paint(
+        canvas,
+        PixelShape.orb,
         at,
         15 * (1 - progress * .45),
+        PixelShots.gold,
       );
       return;
     }
     CombatVfx.projectile(canvas, shot, reducedEffects);
     if (shot.kind == 23) {
-      LaserBeam.paint(
+      PixelShots.laser(
         canvas,
         shot.position,
         shot.position + shot.velocity,
@@ -1240,13 +994,13 @@ class BattlePainter extends CustomPainter {
       return;
     }
     if (shot.kind == 24) {
-      final frame = (shot.age / .1).floor().clamp(0, 3);
       _fx(
         canvas,
-        frame,
+        0,
         shot.position,
         shot.radius * 2.3,
-        opacity: (shot.life / .4).clamp(0, 1) * .7,
+        progress: shot.age / .4,
+        opacity: (shot.life / .4).clamp(0, 1),
       );
       return;
     }
@@ -1256,31 +1010,28 @@ class BattlePainter extends CustomPainter {
       final arc = shot.kind == 22 && shot.fuse > 0
           ? math.sin((shot.age / shot.fuse).clamp(0, 1) * math.pi) * 24
           : 0.0;
-      RasterAssets.sprite(
+      PixelShots.paint(
         canvas,
-        'projectiles',
-        shot.kind == 22 ? 14 : 20,
+        PixelShape.orb,
         shot.position - Offset(0, arc),
-        24,
-        rotation: math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2,
-        tint: const Color(0xFFFFAD88),
+        20,
+        PixelShots.orange,
       );
       return;
     }
     if (shot.kind == 19 || shot.kind == 20) {
-      RasterAssets.sprite(
+      PixelShots.paint(
         canvas,
-        'projectiles',
-        shot.kind == 20 ? 2 : 4,
+        shot.kind == 20 ? PixelShape.oval : PixelShape.diamond,
         shot.position,
-        shot.kind == 20 ? 30 : 18,
-        rotation: math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2,
-        tint: shot.kind == 20 ? const Color(0xFFFF9B88) : null,
+        shot.kind == 20 ? 24 : 18,
+        shot.kind == 20 ? PixelShots.orange : PixelShots.violet,
+        angle: angle,
       );
       return;
     }
     if (shot.kind == 18) {
-      LaserBeam.paint(
+      PixelShots.laser(
         canvas,
         shot.position,
         shot.position + shot.velocity,
@@ -1309,50 +1060,16 @@ class BattlePainter extends CustomPainter {
       );
       return;
     }
-    final index = switch (shot.kind) {
-      0 => game.mainPower >= 3 ? 1 : 0,
-      1 => 2,
-      2 => 13,
-      4 => 4,
-      6 => 7,
-      7 => 8,
-      8 => 10,
-      9 => 7,
-      10 => 9,
-      11 => 18,
-      12 => 11,
-      14 => 19,
-      15 => 14,
-      16 => 15,
-      17 => 16,
-      _ => 0,
-    };
-    final moving = shot.velocity.distance > 1;
-    final angle = moving
-        ? math.atan2(shot.velocity.dy, shot.velocity.dx) + math.pi / 2
-        : shot.age;
-    final size = shot.kind == 17
-        ? shot.radius * 2
-        : [7, 8, 10, 11, 12, 14].contains(shot.kind)
-        ? math.max(18.0, shot.radius * 2.3)
-        : shot.kind == 0
-        ? 19 + math.max(0, shot.radius - 3) * 2
-        : shot.kind == 4
-        ? math.max(14.0, shot.radius * 5.3)
-        : shot.kind == 1 || shot.kind == 9
-        ? 27.0
-        : 21.0;
-    RasterAssets.sprite(
+    // anything else the empire or the cats fire: a bean of its family colour
+    final long = shot.kind == 1 || shot.kind == 9;
+    PixelShots.paint(
       canvas,
-      'projectiles',
-      index,
+      long ? PixelShape.oval : PixelShape.bean,
       shot.position,
-      size.toDouble(),
-      rotation: angle,
+      long ? 24 : 18,
+      shot.hostile ? PixelShots.pink : CombatVfx.color(shot.weapon),
+      angle: angle,
     );
-    if (shot.kind == 17) {
-      _fx(canvas, 12, shot.position, shot.radius * 2, opacity: .65);
-    }
   }
 
   /// The house-stage ground, painted across the whole side-scrolling field
@@ -1404,45 +1121,43 @@ class BattlePainter extends CustomPainter {
       canvas.translate(-game.camera.dx, -game.camera.dy);
       final active = game.hazardActive;
       final ink = active ? const Color(0xFFFF746E) : const Color(0xFFFFD56A);
-      final fill = Paint()..color = ink.withValues(alpha: active ? .25 : .10);
-      final edge = Paint()
-        ..color = ink
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3;
+      final fill = active ? .45 : .2;
+      final outside = Paint()
+        ..color = ink.withValues(alpha: active ? .25 : .10);
       for (final f in game.fields) {
         switch (f.shape) {
           case FieldShape.disc:
-            canvas.drawCircle(f.a, f.radius, fill);
-            canvas.drawCircle(f.a, f.radius, edge);
+            PixelInk.disc(canvas, f.a, f.radius, ink, fill: fill);
           case FieldShape.ring:
-            canvas.drawCircle(
+            PixelInk.ring(
+              canvas,
               f.a,
               f.radius,
-              Paint()
-                ..color = fill.color
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = 36,
+              ink,
+              width: 12,
+              opacity: fill,
+              glow: false,
             );
-            canvas.drawCircle(f.a, f.radius - 18, edge);
-            canvas.drawCircle(f.a, f.radius + 18, edge);
+            PixelInk.ring(canvas, f.a, f.radius - 18, ink);
+            PixelInk.ring(canvas, f.a, f.radius + 18, ink);
             if (game.worldIndex == 7 && !active) {
-              canvas.drawCircle(f.a, 72, edge..color = const Color(0xFF7DE5CA));
-              edge.color = ink;
+              PixelInk.ring(canvas, f.a, 72, const Color(0xFF7DE5CA));
             }
           case FieldShape.beam:
-            canvas.drawLine(
+            PixelInk.line(
+              canvas,
               f.a,
               f.b!,
-              Paint()
-                ..color = fill.color
-                ..strokeWidth = f.radius * 2
-                ..strokeCap = StrokeCap.round,
+              ink,
+              width: (f.radius * 2 / PixelFx.dot).roundToDouble(),
+              opacity: fill,
+              tone: 3,
             );
             final delta = f.b! - f.a;
             final normal =
                 Offset(-delta.dy, delta.dx) / delta.distance * f.radius;
-            canvas.drawLine(f.a + normal, f.b! + normal, edge);
-            canvas.drawLine(f.a - normal, f.b! - normal, edge);
+            PixelInk.line(canvas, f.a + normal, f.b! + normal, ink);
+            PixelInk.line(canvas, f.a - normal, f.b! - normal, ink);
           case FieldShape.outside:
             final area = Rect.fromLTWH(
               game.camera.dx,
@@ -1456,14 +1171,9 @@ class BattlePainter extends CustomPainter {
                 Path()..addRect(area),
                 Path()..addOval(Rect.fromCircle(center: f.a, radius: f.radius)),
               ),
-              fill,
+              outside,
             );
-            canvas.drawCircle(
-              f.a,
-              f.radius,
-              edge..color = const Color(0xFF7DE5CA),
-            );
-            edge.color = ink;
+            PixelInk.ring(canvas, f.a, f.radius, const Color(0xFF7DE5CA));
         }
       }
       canvas.restore();
@@ -1574,25 +1284,26 @@ class BattlePainter extends CustomPainter {
         final artillery = game.bossPattern == 4;
         for (final target
             in artillery ? game.bossArtilleryTargets : game.bossMineTargets) {
-          canvas.drawCircle(
+          PixelInk.disc(
+            canvas,
             target,
             artillery ? 30 : 22,
-            Paint()..color = const Color(0x55FF674B),
+            PixelShots.red,
+            fill: .35,
+            rim: false,
           );
-          canvas.drawCircle(
+          PixelInk.ring(
+            canvas,
             target,
             artillery ? 30 : 22,
-            Paint()
-              ..color = const Color(0xFFFFB632)
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 4,
+            const Color(0xFFFFB632),
+            width: 2,
           );
-          canvas.drawLine(
+          PixelInk.line(
+            canvas,
             target - const Offset(8, 0),
             target + const Offset(8, 0),
-            Paint()
-              ..color = const Color(0xFFFFB632)
-              ..strokeWidth = 3,
+            const Color(0xFFFFB632),
           );
         }
         if (!artillery) {
@@ -1617,20 +1328,21 @@ class BattlePainter extends CustomPainter {
         final direction = safe ? game.bossSafeDirection : aim;
         final angle = math.atan2(direction.dy, direction.dx),
             half = safe ? .42 : .53;
-        canvas.save();
-        canvas.clipPath(
-          Path()
-            ..moveTo(at.dx, at.dy)
-            ..arcTo(
-              Rect.fromCircle(center: at, radius: 400),
-              angle - half,
-              half * 2,
-              false,
-            )
-            ..close(),
+        PixelInk.poly(
+          canvas,
+          [
+            at,
+            for (var i = 0; i <= 12; i++)
+              at +
+                  Offset(
+                        math.cos(angle - half + half * 2 * i / 12),
+                        math.sin(angle - half + half * 2 * i / 12),
+                      ) *
+                      400,
+          ],
+          safe ? const Color(0xFF5FE8E0) : const Color(0xFFFFB04A),
+          fill: .22,
         );
-        _fx(canvas, safe ? 6 : 12, at, 800, opacity: .28);
-        canvas.restore();
         for (final a in [angle - half, angle + half]) {
           _beam(
             canvas,
@@ -1762,7 +1474,7 @@ class BattlePainter extends CustomPainter {
     // v12.16: each airframe ultimate draws itself (storm missiles, clones,
     // the invincible shield); the old forward beam is gone.
     if (game.laserLife > 0) {
-      LaserBeam.paint(
+      PixelShots.laser(
         canvas,
         game.laserOrigin,
         game.laserOrigin + const Offset(0, -520),
@@ -1773,12 +1485,8 @@ class BattlePainter extends CustomPainter {
       );
     }
     _crystalField(canvas, onScreen);
-    ResolutionVfx.absorption(
-      canvas,
-      game,
-      reducedEffects,
-      crystal: cacheProjectiles ? _crystal : null,
-    );
+    ResolutionVfx.absorption(canvas, game, reducedEffects, crystal: _crystal);
+    PixelShots.begin();
     for (final shot in game.shots) {
       if (game.unifiedModules && shot.weapon.startsWith('part:')) continue;
       if (shot.kind == 18 ||
@@ -1798,6 +1506,7 @@ class BattlePainter extends CustomPainter {
         );
       }
     }
+    PixelShots.end(canvas);
     _pawWeapons(canvas);
     for (final e in game.enemies) {
       if (e.plane == AircraftTarget.ground) continue;
@@ -1808,20 +1517,19 @@ class BattlePainter extends CustomPainter {
           final delta = to - from;
           final length = delta.distance;
           final direction = delta / length;
-          final ink = Paint()
-            ..color = const Color(0xFFFFB632)
-            ..strokeWidth = 4;
-          for (double d = 0; d < length; d += 24) {
-            canvas.drawLine(
-              from + direction * d,
-              from + direction * math.min(d + 12, length),
-              ink,
-            );
-          }
+          const ink = Color(0xFFFFB632);
+          PixelInk.line(canvas, from, to, ink, width: 1, dash: 4);
           final marker = from + direction * math.min(100, length);
           final normal = Offset(-direction.dy, direction.dx);
-          canvas.drawLine(marker - direction * 16 + normal * 10, marker, ink);
-          canvas.drawLine(marker - direction * 16 - normal * 10, marker, ink);
+          for (final side in [normal, -normal]) {
+            PixelInk.line(
+              canvas,
+              marker - direction * 16 + side * 10,
+              marker,
+              ink,
+              width: 2,
+            );
+          }
         } else if (e.phase >= 2.25) {
           _beam(
             canvas,
@@ -1839,15 +1547,14 @@ class BattlePainter extends CustomPainter {
           e.phase < 5.4) {
         final active = game.formationShieldActive(e);
         final angle = math.atan2(e.formationFacing.dy, e.formationFacing.dx);
-        canvas.drawArc(
-          Rect.fromCircle(center: e.position, radius: e.radius + 10),
+        PixelInk.arc(
+          canvas,
+          e.position,
+          e.radius + 10,
           angle - math.pi / 3,
           math.pi * 2 / 3,
-          false,
-          Paint()
-            ..color = active ? const Color(0xFF52E9FF) : const Color(0xFFFFBA54)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = active ? 5 : 2,
+          active ? const Color(0xFF52E9FF) : const Color(0xFFFFBA54),
+          width: active ? 2 : 1,
         );
         if (active) {
           for (final leader in game.enemies.where(
@@ -1858,12 +1565,12 @@ class BattlePainter extends CustomPainter {
                 !g.retired &&
                 (g.position - e.position).distance <= 110,
           )) {
-            canvas.drawLine(
+            PixelInk.line(
+              canvas,
               e.position,
               leader.position,
-              Paint()
-                ..color = const Color(0x7752E9FF)
-                ..strokeWidth = 2,
+              const Color(0xFF52E9FF),
+              opacity: .5,
             );
           }
         }
@@ -1896,47 +1603,50 @@ class BattlePainter extends CustomPainter {
           final radius = weapon == content.EnemyArmament.grenade ? 38.0 : 46.0;
           final fill = (1 - e.tell.clamp(0, 1)).toDouble();
           final at = e.targetPoint ?? (e.position + e.aim * range);
-          GlowShots.ring(
+          PixelShots.ring(
             canvas,
             at,
             radius,
-            GlowShots.pink,
+            PixelShots.pink,
             width: 2,
             opacity: .45,
           );
-          canvas.drawCircle(
+          PixelInk.disc(
+            canvas,
             at,
             radius * fill,
-            Paint()..color = GlowShots.pink.withValues(alpha: .14),
+            PixelShots.pink,
+            fill: .3,
+            rim: false,
           );
         } else if (weapon == content.EnemyArmament.laser) {
-          GlowShots.beam(
+          PixelShots.beam(
             canvas,
             e.position,
             e.position + e.aim * 460,
             1.6,
-            GlowShots.pink,
+            PixelShots.pink,
             opacity: .35,
           );
         }
       }
       if (e.kind == 3 && game.screenMode && game.houseBossShielded) {
         // the fortress core sits inside a shield fed by its generators
-        GlowShots.ring(
+        PixelShots.ring(
           canvas,
           e.position,
           e.radius * 1.12,
-          GlowShots.cyan,
+          PixelShots.cyan,
           width: 3,
           opacity: .55 + math.sin(game.combatTime * 6) * .2,
         );
         for (final part in game.bossParts.where((p) => p.partKind == 2)) {
-          GlowShots.lightning(
+          PixelShots.lightning(
             canvas,
             part.position,
             e.position,
             1.6,
-            GlowShots.cyan,
+            PixelShots.cyan,
             (game.combatTime * 12).floor() + part.mount.dx.round(),
             opacity: .6,
           );
@@ -2047,6 +1757,7 @@ class BattlePainter extends CustomPainter {
         );
       }
       canvas.restore();
+      if (e.kind != 3) _status(canvas, e);
       if (e.elite) {
         // mid-boss: always-on wide health bar with its title
         _gauge(
@@ -2088,7 +1799,14 @@ class BattlePainter extends CustomPainter {
           game.position +
           Offset(math.cos(game.elapsed * 2), math.sin(game.elapsed * 2)) * 34;
       if (!reducedEffects) CombatVfx.ring(canvas, at, 16, CombatVfx.cyan, .4);
-      RasterAssets.sprite(canvas, 'projectiles', 22, at, 27);
+      PixelShots.paint(
+        canvas,
+        PixelShape.diamond,
+        at,
+        24,
+        PixelShots.green,
+        time: game.combatTime,
+      );
     }
     // v12.17: the chick tail squad (rescue, tail, fall-off, skills)
     if (!game.resolvingBoss) {
@@ -2110,7 +1828,7 @@ class BattlePainter extends CustomPainter {
     if (!hideHero && game.moduleLoadout != null && ShipSpriteArt.ready) {
       for (final clone in game.clonePositions) {
         if (!reducedEffects) {
-          GlowShots.disc(canvas, clone, 30, GlowShots.cyan, opacity: .35);
+          PixelShots.disc(canvas, clone, 30, PixelShots.cyan, opacity: .35);
         }
         canvas.save();
         canvas.translate(clone.dx, clone.dy);
@@ -2131,18 +1849,25 @@ class BattlePainter extends CustomPainter {
         canvas.restore();
       }
     }
-    canvas.save();
     final hero = ResolutionVfx.heroPosition(game);
-    canvas.translate(hero.dx, hero.dy);
-    canvas.scale(AircraftGeometry.combatScale);
-    // v12.16 a part merging back: the craft soars (grows) while it locks on
-    if (game.mergingPart != null) canvas.scale(game.mergeScale);
+    const k = AircraftGeometry.combatScale;
     if (game.resolvingBoss) {
       final thrust = 18 + (game.bossResolution?.departure ?? 0) * 80;
       for (final x in [-17.0, 17.0]) {
-        _beam(canvas, Offset(x, 23), Offset(x, 23 + thrust), 7, opacity: .8);
+        _beam(
+          canvas,
+          hero + Offset(x, 23) * k,
+          hero + Offset(x, 23 + thrust) * k,
+          7 * k,
+          opacity: .8,
+        );
       }
     }
+    canvas.save();
+    canvas.translate(hero.dx, hero.dy);
+    canvas.scale(k);
+    // v12.16 a part merging back: the craft soars (grows) while it locks on
+    if (game.mergingPart != null) canvas.scale(game.mergeScale);
     if (hideHero) {
       // the sortie intro is still flying the craft in
     } else if (game.moduleLoadout != null && ShipSpriteArt.ready) {
@@ -2178,12 +1903,17 @@ class BattlePainter extends CustomPainter {
                   .3 * math.max(0, -game.thrust),
       );
     }
-    if (game.moduleShield > 0) _fx(canvas, 8, Offset.zero, 70, opacity: .3);
-    if (game.invincibleActive) _invincibleBubble(canvas);
-    if (game.hurtFlash > 0) {
-      _fx(canvas, 15, Offset.zero, 48, opacity: game.hurtFlash * .65);
-    }
     canvas.restore();
+    if (game.moduleShield > 0) _fx(canvas, 8, hero, 70 * k, opacity: .3);
+    if (game.invincibleActive) _invincibleBubble(canvas, hero);
+    if (game.hurtFlash > 0) {
+      PixelFx.draw(
+        canvas,
+        'spark-red-5',
+        hero,
+        progress: 1 - game.hurtFlash.clamp(0.0, 1.0),
+      );
+    }
     _wingTurrets(canvas);
     if (game.moduleLoadout != null) {
       for (final e in game.moduleLoadout!.parts.entries) {
@@ -2227,22 +1957,16 @@ class BattlePainter extends CustomPainter {
       for (final p in game.sparks) {
         if (!onScreen(p.position, 16)) continue;
         if (++drawn > 96) break;
-        if (p.kind == 2 || (p.kind == 0 && drawn % 6 == 0)) {
-          final frame = ((1 - p.life.clamp(0, 1)) * 4).floor().clamp(0, 3);
-          _fx(
-            canvas,
-            frame,
-            p.position,
-            p.kind == 2 ? 72 : 28,
-            opacity: p.life.clamp(0, 1) * .55,
-          );
+        // a spark lives .3-.8 s; play its sheet over the last .8
+        final age = (1 - p.life / .8).clamp(0.0, 1.0);
+        if (p.kind == 2 && drawn % 3 == 0 || p.kind == 0 && drawn % 6 == 0) {
+          _fx(canvas, 0, p.position, p.kind == 2 ? 72 : 28, progress: age);
         }
-        _fx(
+        PixelFx.draw(
           canvas,
-          p.kind == 0 ? 0 : 4,
+          p.kind == 1 ? 'mote-gold' : 'mote-fire',
           p.position,
-          7 + p.life * 12,
-          opacity: p.life.clamp(0, 1) * .8,
+          progress: age,
         );
       }
     }
