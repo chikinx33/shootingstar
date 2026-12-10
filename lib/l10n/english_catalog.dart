@@ -3527,4 +3527,12 @@ const englishCatalog = <String, String>{
   "출전 해제": "Undeploy",
   "삐약!": "Peep!",
   "경험치 회수 범위 +70%": "XP pickup range +70%",
+  // v12.20 first-flight coach
+  "누른 채 끌면 날아요!": "Hold and drag to fly!",
+  "손을 떼면 시간이 느려져요": "Let go and time slows down",
+  "다시 눌러 초록 보석 쪽으로!": "Hold again and fly to the green gems!",
+  "보석을 모으면 레벨업!": "Gems level you up!",
+  "카드 하나로 기체를 키워요": "Pick a card to power up",
+  "항성포 충전 완료! 기체 옆 버튼을 눌러요":
+      "Star cannon charged! Tap the button by your craft",
 };

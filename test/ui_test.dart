@@ -107,17 +107,10 @@ void main() {
     final p = await setup(tester, const Size(1100, 900));
     await revealUi(tester, find.byKey(const Key('launch')));
     await tester.tap(find.byKey(const Key('launch')));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(
-        of: find.byType(GameDialog),
-        matching: find.text('비행 가이드'),
-      ),
-      findsOneWidget,
-    );
-    await tapUi(tester, find.text('비행 준비 완료'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    // v12.20 F1: the first sortie teaches by doing; no text guide first
+    expect(find.text('비행 가이드'), findsNothing);
     expect(p.onboarded, isTrue);
     expect(find.byType(BattleScreen), findsOneWidget);
     final painter = tester

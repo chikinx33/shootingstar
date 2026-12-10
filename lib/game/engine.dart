@@ -297,6 +297,11 @@ class GameEngine {
   /// [hitStop] by holding the clock; the engine itself never skips time,
   /// so simulations, replays and tests stay exact.
   double shake = 0, hitStop = 0;
+
+  /// v12.20 F4 (user 2026-12-11: the first five minutes): the pilot's very
+  /// first counted flight. Its drafts hold back brand-new paw weapons so the
+  /// first cards are parts coming back and the craft's own guns.
+  bool firstFlight = false;
   int mainRate = 0, mainPower = 0, mainCount = 0, _mainDrop = 0;
   double magnetPulse = 0, _magnetClock = 45, _mainClock = 24;
   // v12.17: no permanent main-gun collection bonus (the old 주무장 영구 강화)

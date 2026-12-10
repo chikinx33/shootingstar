@@ -276,7 +276,7 @@ extension WeaponGrowth on GameEngine {
         );
       }
     }
-    if (ownedPaws.length < PawWeapons.maxPawWeapons) {
+    if (!firstFlight && ownedPaws.length < PawWeapons.maxPawWeapons) {
       for (final paw in pawSkills) {
         if (pawLevel(paw.id) > 0) continue;
         out.add(

@@ -220,6 +220,7 @@ extension BattleCheckpointWriter on GameEngine {
         '_shieldCounterArmed': _shieldCounterArmed,
         '_mainAttackDidDamage': _mainAttackDidDamage,
         '_mainAttackInProgress': _mainAttackInProgress,
+        'firstFlight': firstFlight,
         'pilotMech': pilotMech,
         'chestSelection': chestSelection,
         'paused': paused,
@@ -546,6 +547,7 @@ abstract final class BattleCheckpoint {
     game._shieldCounterArmed = _b(v['_shieldCounterArmed']);
     game._mainAttackDidDamage = _b(v['_mainAttackDidDamage']);
     game._mainAttackInProgress = _b(v['_mainAttackInProgress']);
+    game.firstFlight = _b(v['firstFlight']);
     game.pilotMech = _b(v['pilotMech']);
     game.chestSelection = _b(v['chestSelection']);
     game.paused = _b(v['paused']);

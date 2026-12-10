@@ -35,19 +35,19 @@ class FlightCoach {
     }
   }
 
+  /// v12.20 F1 (user 2026-12-11: the first five minutes): one short line
+  /// over the battlefield in place of the text guide. Bosses bring their own
+  /// warnings, so the coach stays quiet then.
   String hint(GameEngine game) {
-    if (game.bossWarning) return '보스 예고선 밖으로 이동하세요 · 밝은 통로가 안전';
-    if (game.boss != null) return '예고선을 피하고 코어가 열릴 때 공격하세요';
-    if (game.hasCommonUltimate && game.ultimateReady) {
-      return '항성포를 눌러 전방 탄막을 정리하세요 · 무적 없음';
-    }
+    if (game.boss != null || game.bossWarning || game.bossIncoming) return '';
     return switch (lesson) {
-      FlightLesson.hold => '화면을 눌러 비행 시작 · 손을 떼면 5% 속도',
-      FlightLesson.release => '손을 떼어 판단 시간을 확보해 보세요',
-      FlightLesson.move => '다시 누르고 드래그해 경험치 쪽으로 이동하세요',
-      FlightLesson.collect => '경험치를 모으세요 · R 연사 / P 출력 / N 발사 수',
-      FlightLesson.draft => '성장 선택은 이번 출격만 적용 · 특화는 하나만 선택',
-      FlightLesson.ultimate => '항성포는 20초 충전 · 준비되면 눌러 사용하세요',
+      FlightLesson.hold => '누른 채 끌면 날아요!',
+      FlightLesson.release => '손을 떼면 시간이 느려져요',
+      FlightLesson.move => '다시 눌러 초록 보석 쪽으로!',
+      FlightLesson.collect => '보석을 모으면 레벨업!',
+      FlightLesson.draft => '카드 하나로 기체를 키워요',
+      FlightLesson.ultimate =>
+        game.ultimateReady ? '항성포 충전 완료! 기체 옆 버튼을 눌러요' : '',
       FlightLesson.complete => '',
     };
   }

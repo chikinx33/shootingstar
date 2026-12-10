@@ -8,7 +8,10 @@ part of 'engine.dart';
 /// * 2 까미 — invincible charge: no damage at all, enemies it rams take hits.
 /// Activation plays a slow-motion cut-in (the shared [ultimateBanner]).
 extension CommonUltimate on GameEngine {
-  bool get hasCommonUltimate => unifiedModules || pilot == 'common';
+  // v12.20 F4: the very first flight keeps the star cannon back; the second
+  // flight introduces it.
+  bool get hasCommonUltimate =>
+      (unifiedModules || pilot == 'common') && !firstFlight;
   double get ultimateCharge => _ultimateCharge;
   double get ultimateRemaining => math.max(0, _ultimateUntil - combatTime);
   bool get ultimateReady =>

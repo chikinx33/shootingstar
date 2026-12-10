@@ -15,6 +15,7 @@ import '../game/engine.dart';
 import '../game/developer_battle.dart';
 import '../game/survival_skills.dart';
 import '../game/battle_painter.dart';
+import '../game/flight_coach.dart';
 import '../services/sound.dart';
 import '../main.dart';
 import 'components.dart';
@@ -89,6 +90,9 @@ class _BattleScreenState extends State<BattleScreen>
   final Set<LogicalKeyboardKey> _keys = {};
   Offset? _anchor, _stick;
   int? _pointer;
+
+  /// v12.20 F1: the in-flight coach of the first two counted flights.
+  FlightCoach? _coach;
   bool _rewarded = false;
   bool _returning = false;
   bool _statisticsOpen = false, _hudDetailsOpen = false;
@@ -220,6 +224,20 @@ class _BattleScreenState extends State<BattleScreen>
     if (widget.engineFactory == null && !widget.presentationAutoplay) {
       game.startDisassembled();
     }
+    // v12.20 F1/F4 (user 2026-12-11: the first five minutes): the first
+    // counted flight teaches flying by doing and keeps new paw weapons and
+    // the star cannon back; the second one introduces the star cannon.
+    final fresh =
+        _recordsRun &&
+        !p.developerMode &&
+        widget.dailyEntry == null &&
+        !widget.challenge;
+    game.firstFlight = fresh && p.runs == 0;
+    _coach = !fresh || p.runs > 1
+        ? null
+        : p.runs == 0
+        ? FlightCoach()
+        : (FlightCoach()..lesson = FlightLesson.ultimate);
     game.onEvent = (event) => sound.play(event, armament: game.armament);
     game.visuals.onSound = sound.cue;
     sound.beginFlight(paused: game.paused);
@@ -270,6 +288,11 @@ class _BattleScreenState extends State<BattleScreen>
     if (!blocked) {
       sound.startMusic(boss: game.boss != null && !game.finished);
       final dev = p.developerMode ? widget.developerConfig : null;
+      _coach?.observe(
+        game,
+        dt.clamp(0.0, .05),
+        pressed: _pointer != null || _keys.isNotEmpty,
+      );
       if (game.hitStop > 0) {
         // v12.19 S4: an elite's fall or a boss phase break holds the
         // field for a beat (the shake keeps easing out meanwhile)
@@ -710,7 +733,9 @@ class _BattleScreenState extends State<BattleScreen>
                                                     game.bossIncoming) &&
                                                 !widget.presentationAutoplay &&
                                                 !controlsLocked)
-                                              _waveBanner(),
+                                              _waveBanner()
+                                            else if (_coachHint.isNotEmpty)
+                                              _coachLine(_coachHint),
                                           ],
                                         ),
                                       ),
@@ -945,6 +970,38 @@ class _BattleScreenState extends State<BattleScreen>
           );
   }
 
+  String get _coachHint =>
+      _coach == null ||
+          widget.presentationAutoplay ||
+          controlsLocked ||
+          game.finished
+      ? ''
+      : _coach!.hint(game);
+
+  /// v12.20 F1: the coach's one line, in the wave banner's shape.
+  Widget _coachLine(String text) => Padding(
+    padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
+    child: Center(
+      child: Container(
+        key: const Key('battle-coach-hint'),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: RasterDecoration(
+          color: ink.withValues(alpha: .8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          tr(text),
+          style: const TextStyle(
+            color: Color(0xFFFFE07A),
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ),
+  );
+
   Widget _waveBanner() => IgnorePointer(
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -1140,6 +1197,7 @@ class _BattleScreenState extends State<BattleScreen>
     }
     // UpgradeSlots has already played the card's choice celebration.
     if (game.paused) return;
+    _coach?.selected = true;
     setState(() {
       game.chooseUpgrade(id);
       _selectedUpgrade = null;

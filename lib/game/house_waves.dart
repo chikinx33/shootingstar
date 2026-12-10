@@ -146,12 +146,31 @@ extension HouseWaves on GameEngine {
     _spawnWave(_pickWave());
   }
 
+  /// v12.20 F3 (user 2026-12-11: the first five minutes): the very first
+  /// house (1-1, first round) eases a new pilot in — smaller formations, a
+  /// later mid-boss with a slower bullet tempo. 1-2 onward are unchanged.
+  bool get gentleOpening =>
+      screenMode &&
+      stageIndex == 0 &&
+      campaignLoop == 0 &&
+      dailyEntry == null &&
+      !challenge;
+
+  /// v12.20 F2: a mid-boss still in the sky (one at a time).
+  bool get midBossAlive =>
+      enemies.any((e) => e.elite && e.hp > 0 && !e.retired);
+
   WaveKind _pickWave() {
     // A readable rotation with a dive or a heavy hover every few waves;
     // later houses lean on harder shapes.
     const opening = [WaveKind.vee, WaveKind.sweep, WaveKind.snake];
     if (_waveId <= opening.length) return opening[_waveId - 1];
-    if (_waveId % 5 == 0) return WaveKind.hover;
+    // v12.20 F2 (user 2026-12-11: three mid-bosses at once on 1-1): a
+    // mid-boss lingers 28 s while waves come every few seconds, so its
+    // next turn is skipped while one is still up.
+    if (_waveId % (gentleOpening ? 8 : 5) == 0 && !midBossAlive) {
+      return WaveKind.hover;
+    }
     // some formations sneak in from behind the cat
     if (_waveId % 7 == 3) return WaveKind.rear;
     if (_waveId % 4 == 0) return WaveKind.dive;
@@ -169,7 +188,8 @@ extension HouseWaves on GameEngine {
   void _spawnWave(WaveKind kind) {
     final h = viewportHeight;
     final depth = stage.sector + worldIndex * 2;
-    int n(int base) => (base + 2 + depth ~/ 3).clamp(base, base + 6);
+    int n(int base) =>
+        gentleOpening ? base : (base + 2 + depth ~/ 3).clamp(base, base + 6);
     final paths = <(content.EnemyRole, WavePath)>[];
     switch (kind) {
       case WaveKind.vee:
@@ -430,7 +450,7 @@ extension HouseWaves on GameEngine {
       e,
       set,
       dt,
-      tempo: e.hp < e.maxHp * .5 ? .8 : 1,
+      tempo: (e.hp < e.maxHp * .5 ? .8 : 1) * (gentleOpening ? 1.3 : 1),
       damage: 9 * threat,
       limit: 140,
     );

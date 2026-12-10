@@ -63,6 +63,10 @@ class _HomeScreenState extends State<HomeScreen> {
         await Navigator.of(
           context,
         ).push(MaterialPageRoute<void>(builder: (_) => const PrologueScreen()));
+        // v12.20 F1 (user 2026-12-11: the first five minutes): the story's
+        // last page is the scramble order, so a new pilot takes off at once;
+        // the lobby waits until after that first flight.
+        if (mounted && p.runs == 0) await _launch();
       });
     }
   }
@@ -170,10 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _launching = true;
     if (p.online != null) p.online!.inBattle = true;
     try {
-      if (!p.onboarded) {
-        await showGuide(context, p.finishOnboarding);
-        if (!mounted) return;
-      }
+      // v12.20 F1: the first flight teaches by doing (FlightCoach in the
+      // battle screen) instead of the text guide; the lobby's guide button
+      // keeps the full rules.
+      if (!p.onboarded) p.finishOnboarding();
       if (dailyEntry != null) {
         p.refreshContentClock(DateTime.now());
         final expected = p.dailyChallenge.begin(dailyEntry.tier);

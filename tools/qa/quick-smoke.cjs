@@ -126,12 +126,32 @@ async function reviewModulePlay(browser){
     p.on('console',m=>{if(/EXCEPTION CAUGHT|overflowed by/.test(m.text()))errors.push(m.text());});
     p.on('response',r=>{if(r.url().includes('/assets/')&&r.status()>=400)errors.push('asset '+r.status()+' '+r.url());});
     await p.goto(process.env.QA_URL);
-    for(let i=0;i<75;i++){
+    let firstFlight=false;
+    for(let i=0;i<150;i++){
       const placeholder=p.locator('flt-semantics-placeholder');
       if(await placeholder.count())await placeholder.evaluate(e=>e.click());
       // v11: a fresh profile opens the prologue first; skip it.
       const skip=p.getByRole('button',{name:'건너뛰기',exact:true});
       if(await skip.count()){await skip.click();await p.waitForTimeout(300);}
+      // v12.20 F1: the prologue leads straight into the first flight (no
+      // text guide); leave it through pause and the result to reach the lobby.
+      const firstPause=p.getByRole('button',{name:'일시정지',exact:true});
+      if(!firstFlight&&await firstPause.count()){
+        firstFlight=true;
+        assert.equal(await p.getByRole('button',{name:'비행 준비 완료',exact:true}).count(),0,'first flight must not open the text guide');
+        await firstPause.click();
+        await tap(p.getByRole('button',{name:/^귀환/}).first());
+        const back=p.getByRole('button',{name:'성장 정비 · 귀환',exact:true});
+        await back.waitFor();await tap(back);
+      }
+      // a reward popup after that first flight closes with its confirm button
+      const ok=p.getByRole('button',{name:'확인',exact:true});
+      if(firstFlight&&await ok.count())await tap(ok.last());
+      // '성장 정비 · 귀환' lands on the growth tab; go back to the sortie tab
+      if(firstFlight&&!await p.getByRole('button',{name:/ · 출격$/}).count()){
+        const sortieTab=p.getByRole('button',{name:'출격',exact:true});
+        if(await sortieTab.count())await tap(sortieTab.last());
+      }
       // The loading HTML has a version; wait for the actual lobby controls.
       if(await p.getByRole('button',{name:'성장',exact:true}).count()
         && await p.getByRole('button',{name:/ · 출격$/}).count())break;
@@ -225,12 +245,9 @@ async function reviewModulePlay(browser){
       await tap(p.getByRole('button',{name:'장비 상세 닫기',exact:true}));
       await tap(p.getByRole('button',{name:'출격',exact:true}));
     }
+    assert(firstFlight,'a fresh profile must fly its first sortie right after the prologue');
     await launch.click();
-    // Complete the real first-run guide. It is one page on phones; reveal()
-    // still follows page controls if a very small screen splits it.
-    const done=p.getByRole('button',{name:'비행 준비 완료',exact:true});
-    await done.or(p.getByRole('button',{name:/^다음 페이지/})).first().waitFor();
-    await reveal(p,done);await done.click();
+    // v12.20 F1: no text guide before a sortie any more
     const pause=p.getByRole('button',{name:'일시정지',exact:true});
     await pause.waitFor();
     if(motion){
