@@ -10,6 +10,7 @@ import '../art/raster_assets.dart';
 import 'game_decor.dart';
 import 'game_ui.dart';
 import 'game_pages.dart';
+import 'game_theme.dart';
 
 /// Gold header and persistent close control, with fixed pages for long content.
 /// No modal scrolling or reduced text; all actions stay reachable by page buttons.
@@ -53,13 +54,13 @@ class GameDialog extends StatelessWidget {
                           child: Text(
                             tr(title),
                             style: const TextStyle(
-                              fontSize: 28,
+                              fontSize: GameType.title,
                               height: 1.25,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
                               shadows: [
                                 Shadow(
-                                  color: Color(0xFF172031),
+                                  color: GameColors.ink,
                                   offset: Offset(0, 2),
                                 ),
                               ],
@@ -178,7 +179,7 @@ class GameChoiceTile extends StatelessWidget {
                                 title,
                               ]),
                               style: const TextStyle(
-                                fontSize: 20,
+                                fontSize: GameType.subheading,
                                 fontWeight: FontWeight.w900,
                               ),
 
@@ -218,7 +219,10 @@ class GameSectionTitle extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         tr(text),
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        style: const TextStyle(
+          fontSize: GameType.heading,
+          fontWeight: FontWeight.w900,
+        ),
 
         textAlign: TextAlign.center,
       ),

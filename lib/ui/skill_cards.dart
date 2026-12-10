@@ -5,6 +5,7 @@ import '../art/ship_sprite_art.dart';
 
 import '../data/ship_modules.dart';
 import '../game/engine.dart';
+import 'game_theme.dart';
 
 /// v12.7 skill cards (user 2026-10-25): every choice is an illustrated card
 /// whose frame grows richer with the skill's stage, gray → blue → green →
@@ -89,11 +90,11 @@ class SkillTier {
   final String name;
 
   static const all = [
-    SkillTier(1, Color(0xFFC3CCD6), Color(0xFF3B4652), '일반'),
-    SkillTier(2, Color(0xFF52B0FF), Color(0xFF123A66), '고급'),
+    SkillTier(1, GameColors.textSoft, GameColors.panel, '일반'),
+    SkillTier(2, Color(0xFF52B0FF), GameColors.raised, '고급'),
     SkillTier(3, Color(0xFF4FDB8C), Color(0xFF0F4A33), '희귀'),
     SkillTier(4, Color(0xFFFF7A3D), Color(0xFF5C1E0E), '영웅'),
-    SkillTier(5, Color(0xFFFFD447), Color(0xFF5E4300), '전설'),
+    SkillTier(5, GameColors.gold, Color(0xFF5E4300), '전설'),
     SkillTier(6, Color(0xFFC77DFF), Color(0xFF34105A), '신화'),
   ];
 

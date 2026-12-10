@@ -14,6 +14,7 @@ import 'campaign_reward_views.dart';
 import 'house_tree.dart';
 import 'game_slots.dart';
 import '../data/campaign_rewards.dart';
+import 'game_theme.dart';
 
 class CampaignSelector extends StatelessWidget {
   const CampaignSelector({super.key, required this.profile});
@@ -74,7 +75,7 @@ class CampaignSelector extends StatelessWidget {
                             '${world + 1}. ${tr(neighborhoodForWorld(world).name)}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 20,
+                              fontSize: GameType.subheading,
                               height: 1.2,
                               fontWeight: FontWeight.w900,
                             ),
@@ -95,7 +96,7 @@ class CampaignSelector extends StatelessWidget {
                                   ]),
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    fontSize: 15,
+                                    fontSize: GameType.compact,
                                     height: 1.3,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -117,7 +118,7 @@ class CampaignSelector extends StatelessWidget {
                               child: Text(
                                 tr(neighborhoodForWorld(world).concept),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(fontSize: 16),
+                                style: const TextStyle(fontSize: GameType.body),
                               ),
                             ),
                             HouseTree(
@@ -230,7 +231,7 @@ class CampaignSelector extends StatelessWidget {
                           tr(boss.name),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: GameType.label,
                             height: 1.3,
                             fontWeight: FontWeight.w900,
                           ),
@@ -277,7 +278,7 @@ class _OwnerPlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: const Color(0xE60B1830),
+      color: GameColors.nightGlass,
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: GameTone.gold.color, width: 2),
     ),
@@ -297,7 +298,7 @@ class _OwnerPlate extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: GameTone.gold.color,
-                  fontSize: 17,
+                  fontSize: GameType.body,
                   height: 1.25,
                   fontWeight: FontWeight.w900,
                 ),

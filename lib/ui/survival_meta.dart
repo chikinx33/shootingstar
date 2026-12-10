@@ -21,6 +21,8 @@ import 'game_motion.dart';
 import 'game_decor.dart';
 import 'guild_screen.dart';
 import '../data/houses.dart';
+import 'game_layout.dart';
+import 'game_theme.dart';
 
 class SurvivalMeta extends StatelessWidget {
   const SurvivalMeta({
@@ -39,145 +41,134 @@ class SurvivalMeta extends StatelessWidget {
     AppLanguage.watch(context);
     return section == 4
         ? const EvolutionCodex()
-        : GameItemList(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(width: 48),
-                    Expanded(
-                      child: Center(
-                        child: RibbonTitle(
-                          ['', '', '장비 공방', '도전', '진화 도감'][section],
-                          width: 300,
-                          height: 60,
-                          size: 24,
-                        ),
+        // v12.21 lobby template: header row, then the scrolling list
+        : Column(
+            children: [
+              LobbyPageHeader(
+                title: ['', '', '장비 공방', '도전', '진화 도감'][section],
+                mascot: Mascot.victory,
+                help: section != 3
+                    ? null
+                    : () => showInfoDialog(
+                        context,
+                        title: '도전 규칙',
+                        children: const [
+                          InfoText('지킨 집에서 군집 돌파 도전이 열립니다.'),
+                          gap8,
+                          InfoText('적 무리가 더 많이 몰려오고 보스 체력이 40% 늘어납니다.'),
+                          gap8,
+                          InfoText('집마다 첫 승리에서 별가루 5를 받습니다.'),
+                        ],
                       ),
-                    ),
-                    SizedBox(
-                      width: 48,
-                      child: section == 3
-                          ? InfoAction(
-                              label: '도전 규칙',
-                              onPressed: () => showInfoDialog(
-                                context,
-                                title: '도전 규칙',
-                                children: const [
-                                  InfoText('지킨 집에서 군집 돌파 도전이 열립니다.'),
-                                  gap8,
-                                  InfoText('적 무리가 더 많이 몰려오고 보스 체력이 40% 늘어납니다.'),
-                                  gap8,
-                                  InfoText('집마다 첫 승리에서 별가루 5를 받습니다.'),
-                                ],
-                              ),
-                            )
-                          : null,
-                    ),
-                  ],
-                ),
-                if (section == 3) ...[
-                  gap(14),
-                  Row(
-                    key: const Key('challenge-shortcuts'),
+              ),
+              Expanded(
+                child: GameItemList(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      if (onDailyChallenge != null)
-                        _ChallengeShortcut(
-                          id: 'daily',
-                          label: '일일',
-                          description: '일일 순환 도전 · 교환소',
-                          icon: Icons.emoji_events,
-                          onTap: onDailyChallenge!,
-                        ),
-                      _ChallengeShortcut(
-                        id: 'season',
-                        label: '시즌',
-                        description: '시즌 · 일일 임무 · 순찰',
-                        icon: Icons.card_giftcard,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => Scaffold(
-                              appBar: GameAppBar(
-                                title: Text(
-                                  tr('시즌 원정'),
-                                  textAlign: TextAlign.center,
+                      if (section == 3) ...[
+                        Row(
+                          key: const Key('challenge-shortcuts'),
+                          children: [
+                            if (onDailyChallenge != null)
+                              _ChallengeShortcut(
+                                id: 'daily',
+                                label: '일일',
+                                description: '일일 순환 도전 · 교환소',
+                                icon: Icons.emoji_events,
+                                onTap: onDailyChallenge!,
+                              ),
+                            _ChallengeShortcut(
+                              id: 'season',
+                              label: '시즌',
+                              description: '시즌 · 일일 임무 · 순찰',
+                              icon: Icons.card_giftcard,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => Scaffold(
+                                    appBar: GameAppBar(
+                                      title: Text(
+                                        tr('시즌 원정'),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    ),
+                                    body: ContentHub(
+                                      profile: profile,
+                                      initialPage: 4,
+                                      showNavigation: false,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              body: ContentHub(
-                                profile: profile,
-                                initialPage: 4,
-                                showNavigation: false,
+                            ),
+                            _ChallengeShortcut(
+                              id: 'guild',
+                              label: '길드',
+                              description: '길드 토벌',
+                              icon: Icons.groups,
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => GuildScreen(profile: profile),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        gap(14),
+                      ],
+                      gap(8),
+                      if (section == 3) ...[
+                        for (int i = 0; i < stages.length; i++)
+                          StaggerIn(
+                            index: i,
+                            child: _ChallengeRow(
+                              stage: i,
+                              cleared: profile.clearedChallenges.contains(i),
+                              open:
+                                  profile.clearedStages.contains(i) &&
+                                  profile.canStage(i),
+                              onChallenge: () => onChallenge(i),
+                            ),
+                          ),
+                        gap(),
+                        const GameTag('성장 임무', tone: GameTone.good),
+                        gap(8),
+                        // v12.15: growth missions as quest rows
+                        for (int i = 0; i < 4; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: QuestRow(
+                              key: ValueKey('growth-mission-$i'),
+                              icon: const [
+                                GameIcons.crosshair,
+                                GameIcons.launch,
+                                'assets/art/menu_v13/trophy_stages.webp',
+                                'assets/art/menu_v13/growth.webp',
+                              ][i],
+                              name: Profile.missionNames[i],
+                              progress: profile.missionProgress(i),
+                              target: Profile.missionTargets[i],
+                              rewards: GameReward.of(
+                                const FleetReward(credits: 100, plans: 3),
+                              ),
+                              claimed: profile.claimedMissions.contains(i),
+                              claimLabel: '성장 임무 ${i + 1} 보상 받기',
+                              onClaim: () => claimWithRewardPopup(
+                                context,
+                                profile,
+                                () => profile.claimMission(i),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      _ChallengeShortcut(
-                        id: 'guild',
-                        label: '길드',
-                        description: '길드 토벌',
-                        icon: Icons.groups,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => GuildScreen(profile: profile),
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
-                  gap(14),
-                ],
-                gap(8),
-                if (section == 3) ...[
-                  for (int i = 0; i < stages.length; i++)
-                    StaggerIn(
-                      index: i,
-                      child: _ChallengeRow(
-                        stage: i,
-                        cleared: profile.clearedChallenges.contains(i),
-                        open:
-                            profile.clearedStages.contains(i) &&
-                            profile.canStage(i),
-                        onChallenge: () => onChallenge(i),
-                      ),
-                    ),
-                  gap(),
-                  const GameTag('성장 임무', tone: GameTone.good),
-                  gap(8),
-                  // v12.15: growth missions as quest rows
-                  for (int i = 0; i < 4; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: QuestRow(
-                        key: ValueKey('growth-mission-$i'),
-                        icon: const [
-                          GameIcons.crosshair,
-                          GameIcons.launch,
-                          'assets/art/menu_v13/trophy_stages.webp',
-                          'assets/art/menu_v13/growth.webp',
-                        ][i],
-                        name: Profile.missionNames[i],
-                        progress: profile.missionProgress(i),
-                        target: Profile.missionTargets[i],
-                        rewards: GameReward.of(
-                          const FleetReward(credits: 100, plans: 3),
-                        ),
-                        claimed: profile.claimedMissions.contains(i),
-                        claimLabel: '성장 임무 ${i + 1} 보상 받기',
-                        onClaim: () => claimWithRewardPopup(
-                          context,
-                          profile,
-                          () => profile.claimMission(i),
-                        ),
-                      ),
-                    ),
-                ],
-              ],
-            ),
+                ),
+              ),
+            ],
           );
   }
 }
@@ -301,7 +292,7 @@ class _ChallengeRow extends StatelessWidget {
                     tr(stages[stage].name),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: GameType.body,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -323,22 +314,11 @@ class _ChallengeRow extends StatelessWidget {
             SizedBox(
               width: 76,
               child: open
-                  ? FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(64, 48),
-                        backgroundColor: const Color(0xFFFFCC47),
-                        foregroundColor: const Color(0xFF202838),
-                        padding: EdgeInsets.zero,
-                      ),
-                      onPressed: audible(onChallenge),
-                      child: Text(
-                        tr('도전'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                  ? GameActionButton(
+                      compact: true,
+                      primary: true,
+                      label: '도전',
+                      onPressed: onChallenge,
                     )
                   : const Center(
                       child: GameIconImage(GameIcons.lock, size: 40),

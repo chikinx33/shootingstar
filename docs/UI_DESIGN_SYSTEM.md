@@ -2,6 +2,20 @@
 
 Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`를 읽는다.** 이 문서에는 지금 적용되는 규칙만 둔다. 같은 주제에서 위에 적힌(새) 지시가 아래 공통 규격보다 우선한다. 단순히 클릭 영역만 크게 만들거나 그림을 붙이는 것으로 규격을 충족하지 않는다. 실제로 칠해진 버튼 면적, 글자, 그림, 정보의 비중을 검토한다.
 
+## 시각 정체성과 디자인 시스템 (v12.21, 2026-12-11 사용자 지시, 최우선)
+
+사용자 지시: 「비주얼 정체성을 제대로 확립해서 모든 UI를 전면 개편, 컨셉/테마/템플릿/시스템화하여 일관성 있게 적용·유지, 직관성/편의성/효율성 고려」.
+
+- **컨셉 「다락방 비밀 기지의 밤」**: 집사들이 잠든 밤, 수호묘들이 다락방에 차린 비밀 기지. 모든 화면은 밤하늘 남색 판에 수호 금색 테두리, 고양이의 크림·치즈색이 온기를 더한다. 전투 효과만 레트로 도트(v12.18).
+- **토큰 한 곳**: 색·글자 크기·간격·모서리는 `lib/ui/game_theme.dart`의 이름만 쓴다.
+  - 색 `GameColors`: 밤(`night`·`ink`·`panel`·`steel`·`raised`·`outline`·`scrim`·`nightGlass`) / 수호 금(`gold`·`goldSoft`·`goldLight`·`goldDeep`·`goldShadow`) / 고양이 온기(`cream`·`cheese`·`ember`) / 뜻(`sky` 규칙·수치, `danger` 위협·비용, `good` 보상·해금, `arcane` 희귀·궁극, `muted` 힌트) / 글자(`text`·`textSoft`·`textDim`). `GameTone`·`ArcadeStyle`도 이 값을 가리킨다.
+  - 글자 `GameType`: 12 `micro` · 14 `caption` · 15 `compact` · 16 `body` · 18 `label` · 20 `subheading` · 22 `heading` · 24 `display` · 28 `title` · 40 `hero`. 이 밖의 크기는 쓰지 않는다.
+  - 간격 `GameSpace` 4·8·12·16·24, 모서리 `GameRadius` 8·12·16·20·pill.
+- **화면 틀(템플릿)**:
+  - 로비 탭(출격 제외)은 `LobbyPage`/`LobbyPageHeader`(`lib/ui/game_layout.dart`): 맨 위 한 줄 [마스코트 | 리본 제목 | 도움말 ?] → 하위 탭(있으면 `CatalogTabs`) → 본문. 보급 `함대 보급`·성장 `성장`·도전 `도전`·연구 `기체 연구`·격납고 `격납고`. 머리 줄에 마스코트가 있으면 본문에 같은 마스코트를 또 두지 않는다.
+  - 밀려 들어오는 화면은 `GameAppBar` 제목 바 + `menu_bg` 배경, 팝업은 `GameDialog`, 버튼은 `GameActionButton`. 생 Material 버튼·대화창(`FilledButton`·`TextButton`·`AlertDialog` 등)을 새로 쓰지 않는다.
+- **유지 장치**: `tools/qa/check_ui_tokens.py`(UI 계약 검사에서 자동 실행)가 숫자 `fontSize`, 늘어난 생 `Color(0x..)`·Material 버튼/대화창, 로비 틀 이탈을 막는다. 남은 생 색은 그림 전용 색조라 파일별 상한(`tools/qa/ui_token_baseline.json`)만큼만 허용하고, 줄인 뒤에는 `--update`로 상한을 낮춘다.
+
 ## 현재 그림만 사용 (2026-10-26 사용자 지시, 최우선)
 
 - 화면·전투에 쓰는 그림은 아래 폴더의 것만 쓴다. 이것이 이 게임의 유일한 그림이다.

@@ -22,6 +22,7 @@ import '../art/game_icons.dart';
 import 'item_info_card.dart';
 import 'item_slots.dart';
 import 'module_workshop.dart' show showAirframeDetails;
+import 'game_theme.dart';
 
 /// Growth > equipment and weapons (v12.10, user 2026-10-26): a stat label
 /// over a large craft that can be nudged around and springs back, with its
@@ -106,18 +107,14 @@ class _CatGearScreenState extends State<CatGearScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               image ??
-                  Icon(
-                    Icons.add,
-                    size: size * .42,
-                    color: const Color(0xFF8EA6C2),
-                  ),
+                  Icon(Icons.add, size: size * .42, color: GameColors.textDim),
               Text(
                 tr(line),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 softWrap: false,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: GameType.caption,
                   height: 1.15,
                   fontWeight: FontWeight.w900,
                 ),
@@ -209,10 +206,10 @@ class _CatGearScreenState extends State<CatGearScreen>
   }
 
   static const _bigValue = TextStyle(
-    fontSize: 22,
+    fontSize: GameType.heading,
     height: 1.1,
     fontWeight: FontWeight.w900,
-    color: Color(0xFFFFD43D),
+    color: GameColors.gold,
   );
 
   /// The label over the craft: a title row, a row of values, one note.
@@ -251,9 +248,9 @@ class _CatGearScreenState extends State<CatGearScreen>
                     softWrap: false,
                     overflow: TextOverflow.fade,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: GameType.compact,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFFB8C7DA),
+                      color: GameColors.muted,
                     ),
                   ),
                 ),
@@ -301,7 +298,7 @@ class _CatGearScreenState extends State<CatGearScreen>
                                 fontSize: GameUi.caption,
                                 height: 1.2,
                                 fontWeight: FontWeight.w700,
-                                color: Color(0xFFB8C7DA),
+                                color: GameColors.muted,
                               ),
                             ),
                           ),
@@ -352,11 +349,11 @@ class _CatGearScreenState extends State<CatGearScreen>
         style: _bigValue,
       ),
       stats: [
-        ('화력', _percent(b.damage), const Color(0xFFFF8A5C)),
-        ('선체', _percent(b.hull), const Color(0xFF7CE08A)),
-        ('피해 감소', _percent(b.reduction), const Color(0xFF7CC8FF)),
-        ('피격 무적', _percent(b.guard), const Color(0xFFFFD43D)),
-        ('흡수 범위', _percent(b.pickup), const Color(0xFFD9A8FF)),
+        ('화력', _percent(b.damage), GameColors.ember),
+        ('선체', _percent(b.hull), GameColors.good),
+        ('피해 감소', _percent(b.reduction), GameColors.sky),
+        ('피격 무적', _percent(b.guard), GameColors.gold),
+        ('흡수 범위', _percent(b.pickup), GameColors.arcane),
       ],
       note: _setLine(),
     );
@@ -382,9 +379,9 @@ class _CatGearScreenState extends State<CatGearScreen>
         style: _bigValue,
       ),
       stats: [
-        ('메인건', snap.signatureName, const Color(0xFFFF8A5C)),
-        ('궁극기', snap.ultimateName, const Color(0xFFD9A8FF)),
-        ('장착', '$fitted/${moduleProfiles.length}', const Color(0xFF7CC8FF)),
+        ('메인건', snap.signatureName, GameColors.ember),
+        ('궁극기', snap.ultimateName, GameColors.arcane),
+        ('장착', '$fitted/${moduleProfiles.length}', GameColors.sky),
       ],
       extra: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -394,7 +391,10 @@ class _CatGearScreenState extends State<CatGearScreen>
           Text(
             '${p.shipModules.owned.length}/240',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+            style: const TextStyle(
+              fontSize: GameType.body,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ],
       ),
@@ -516,17 +516,14 @@ class _CatGearScreenState extends State<CatGearScreen>
                           catGearRarityNames[item.rarity],
                           Color(catGearRarityColors[item.rarity]),
                         ),
-                        (
-                          'Lv.${item.level}/${item.maxLevel}',
-                          const Color(0xFFFFD43D),
-                        ),
-                        if (item.locked) ('잠김', const Color(0xFFFFB55C)),
+                        ('Lv.${item.level}/${item.maxLevel}', GameColors.gold),
+                        if (item.locked) ('잠김', GameColors.cheese),
                       ],
                       stats: [
                         (
                           label: item.statLabel,
                           value: '+${(item.value * 100).toStringAsFixed(1)}%',
-                          color: const Color(0xFFFF8A5C),
+                          color: GameColors.ember,
                         ),
                       ],
                       setName: set!.name,
@@ -651,30 +648,30 @@ class _CatGearScreenState extends State<CatGearScreen>
                       (
                         label: '피해',
                         value: n(s.damage),
-                        color: const Color(0xFFFF8A5C),
+                        color: GameColors.ember,
                       ),
                       (
                         label: '초당 발사',
                         value: n(s.fireRate),
-                        color: const Color(0xFFFFD43D),
+                        color: GameColors.gold,
                       ),
                       (
                         label: '발사 수',
                         value: '${s.count}',
-                        color: const Color(0xFF7CC8FF),
+                        color: GameColors.sky,
                       ),
                       if (s.pierce > 0)
                         (
                           label: '관통',
                           value: '+${s.pierce}',
-                          color: const Color(0xFFD9A8FF),
+                          color: GameColors.arcane,
                         ),
                     ]
                   : [
                       (
                         label: '지원 효율',
                         value: '${(s.supportPower * 100).round()}%',
-                        color: const Color(0xFF7CE08A),
+                        color: GameColors.good,
                       ),
                     ];
               note = duplicate
@@ -719,8 +716,8 @@ class _CatGearScreenState extends State<CatGearScreen>
                           p.credits >= p.moduleUpgradeCredits(part.level) &&
                           p.blueprints >= p.moduleUpgradePlans(part.level),
                       chips: [
-                        ('Lv.${part.level}/40', const Color(0xFFFFD43D)),
-                        if (here) ('장착 중', const Color(0xFF7CE08A)),
+                        ('Lv.${part.level}/40', GameColors.gold),
+                        if (here) ('장착 중', GameColors.good),
                       ],
                       // translate the whole effect first, then split it into tags
                       tags: tr(part.definition.effect).split(' · '),
@@ -804,7 +801,7 @@ class _CatGearScreenState extends State<CatGearScreen>
             ItemHero(
               image: partSprite(part.definition, 48),
               name: part.definition.name,
-              chips: [('Lv.${part.level}', const Color(0xFFFFD43D))],
+              chips: [('Lv.${part.level}', GameColors.gold)],
               size: 64,
             ),
             const SizedBox(height: 12),

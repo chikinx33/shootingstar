@@ -22,6 +22,7 @@ import 'game_slots.dart' show AmountBadge;
 import '../art/game_icons.dart';
 import 'reward_flight.dart';
 import '../services/audio_director.dart';
+import 'game_theme.dart';
 export 'reward_flight.dart';
 
 class RewardEntry {
@@ -386,7 +387,11 @@ class RewardPopup extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   GlowRays(size: 230),
-                  SparkleBurst(size: 210, count: 10, color: Color(0xFFFFE27A)),
+                  SparkleBurst(
+                    size: 210,
+                    count: 10,
+                    color: GameColors.goldSoft,
+                  ),
                   PopIn(child: MascotImage(Mascot.supply, size: 104)),
                 ],
               ),

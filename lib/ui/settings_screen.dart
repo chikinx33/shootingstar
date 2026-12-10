@@ -20,6 +20,7 @@ import 'control_settings_screen.dart';
 import 'item_slots.dart';
 import 'lobby_cat_hero.dart';
 import '../art/game_icons.dart';
+import 'game_theme.dart';
 
 Future<void> showFlightSettings(BuildContext context, Profile profile) =>
     showDialog<void>(
@@ -128,7 +129,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                           child: Text(
                             tr(AppVersion.label),
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: GameType.caption,
                               fontWeight: FontWeight.w700,
                             ),
                             textAlign: TextAlign.center,
@@ -144,7 +145,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                     child: Text(
                       tr('옵션'),
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: GameType.display,
                         fontWeight: FontWeight.w900,
                       ),
                       textAlign: TextAlign.center,
@@ -180,8 +181,10 @@ class _FlightSettingsState extends State<FlightSettings> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
               child: DefaultTextStyle(
-                style: Theme.of(context).textTheme.bodyMedium!
-                    .copyWith(fontSize: 16, decoration: TextDecoration.none),
+                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+                  fontSize: GameType.body,
+                  decoration: TextDecoration.none,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +215,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                                     tr(option.$2),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
-                                      fontSize: 18,
+                                      fontSize: GameType.label,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -253,7 +256,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                       title: Text(
                         tr('시각 효과 줄이기'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: GameType.label,
                           fontWeight: FontWeight.w900,
                         ),
 
@@ -373,7 +376,7 @@ class _DeveloperPasswordDialogState extends State<DeveloperPasswordDialog> {
         children: [
           Text(
             tr('개발자 모드 비밀번호'),
-            style: TextStyle(fontSize: 18),
+            style: TextStyle(fontSize: GameType.label),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
@@ -384,7 +387,7 @@ class _DeveloperPasswordDialogState extends State<DeveloperPasswordDialog> {
             keyboardType: TextInputType.number,
             maxLength: 4,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: const TextStyle(fontSize: 20),
+            style: const TextStyle(fontSize: GameType.subheading),
             decoration: InputDecoration(
               labelText: tr('비밀번호'),
               border: const OutlineInputBorder(),
@@ -397,7 +400,7 @@ class _DeveloperPasswordDialogState extends State<DeveloperPasswordDialog> {
           const SizedBox(height: 12),
           Text(
             tr('일반 진행과 분리해 개발자 설정을 저장합니다.'),
-            style: TextStyle(fontSize: 16),
+            style: TextStyle(fontSize: GameType.body),
             textAlign: TextAlign.center,
           ),
         ],
@@ -441,7 +444,7 @@ class _GameLicensesScreenState extends State<GameLicensesScreen> {
                       children: [
                         Text(
                           tr('라이선스를 불러오지 못했습니다.'),
-                          style: TextStyle(fontSize: 16),
+                          style: TextStyle(fontSize: GameType.body),
 
                           textAlign: TextAlign.center,
                         ),
@@ -460,7 +463,7 @@ class _GameLicensesScreenState extends State<GameLicensesScreen> {
                     return Center(
                       child: Text(
                         tr('라이선스를 불러오는 중입니다.'),
-                        style: TextStyle(fontSize: 16),
+                        style: TextStyle(fontSize: GameType.body),
 
                         textAlign: TextAlign.center,
                       ),
@@ -475,7 +478,7 @@ class _GameLicensesScreenState extends State<GameLicensesScreen> {
                           children: [
                             Text(
                               tr('등록된 라이선스가 없습니다.'),
-                              style: TextStyle(fontSize: 16),
+                              style: TextStyle(fontSize: GameType.body),
 
                               textAlign: TextAlign.center,
                             ),
@@ -544,7 +547,7 @@ class _LicenseTextDialog extends StatelessWidget {
                 ? GameSectionTitle(entry.packages.join(' · '))
                 : Text(
                     tr(paragraphs[i - 1].text),
-                    style: const TextStyle(fontSize: 16),
+                    style: const TextStyle(fontSize: GameType.body),
                     textAlign: TextAlign.center,
                   ),
           ),
@@ -584,7 +587,7 @@ class AudioChannelRow extends StatelessWidget {
             '${tr(label)}\n$percent%',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: GameType.body,
               height: 1.2,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.onSurface,

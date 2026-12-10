@@ -41,6 +41,7 @@ import '../art/game_icons.dart';
 import 'game_slots.dart';
 import 'star_cannon_button.dart';
 import '../data/control_preferences.dart';
+import 'game_theme.dart';
 
 class BattleScreen extends StatefulWidget {
   /// Battle pictures for [stageIndex]: enemies, the house stage and its
@@ -580,7 +581,7 @@ class _BattleScreenState extends State<BattleScreen>
                     Column(
                       children: [
                         ColoredBox(
-                          color: const Color(0xFF253447),
+                          color: GameColors.panel,
                           child: SafeArea(
                             bottom: false,
                             child: Column(
@@ -601,7 +602,9 @@ class _BattleScreenState extends State<BattleScreen>
                                       ],
                                     ),
                                     key: const Key('developer-performance'),
-                                    style: const TextStyle(fontSize: 14),
+                                    style: const TextStyle(
+                                      fontSize: GameType.caption,
+                                    ),
 
                                     textAlign: TextAlign.center,
                                   ),
@@ -819,7 +822,7 @@ class _BattleScreenState extends State<BattleScreen>
                                                   ),
                                                   textAlign: TextAlign.center,
                                                   style: const TextStyle(
-                                                    fontSize: 26,
+                                                    fontSize: GameType.display,
                                                     fontWeight: FontWeight.w900,
                                                     color: cyan,
                                                   ),
@@ -921,31 +924,21 @@ class _BattleScreenState extends State<BattleScreen>
                                             ? 12
                                             : null,
                                         bottom: 64,
-                                        child: FilledButton.tonal(
-                                          style: GameUi.compactButton,
-                                          onPressed: audible(
-                                            game.pilotAbilityCooldown > 0
-                                                ? null
-                                                : () {
-                                                    setState(() {
-                                                      game.activatePilotAbility();
-                                                      _clearInput();
-                                                    });
-                                                    _focus.requestFocus();
-                                                  },
-                                          ),
-                                          child: Text(
-                                            tr(
+                                        child: GameActionButton(
+                                          compact: true,
+                                          label: game.pilotAbilityCooldown > 0
+                                              ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
+                                              : game.pilotAbilityLabel,
+                                          onPressed:
                                               game.pilotAbilityCooldown > 0
-                                                  ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
-                                                  : game.pilotAbilityLabel,
-                                            ),
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                            ),
-
-                                            textAlign: TextAlign.center,
-                                          ),
+                                              ? null
+                                              : () {
+                                                  setState(() {
+                                                    game.activatePilotAbility();
+                                                    _clearInput();
+                                                  });
+                                                  _focus.requestFocus();
+                                                },
                                         ),
                                       ),
                                   ],
@@ -992,9 +985,9 @@ class _BattleScreenState extends State<BattleScreen>
         child: Text(
           tr(text),
           style: const TextStyle(
-            color: Color(0xFFFFE07A),
+            color: GameColors.goldSoft,
             fontWeight: FontWeight.bold,
-            fontSize: 15,
+            fontSize: GameType.compact,
           ),
           textAlign: TextAlign.center,
         ),
@@ -1016,9 +1009,9 @@ class _BattleScreenState extends State<BattleScreen>
           child: Text(
             tr(game.waveLabel),
             style: TextStyle(
-              color: game.bossIncoming ? const Color(0xFFFFBD7A) : cyan,
+              color: game.bossIncoming ? GameColors.cheese : cyan,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: GameType.caption,
             ),
 
             textAlign: TextAlign.center,
@@ -1130,45 +1123,37 @@ class _BattleScreenState extends State<BattleScreen>
   Future<void> _replacePassive() async {
     final newId = await showDialog<String>(
       context: context,
-      builder: (c) => RasterSimpleDialog(
-        title: Text(tr('얻을 진화 재료'), textAlign: TextAlign.center),
-        children: [
+      builder: (c) => GameDialog(
+        title: '얻을 진화 재료',
+        actions: [
           for (final id in game.missingPartners)
-            SimpleDialogOption(
-              onPressed: audible(() => Navigator.pop(c, id)),
-              child: Text(tr(skillFor(id).name), textAlign: TextAlign.center),
+            GameActionButton(
+              label: skillFor(id).name,
+              onPressed: () => Navigator.pop(c, id),
             ),
         ],
+        child: const SizedBox.shrink(),
       ),
     );
     if (newId == null || !mounted) return;
     final oldId = await showDialog<String>(
       context: context,
-      builder: (c) => RasterSimpleDialog(
-        title: Text(
-          message("{0} 1단계로 교체", [skillFor(newId).name]),
-          textAlign: TextAlign.center,
-        ),
-        children: [
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              tr('이번 성장 선택과 교체 1회를 사용합니다. 고른 보조의 모든 단계가 사라집니다.'),
-              textAlign: TextAlign.center,
-            ),
-          ),
+      builder: (c) => GameDialog(
+        title: message("{0} 1단계로 교체", [skillFor(newId).name]),
+        actions: [
           for (final entry in game.passives.entries)
-            SimpleDialogOption(
-              onPressed: audible(() => Navigator.pop(c, entry.key)),
-              child: Text(
-                message("{0} Lv.{1} 교체", [
-                  skillFor(entry.key).name,
-                  entry.value,
-                ]),
-                textAlign: TextAlign.center,
-              ),
+            GameActionButton(
+              label: message("{0} Lv.{1} 교체", [
+                skillFor(entry.key).name,
+                entry.value,
+              ]),
+              onPressed: () => Navigator.pop(c, entry.key),
             ),
         ],
+        child: Text(
+          tr('이번 성장 선택과 교체 1회를 사용합니다. 고른 보조의 모든 단계가 사라집니다.'),
+          textAlign: TextAlign.center,
+        ),
       ),
     );
     if (oldId != null && mounted) {
@@ -1383,7 +1368,7 @@ class _BattleScreenState extends State<BattleScreen>
                                   size: mascot * 1.7,
                                   count: 12,
                                   delay: 250,
-                                  color: Color(0xFFFFE27A),
+                                  color: GameColors.goldSoft,
                                 ),
                               ],
                               PopIn(
@@ -1404,8 +1389,11 @@ class _BattleScreenState extends State<BattleScreen>
                             win ? '승리!' : '패배',
                             size: 44,
                             colors: win
-                                ? const [Color(0xFFFFF6C2), Color(0xFFFFB627)]
-                                : const [Color(0xFFE4ECF7), Color(0xFF8FA3BF)],
+                                ? const [
+                                    GameColors.goldLight,
+                                    GameColors.goldDeep,
+                                  ]
+                                : const [GameColors.text, GameColors.textDim],
                           ),
                         ),
                       PopIn(
@@ -1430,7 +1418,10 @@ class _BattleScreenState extends State<BattleScreen>
                               : house,
                         ),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 15, color: muted),
+                        style: const TextStyle(
+                          fontSize: GameType.compact,
+                          color: muted,
+                        ),
                       ),
                       gap(10),
                       StaggerIn(
@@ -1483,7 +1474,7 @@ class _BattleScreenState extends State<BattleScreen>
                                               format: format,
                                               delay: 300 + i * 150,
                                               style: const TextStyle(
-                                                fontSize: 21,
+                                                fontSize: GameType.subheading,
                                                 fontWeight: FontWeight.w900,
                                               ),
                                             ),
@@ -1494,7 +1485,7 @@ class _BattleScreenState extends State<BattleScreen>
                                         tr(label),
                                         textAlign: TextAlign.center,
                                         style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: GameType.caption,
                                           color: muted,
                                         ),
                                       ),
@@ -1514,7 +1505,7 @@ class _BattleScreenState extends State<BattleScreen>
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: cyan,
-                                fontSize: 18,
+                                fontSize: GameType.label,
                                 fontWeight: FontWeight.w900,
                               ),
                             )
@@ -1680,7 +1671,7 @@ class _BattleScreenState extends State<BattleScreen>
                       tr(part),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: GameType.body,
                         height: 1.35,
                         fontWeight: FontWeight.w800,
                       ),
@@ -1757,7 +1748,7 @@ class _RoundAction extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: GameType.compact,
                     height: 1.2,
                     fontWeight: FontWeight.w900,
                   ),

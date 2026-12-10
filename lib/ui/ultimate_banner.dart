@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
+import 'game_theme.dart';
 
 /// v12 weapon ultimate: a gold name banner over the slowed-down battle
 /// while the weapon transforms. [t] runs 1 → 0.
@@ -23,10 +24,10 @@ class UltimateBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFE07A), Color(0xFFFFA92E)],
+                  colors: [GameColors.goldSoft, GameColors.goldDeep],
                 ),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFF3A1A00), width: 3),
+                border: Border.all(color: GameColors.goldShadow, width: 3),
                 boxShadow: const [
                   BoxShadow(color: Color(0x99FFC85C), blurRadius: 24),
                 ],
@@ -38,18 +39,18 @@ class UltimateBanner extends StatelessWidget {
                     tr('궁극 변신!'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: GameType.caption,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF3A1A00),
+                      color: GameColors.goldShadow,
                     ),
                   ),
                   Text(
                     tr(name),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: GameType.display,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF3A1A00),
+                      color: GameColors.goldShadow,
                     ),
                   ),
                 ],

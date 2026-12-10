@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/houses.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
+import 'game_theme.dart';
 
 /// v12 neighbourhood map: the ten houses of one neighbourhood as a tech
 /// tree. The road runs from the first house at the top (the one you can
@@ -72,7 +73,7 @@ class _RoadPainter extends CustomPainter {
     double x(double a) => size.width / 2 + a * (size.width / 2 - 70);
     final start = Offset(x(from), 0), end = Offset(x(to), size.height);
     final paint = Paint()
-      ..color = open ? const Color(0xFFFFC93C) : const Color(0x66FFFFFF)
+      ..color = open ? GameColors.gold : const Color(0x66FFFFFF)
       ..strokeWidth = 6
       ..strokeCap = StrokeCap.round;
     final d = end - start;
@@ -116,10 +117,10 @@ class HouseNode extends StatelessWidget {
         ? '출격 가능'
         : '잠김';
     final border = selected
-        ? const Color(0xFFFFC93C)
+        ? GameColors.gold
         : cleared
-        ? const Color(0xFF7DE08A)
-        : const Color(0xFF2B1A0E);
+        ? GameColors.good
+        : GameColors.goldShadow;
     return Semantics(
       button: true,
       selected: selected,
@@ -191,7 +192,7 @@ class HouseNode extends StatelessWidget {
                           radius: 15,
                           backgroundColor: cleared
                               ? const Color(0xFF3FAF5A)
-                              : const Color(0xFF3A2A1E),
+                              : GameColors.goldShadow,
                           child: Icon(
                             cleared ? Icons.check : Icons.lock,
                             size: 18,
@@ -206,7 +207,7 @@ class HouseNode extends StatelessWidget {
                   tr(house.place),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: GameType.body,
                     height: 1.2,
                     fontWeight: FontWeight.w900,
                   ),
@@ -215,10 +216,10 @@ class HouseNode extends StatelessWidget {
                   tr(status),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: GameType.caption,
                     height: 1.2,
                     fontWeight: FontWeight.w800,
-                    color: selected ? const Color(0xFFFFC93C) : null,
+                    color: selected ? GameColors.gold : null,
                   ),
                 ),
               ],

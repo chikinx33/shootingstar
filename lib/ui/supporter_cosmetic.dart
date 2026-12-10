@@ -3,6 +3,7 @@ import '../l10n/app_language.dart';
 import 'package:flutter/material.dart';
 
 import 'components.dart';
+import 'game_theme.dart';
 
 /// A cosmetic frame over the game's original ship art. No gameplay modifier.
 class SupporterCosmetic extends StatelessWidget {
@@ -18,7 +19,7 @@ class SupporterCosmetic extends StatelessWidget {
             label: tr('잔광 후원 프레임'),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFFFD261), width: 3),
+                border: Border.all(color: GameColors.cheese, width: 3),
                 borderRadius: BorderRadius.circular(18),
                 gradient: const RadialGradient(
                   colors: [Color(0x223EDAF0), Color(0x335A4270)],
@@ -33,7 +34,7 @@ class SupporterCosmetic extends StatelessWidget {
                     top: 4,
                     child: RasterIcon(
                       Icons.star,
-                      color: Color(0xFFFFD261),
+                      color: GameColors.cheese,
                       size: 28,
                     ),
                   ),

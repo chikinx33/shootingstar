@@ -18,6 +18,8 @@ import '../art/game_icons.dart';
 import 'game_slots.dart';
 import 'components.dart';
 import 'reward_popup.dart';
+import 'game_layout.dart';
+import 'game_theme.dart';
 
 /// Titles and categories stay fixed; only repeated products/rewards scroll.
 class CatalogTabs extends StatelessWidget {
@@ -44,7 +46,7 @@ class CatalogTabs extends StatelessWidget {
           text: tr(label),
           style: const TextStyle(
             fontFamily: 'NotoSansKR',
-            fontSize: 18,
+            fontSize: GameType.label,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -173,7 +175,7 @@ class CatalogHeader extends StatelessWidget {
                               text: tr(f.value),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 16,
+                                fontSize: GameType.body,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -195,7 +197,7 @@ class CatalogHeader extends StatelessWidget {
                 child: Text(
                   localizeStatus ? tr(status) : status,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: GameType.body,
                     height: 1.3,
                     fontWeight: FontWeight.w800,
                   ),
@@ -258,13 +260,8 @@ class _SupplyShopState extends State<SupplyShop> {
       animation: p,
       builder: (context, _) => Column(
         children: [
-          CatalogHeader(
-            title: '함대 보급',
-            mascot: Mascot.supply,
-            // the lobby header already shows the churu balance (no duplicates)
-            status: p.developerMode ? '개발자 · 무료 구매' : '',
-            icon: Icons.inventory_2,
-          ),
+          // v12.21 lobby template (the lobby bar already shows the churu)
+          const LobbyPageHeader(title: '함대 보급', mascot: Mascot.supply),
           CatalogTabs(
             labels: const ['보급', '교환', '상점'],
             selected: tab,
@@ -386,7 +383,10 @@ class _SupplyShopState extends State<SupplyShop> {
               tr(offer.$2),
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                fontSize: GameType.body,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -572,10 +572,10 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
       padding: const EdgeInsets.only(bottom: 8),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: const Color(0xFF14284A),
+          color: GameColors.ink,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: ready || current ? gold : const Color(0xFF0B1830),
+            color: ready || current ? gold : GameColors.night,
             width: ready || current ? 3 : 2,
           ),
         ),
@@ -590,15 +590,15 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: reached ? gold : const Color(0xFF3A5A8C),
-                  border: Border.all(color: const Color(0xFF0B1830), width: 2),
+                  color: reached ? gold : GameColors.steel,
+                  border: Border.all(color: GameColors.night, width: 2),
                 ),
                 child: Text(
                   '$tier',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: reached ? const Color(0xFF3A2410) : Colors.white,
-                    fontSize: 20,
+                    color: reached ? GameColors.goldShadow : Colors.white,
+                    fontSize: GameType.subheading,
                     fontWeight: FontWeight.w900,
                     shadows: const [],
                   ),
@@ -692,7 +692,7 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                     maxLines: 1,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: GameType.compact,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -717,26 +717,17 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
               button: true,
               label: tr('우편 보상 받기'),
               excludeSemantics: true,
-              child: FilledButton(
+              child: GameActionButton(
                 key: ValueKey('mail-claim-${m.id}'),
-                style: GameUi.compactButton,
-                onPressed: audible(
-                  m.claimed
-                      ? null
-                      : () => claimWithRewardPopup(
-                          context,
-                          p,
-                          () => p.claimMail(m.id),
-                        ),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    tr(m.claimed ? '완료' : '받기'),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                compact: true,
+                label: m.claimed ? '완료' : '받기',
+                onPressed: m.claimed
+                    ? null
+                    : () => claimWithRewardPopup(
+                        context,
+                        p,
+                        () => p.claimMail(m.id),
+                      ),
               ),
             ),
           ),
@@ -809,12 +800,12 @@ class GameTab extends StatelessWidget {
                 tr(label),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: selected ? Colors.white : const Color(0xFFC6D3E2),
+                  color: selected ? Colors.white : GameColors.textSoft,
                   fontFamily: 'NotoSansKR',
-                  fontSize: 18,
+                  fontSize: GameType.label,
                   fontWeight: FontWeight.w900,
                   shadows: const [
-                    Shadow(color: Color(0xFF3A1A06), offset: Offset(0, 2)),
+                    Shadow(color: GameColors.goldShadow, offset: Offset(0, 2)),
                   ],
                 ),
               ),
@@ -889,9 +880,9 @@ class SupplyShelfCard extends StatelessWidget {
                             '×$count',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 16,
+                              fontSize: GameType.body,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFFFFE27A),
+                              color: GameColors.goldSoft,
                             ),
                           ),
                         ),
@@ -907,7 +898,7 @@ class SupplyShelfCard extends StatelessWidget {
                         tr(title),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 19,
+                          fontSize: GameType.label,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -917,9 +908,9 @@ class SupplyShelfCard extends StatelessWidget {
                           tr(description),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: GameType.caption,
                             height: 1.3,
-                            color: Color(0xFFB9C8D8),
+                            color: GameColors.muted,
                           ),
                         )
                       else
@@ -944,10 +935,10 @@ class SupplyShelfCard extends StatelessWidget {
                                 tr(canOpen ? '열기' : '보급권 없음'),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 17,
+                                  fontSize: GameType.body,
                                   fontWeight: FontWeight.w900,
                                   color: canOpen
-                                      ? const Color(0xFF2A1A06)
+                                      ? GameColors.goldShadow
                                       : Colors.white,
                                 ),
                               ),

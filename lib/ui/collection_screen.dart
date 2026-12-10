@@ -17,6 +17,7 @@ import 'catalog_screens.dart';
 import 'reward_popup.dart';
 import 'item_slots.dart';
 import 'detail_widgets.dart';
+import 'game_theme.dart';
 
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key, required this.profile});
@@ -31,9 +32,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
   Profile get p => widget.profile;
   CollectionBook get book => p.collections;
   static const _colors = [
-    Color(0xFFFFBA60),
+    GameColors.cheese,
     Color(0xFF75D5AD),
-    Color(0xFF77C6FF),
+    GameColors.sky,
     Color(0xFFBAA1FF),
   ];
   // v12.15: each relic has its own current-kit picture
@@ -184,7 +185,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                             tr(relicCatalog[book.nextRelicId].name),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 22,
+                              fontSize: GameType.heading,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -241,7 +242,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           label: label,
                           value: '+${_percent(value)}',
                           icon: icon,
-                          color: const Color(0xFF7CE08A),
+                          color: GameColors.good,
                         ),
                     ]),
                   ],
@@ -319,7 +320,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   style: TextStyle(
                     color: _colors[id],
                     fontWeight: FontWeight.w900,
-                    fontSize: 22,
+                    fontSize: GameType.heading,
                   ),
 
                   textAlign: TextAlign.center,
@@ -327,7 +328,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ),
               Text(
                 tr(active ? '활성 중' : '대기'),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: GameType.body),
 
                 textAlign: TextAlign.center,
               ),
@@ -336,7 +337,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           gap(6),
           Text(
             tr(set.bonus),
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: GameType.body),
             textAlign: TextAlign.center,
           ),
           gap(8),
@@ -358,7 +359,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   ? '다른 세트를 먼저 해제하세요'
                   : '활성화할 수 있습니다.',
             ),
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: GameType.body),
 
             textAlign: TextAlign.center,
           ),
@@ -406,7 +407,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 20,
+                        fontSize: GameType.subheading,
                       ),
                     ),
                     ItemPill(
@@ -428,8 +429,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   : '${book.shards[id]}/$cost',
               icon: _icons[id],
               color: level == CollectionBook.maxLevel || book.shards[id] >= cost
-                  ? const Color(0xFF7CE08A)
-                  : const Color(0xFFFF7A6B),
+                  ? GameColors.good
+                  : GameColors.danger,
             ),
           ]),
           gap(12),

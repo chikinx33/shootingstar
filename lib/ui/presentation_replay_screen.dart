@@ -15,6 +15,7 @@ import 'battle.dart';
 import 'components.dart';
 import 'arcade_home_widgets.dart';
 import 'reward_popup.dart';
+import 'game_theme.dart';
 
 /// A fresh, unsaved copy for every rehearsal, including real purchase actions.
 class PresentationReplayScreen extends StatefulWidget {
@@ -163,7 +164,7 @@ class _PresentationReplayScreenState extends State<PresentationReplayScreen> {
                   Text(
                     tr('연출 재현 · 기존 저장에 반영되지 않습니다.'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14),
+                    style: TextStyle(fontSize: GameType.caption),
                   ),
                   const SizedBox(height: 16),
                   if (widget.kind == PresentationReplay.purchase &&
@@ -183,7 +184,7 @@ class _PresentationReplayScreenState extends State<PresentationReplayScreen> {
                     ),
                     Text(
                       tr(rehearsal.inventory.last.definition.name),
-                      style: const TextStyle(fontSize: 16),
+                      style: const TextStyle(fontSize: GameType.body),
 
                       textAlign: TextAlign.center,
                     ),

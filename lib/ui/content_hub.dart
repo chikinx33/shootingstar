@@ -19,6 +19,9 @@ import 'pet_bond_screen.dart';
 import 'catalog_screens.dart';
 import 'item_slots.dart';
 import 'cat_gear_screen.dart';
+import 'game_decor.dart';
+import 'game_layout.dart';
+import 'game_theme.dart';
 
 class ContentHub extends StatefulWidget {
   const ContentHub({
@@ -89,30 +92,18 @@ class _ContentHubState extends State<ContentHub> {
     AppLanguage.watch(context);
     return Column(
       children: [
-        if (widget.showNavigation)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
-            child: LayoutBuilder(
-              builder: (context, c) => Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  for (final i in [0, 1, 2])
-                    SizedBox(
-                      width: (c.maxWidth - 12) / 3,
-                      child: GameTab(
-                        label: ['장비', '무기', '병아리'][i],
-                        selected: page == i,
-                        onTap: () {
-                          p.refreshContentClock(DateTime.now());
-                          setState(() => page = i);
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
+        // v12.21 lobby template: header row, then the three pages
+        if (widget.showNavigation) ...[
+          const LobbyPageHeader(title: '성장', mascot: Mascot.hangar),
+          CatalogTabs(
+            labels: const ['장비', '무기', '병아리'],
+            selected: page,
+            onSelected: (i) {
+              p.refreshContentClock(DateTime.now());
+              setState(() => page = i);
+            },
           ),
+        ],
         Expanded(
           // v12.10.1: equipment and weapons are one screen whose slots swap
           child: page <= 1
@@ -250,11 +241,11 @@ class _ContentHubState extends State<ContentHub> {
           (
             active ? '출전 중' : (rescued ? '대기 중' : '미구조'),
             active
-                ? const Color(0xFF7CE08A)
-                : (rescued ? const Color(0xFF8FD3FF) : const Color(0xFF8A98AE)),
+                ? GameColors.good
+                : (rescued ? GameColors.sky : GameColors.textDim),
           ),
-          if (rescued) ('Lv.${p.petLevels[i]}', const Color(0xFFFFD43D)),
-          (qualityNames[p.petRanks[i]], const Color(0xFF8FD3FF)),
+          if (rescued) ('Lv.${p.petLevels[i]}', GameColors.gold),
+          (qualityNames[p.petRanks[i]], GameColors.sky),
         ],
       ),
       const SizedBox(height: 6),
@@ -263,7 +254,7 @@ class _ContentHubState extends State<ContentHub> {
         textAlign: TextAlign.center,
         maxLines: 2,
         style: TextStyle(
-          fontSize: 15,
+          fontSize: GameType.compact,
           height: 1.3,
           color: GameTone.muted.color,
         ),
@@ -276,22 +267,22 @@ class _ContentHubState extends State<ContentHub> {
                   label: '보유 먹이',
                   value: '${p.petFood}',
                   icon: GameIcons.food,
-                  color: const Color(0xFFFFD43D),
+                  color: GameColors.gold,
                 ),
                 StatLine(
                   label: '육성',
                   value: p.petLevels[i] < maxLevel ? '$food' : '최대',
                   icon: GameIcons.food,
                   color: p.petFood >= food
-                      ? const Color(0xFF7CE08A)
-                      : const Color(0xFFFF7A6B),
+                      ? GameColors.good
+                      : GameColors.danger,
                 ),
                 StatLine(
                   label: '승급 조각',
                   value: '${p.petShards[i]}/$shards',
                   icon: GameIcons.gene,
                   color: p.petShards[i] >= shards
-                      ? const Color(0xFF7CE08A)
+                      ? GameColors.good
                       : Colors.white,
                 ),
               ]
@@ -300,7 +291,7 @@ class _ContentHubState extends State<ContentHub> {
                   label: '구조용 알',
                   value: '${p.petEggs}',
                   icon: GameIcons.petTicket,
-                  color: const Color(0xFFFFD43D),
+                  color: GameColors.gold,
                 ),
               ],
       ),

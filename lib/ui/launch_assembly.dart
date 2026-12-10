@@ -13,6 +13,7 @@ import '../l10n/app_language.dart';
 import '../art/ui_kit.dart';
 import 'game_decor.dart';
 import 'lobby_cat_hero.dart';
+import 'game_theme.dart';
 
 /// The sortie's opening (v12.9.3, v12.16). The cat's craft sits complete on
 /// the roof of its home (top view) and takes off; clouds stream in and hide
@@ -180,13 +181,13 @@ class _SortieIntroState extends State<SortieIntro>
                         key: const Key('launch-assembly-word'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 40,
+                          fontSize: GameType.hero,
                           fontWeight: FontWeight.w900,
-                          color: Color(0xFFFFD43D),
+                          color: GameColors.gold,
                           shadows: [
-                            Shadow(color: Color(0xFF3A1A00), blurRadius: 6),
+                            Shadow(color: GameColors.goldShadow, blurRadius: 6),
                             Shadow(
-                              color: Color(0xFF3A1A00),
+                              color: GameColors.goldShadow,
                               offset: Offset(0, 3),
                             ),
                           ],
@@ -340,7 +341,7 @@ class _SortiePainter extends CustomPainter {
         null,
         Paint()
           ..colorFilter = ColorFilter.mode(
-            const Color(0xFF0B1420).withValues(alpha: .38 * (1 - climb)),
+            GameColors.outline.withValues(alpha: .38 * (1 - climb)),
             BlendMode.srcIn,
           ),
       );
@@ -429,7 +430,7 @@ class _Resolve extends StatelessWidget {
                     '“${tr(house.line)}”',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: GameType.compact,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
                     ),

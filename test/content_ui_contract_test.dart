@@ -115,7 +115,12 @@ void main() {
             );
             final box = tester.getSize(painted);
             expect(box.width, lessThanOrEqualTo(264));
-            expect(box.height, greaterThanOrEqualTo(action.primary ? 72 : 64));
+            expect(
+              box.height,
+              greaterThanOrEqualTo(
+                action.compact ? 48 : (action.primary ? 72 : 64),
+              ),
+            );
             expect(box.width / box.height, lessThanOrEqualTo(4.25));
             final label = tester.widget<Text>(
               find.descendant(
@@ -125,7 +130,9 @@ void main() {
             );
             expect(
               label.style!.fontSize,
-              greaterThanOrEqualTo(action.primary ? 22 : 20),
+              greaterThanOrEqualTo(
+                action.compact ? 15 : (action.primary ? 22 : 20),
+              ),
             );
           }
           expect(tester.takeException(), isNull);

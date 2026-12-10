@@ -16,6 +16,7 @@ import '../art/game_icons.dart';
 
 import '../data/profile.dart';
 import '../data/cloud_sync.dart';
+import 'game_theme.dart';
 
 class AccountScreen extends StatefulWidget {
   const AccountScreen({super.key, required this.profile});
@@ -140,10 +141,10 @@ class _AccountScreenState extends State<AccountScreen> {
         labelText: tr(label),
         hintText: tr(hint),
         helperText: tr(help),
-        labelStyle: const TextStyle(fontSize: 18),
-        hintStyle: const TextStyle(fontSize: 16),
-        helperStyle: const TextStyle(fontSize: 16),
-        counterStyle: const TextStyle(fontSize: 14),
+        labelStyle: const TextStyle(fontSize: GameType.label),
+        hintStyle: const TextStyle(fontSize: GameType.body),
+        helperStyle: const TextStyle(fontSize: GameType.body),
+        counterStyle: const TextStyle(fontSize: GameType.caption),
       );
   @override
   Widget build(BuildContext context) {
@@ -163,7 +164,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             Text(
               tr('온라인 서비스를 준비하고 있습니다.'),
-              style: TextStyle(fontSize: 16),
+              style: TextStyle(fontSize: GameType.body),
               textAlign: TextAlign.center,
             ),
           ],
@@ -241,7 +242,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         Text(
                           tr(error!),
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: GameType.body,
                             color: Colors.orange,
                           ),
                           textAlign: TextAlign.center,
@@ -328,13 +329,13 @@ class _AccountScreenState extends State<AccountScreen> {
       const GameSectionTitle('복구 코드 보관'),
       Text(
         tr('비밀번호 분실 시 필요합니다. 한 번만 표시되니 남에게 알리지 마세요.'),
-        style: const TextStyle(fontSize: 16),
+        style: const TextStyle(fontSize: GameType.body),
         textAlign: TextAlign.center,
       ),
       gap8,
       SelectableText(
         online.recoveryCode,
-        style: const TextStyle(fontSize: 20),
+        style: const TextStyle(fontSize: GameType.subheading),
         textAlign: TextAlign.center,
       ),
       gap8,
@@ -348,7 +349,7 @@ class _AccountScreenState extends State<AccountScreen> {
       gap12,
       Text(
         tr('사용할 진행을 고르세요.'),
-        style: const TextStyle(fontSize: 16),
+        style: const TextStyle(fontSize: GameType.body),
         textAlign: TextAlign.center,
       ),
       gap8,
@@ -397,7 +398,7 @@ class _AccountScreenState extends State<AccountScreen> {
       key: const Key('account-user'),
       controller: user,
       enabled: !online.busy,
-      style: const TextStyle(fontSize: 20),
+      style: const TextStyle(fontSize: GameType.subheading),
       autocorrect: false,
       decoration: fieldLabel('아이디', hint: '영문·숫자·밑줄 4~24자'),
       textAlign: TextAlign.center,
@@ -407,7 +408,7 @@ class _AccountScreenState extends State<AccountScreen> {
         key: const Key('account-name'),
         controller: name,
         enabled: !online.busy,
-        style: const TextStyle(fontSize: 20),
+        style: const TextStyle(fontSize: GameType.subheading),
         maxLength: 16,
         decoration: fieldLabel('닉네임'),
         textAlign: TextAlign.center,
@@ -417,7 +418,7 @@ class _AccountScreenState extends State<AccountScreen> {
         key: const Key('account-recovery'),
         controller: recovery,
         enabled: !online.busy,
-        style: const TextStyle(fontSize: 20),
+        style: const TextStyle(fontSize: GameType.subheading),
         autocorrect: false,
         decoration: fieldLabel('48자리 복구 코드'),
         textAlign: TextAlign.center,
@@ -426,7 +427,7 @@ class _AccountScreenState extends State<AccountScreen> {
       key: const Key('account-password'),
       controller: password,
       enabled: !online.busy,
-      style: const TextStyle(fontSize: 20),
+      style: const TextStyle(fontSize: GameType.subheading),
       obscureText: true,
       autocorrect: false,
       enableSuggestions: false,
@@ -543,7 +544,7 @@ class ProfileCard extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: ColoredBox(
-              color: const Color(0xFF2A4A7A),
+              color: GameColors.steel,
               child: GameIconImage(face, size: 64),
             ),
           ),

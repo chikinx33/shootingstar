@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../art/game_icons.dart';
 
 import 'reward_popup.dart';
+import 'game_theme.dart';
 
 /// A real, currently visible resource/inventory destination, not a guessed pixel.
 class RewardTarget extends StatefulWidget {
@@ -170,7 +171,7 @@ class _FlightLayerState extends State<_FlightLayer>
                           color: const Color(0xF0173046),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: const Color(0xFFFFD167),
+                            color: GameColors.cheese,
                             width: 2,
                           ),
                         ),
@@ -181,7 +182,7 @@ class _FlightLayerState extends State<_FlightLayer>
                             Text(
                               tr(widget.spending ? '재화 사용' : '보관함'),
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: GameType.caption,
                                 fontWeight: FontWeight.w900,
                               ),
 
@@ -214,7 +215,7 @@ class _FlightLayerState extends State<_FlightLayer>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFFFD167),
+                                color: GameColors.cheese,
                                 width: 3,
                               ),
                             ),
@@ -241,9 +242,9 @@ class _FlightLayerState extends State<_FlightLayer>
                               entries[i].amount,
                             ]),
                             style: const TextStyle(
-                              fontSize: 18,
+                              fontSize: GameType.label,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFFFFDA75),
+                              color: GameColors.goldSoft,
                             ),
 
                             textAlign: TextAlign.center,

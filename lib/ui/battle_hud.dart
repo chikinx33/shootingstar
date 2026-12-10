@@ -12,6 +12,7 @@ import '../data/aircraft_assembly.dart';
 import '../data/ship_modules.dart';
 import '../game/survival_skills.dart';
 import 'components.dart';
+import 'game_theme.dart';
 
 /// Essential flight information only; the loadout belongs in the info dialog.
 class BattleHud extends StatelessWidget {
@@ -26,7 +27,7 @@ class BattleHud extends StatelessWidget {
   final GameEngine game;
   final String title, timer;
   final VoidCallback? onPause, onDetails;
-  static const accent = Color(0xFFFFD43D);
+  static const accent = GameColors.gold;
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -37,8 +38,8 @@ class BattleHud extends StatelessWidget {
       child: Container(
         key: const Key('battle-hud-panel'),
         decoration: const BoxDecoration(
-          color: Color(0xFF192C40),
-          border: Border(bottom: BorderSide(color: Color(0xFF476174))),
+          color: GameColors.ink,
+          border: Border(bottom: BorderSide(color: GameColors.steel)),
         ),
         padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
         child: Column(
@@ -55,7 +56,7 @@ class BattleHud extends StatelessWidget {
                     child: Text(
                       '${game.worldIndex + 1}-${game.stage.sector + 1}',
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: GameType.body,
                         height: 1.2,
                         fontWeight: FontWeight.w900,
                         color: accent,
@@ -70,7 +71,7 @@ class BattleHud extends StatelessWidget {
                       child: Text(
                         timer.split(' / ').first,
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: GameType.body,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
                         ),
@@ -109,7 +110,7 @@ class BattleHud extends StatelessWidget {
                       'HP ${game.hp.ceil()}/${game.maxHp.ceil()}',
                       '${game.hp.ceil()}',
                       game.hp / game.maxHp,
-                      const Color(0xFF7DDD78),
+                      GameColors.good,
                       const Key('combat-hp'),
                       image: GameIcons.heart,
                     ),
@@ -121,7 +122,7 @@ class BattleHud extends StatelessWidget {
                       'Lv.${game.level} · XP ${(game.xp / game.xpNeeded * 100).clamp(0, 100).floor()}%',
                       'Lv.${game.level}',
                       game.xp / game.xpNeeded,
-                      const Color(0xFF60DAF5),
+                      GameColors.sky,
                       const Key('combat-xp'),
                     ),
                   ),
@@ -156,7 +157,7 @@ class BattleHud extends StatelessWidget {
           key: key,
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: GameType.caption,
             height: 1.2,
             fontWeight: FontWeight.w800,
           ),
@@ -167,7 +168,7 @@ class BattleHud extends StatelessWidget {
             value: value.clamp(0, 1),
             minHeight: 7,
             color: color,
-            backgroundColor: const Color(0xFF0A1728),
+            backgroundColor: GameColors.night,
           ),
         ),
       ],
@@ -202,7 +203,10 @@ class BattleLoadoutDetails extends StatelessWidget {
           child: Text(
             tr(passive ? '보조' : '무기'),
             key: ValueKey('combat-${passive ? 'passive' : 'weapon'}-label'),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: GameType.micro,
+              fontWeight: FontWeight.w800,
+            ),
 
             textAlign: TextAlign.center,
           ),
@@ -248,7 +252,7 @@ class BattleLoadoutDetails extends StatelessWidget {
                 tr('부품'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: GameType.micro,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -284,13 +288,9 @@ class BattleLoadoutDetails extends StatelessWidget {
           height: 32,
           margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(
-            color: part == null
-                ? const Color(0xFF152539)
-                : const Color(0xFF304B62),
+            color: part == null ? GameColors.ink : GameColors.raised,
             borderRadius: BorderRadius.circular(5),
-            border: Border.all(
-              color: evolved ? accent : const Color(0xFF476174),
-            ),
+            border: Border.all(color: evolved ? accent : GameColors.steel),
           ),
           child: part == null
               ? const Center(child: Text('·', textAlign: TextAlign.center))
@@ -311,7 +311,7 @@ class BattleLoadoutDetails extends StatelessWidget {
                         evolved ? 'E' : '$rank',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: GameType.micro,
                           height: 1,
                           fontWeight: FontWeight.w900,
                           color: accent,
@@ -340,19 +340,18 @@ class BattleLoadoutDetails extends StatelessWidget {
           height: 32,
           margin: const EdgeInsets.all(1),
           decoration: BoxDecoration(
-            color: entry == null
-                ? const Color(0xFF152539)
-                : const Color(0xFF304B62),
+            color: entry == null ? GameColors.ink : GameColors.raised,
             borderRadius: BorderRadius.circular(5),
-            border: Border.all(
-              color: evolved ? accent : const Color(0xFF476174),
-            ),
+            border: Border.all(color: evolved ? accent : GameColors.steel),
           ),
           child: entry == null
               ? Center(
                   child: Text(
                     tr('·'),
-                    style: TextStyle(fontSize: 14, color: Color(0xFF6F8B9E)),
+                    style: TextStyle(
+                      fontSize: GameType.caption,
+                      color: Color(0xFF6F8B9E),
+                    ),
 
                     textAlign: TextAlign.center,
                   ),
@@ -372,13 +371,13 @@ class BattleLoadoutDetails extends StatelessWidget {
                       child: Text(
                         tr(evolved ? 'E' : '${entry.value}'),
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: GameType.micro,
                           height: 1,
                           fontWeight: FontWeight.w900,
                           color: accent,
                           shadows: [
                             Shadow(
-                              color: Color(0xFF091421),
+                              color: GameColors.outline,
                               offset: Offset(0, 1),
                             ),
                           ],
@@ -419,7 +418,7 @@ class BattleHudStatus extends StatelessWidget {
               child: Text(
                 message('{0}단계 · {1}', [game.bossPhase + 1, game.bossCue]),
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: GameType.micro,
                   height: 1.2,
                   color: accent,
                   fontWeight: FontWeight.w800,
@@ -430,7 +429,7 @@ class BattleHudStatus extends StatelessWidget {
             RasterGauge(
               value: game.bossHealth.clamp(0, 1),
               minHeight: 6,
-              color: game.bossExposed ? accent : const Color(0xFFFF7357),
+              color: game.bossExposed ? accent : GameColors.danger,
             ),
           ],
         ),

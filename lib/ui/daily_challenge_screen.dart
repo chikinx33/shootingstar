@@ -1,6 +1,5 @@
 import '../l10n/app_language.dart';
 
-import 'audio_feedback.dart';
 
 import 'dart:async';
 
@@ -16,6 +15,7 @@ import 'game_slots.dart';
 import 'info_dialog.dart';
 import '../art/game_icons.dart';
 import 'reward_popup.dart';
+import 'game_theme.dart';
 
 /// Menu only: parent creates and settles the real engine with the captured entry.
 class DailyChallengeScreen extends StatefulWidget {
@@ -141,7 +141,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                             maxLines: 1,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 20,
+                              fontSize: GameType.subheading,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -161,7 +161,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: GameTone.gold.color,
-                            fontSize: 18,
+                            fontSize: GameType.label,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -203,7 +203,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
         color: const Color(0xE614284A),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: active ? const Color(0xFFFFC928) : const Color(0xFF0B1830),
+          color: active ? GameColors.goldDeep : GameColors.night,
           width: active ? 3 : 2,
         ),
       ),
@@ -247,7 +247,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: GameType.label,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -279,18 +279,11 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                 : '${DailyChallengeBook.tierNames[tier]} 도전 시작',
           ),
           excludeSemantics: true,
-          child: FilledButton(
+          child: GameActionButton(
             key: ValueKey('daily-launch-$tier'),
-            style: GameUi.compactButton,
-            onPressed: audible(launching ? null : () => launch(tier)),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                tr(book.cleared.contains(tier) ? '다시' : '출격'),
-                maxLines: 1,
-                textAlign: TextAlign.center,
-              ),
-            ),
+            compact: true,
+            label: book.cleared.contains(tier) ? '다시' : '출격',
+            onPressed: launching ? null : () => launch(tier),
           ),
         ),
       ),
@@ -315,7 +308,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: GameType.body,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -334,27 +327,14 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
           button: true,
           label: tr('토큰 ${DailyChallengeBook.exchanges[id].cost} · 교환'),
           excludeSemantics: true,
-          child: FilledButton(
+          child: GameActionButton(
             key: ValueKey('daily-exchange-$id'),
-            style: GameUi.compactButton,
-            onPressed: audible(
-              !launching && book.canExchange(id) ? () => exchange(id) : null,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const GameIconImage(GameIcons.token, size: 22),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${DailyChallengeBook.exchanges[id].cost}',
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
+            compact: true,
+            leading: const GameIconImage(GameIcons.token, size: 22),
+            label: '${DailyChallengeBook.exchanges[id].cost}',
+            onPressed: !launching && book.canExchange(id)
+                ? () => exchange(id)
+                : null,
           ),
         ),
       ),

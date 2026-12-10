@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// The guardian cats' story in four illustrated cards (first launch, and
 /// again from the guide). Tap or "다음" advances; "건너뛰기" closes.
@@ -53,7 +54,7 @@ class _PrologueScreenState extends State<PrologueScreen> {
     final (image, title, body) = PrologueScreen.pages[_page];
     final last = _page == PrologueScreen.pages.length - 1;
     return Scaffold(
-      backgroundColor: const Color(0xFF0E1726),
+      backgroundColor: GameColors.outline,
       body: SafeArea(
         child: Column(
           children: [
@@ -87,16 +88,19 @@ class _PrologueScreenState extends State<PrologueScreen> {
                     key: const Key('prologue-title'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: GameType.display,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFFFFD43D),
+                      color: GameColors.gold,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     tr(body),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 16, height: 1.4),
+                    style: const TextStyle(
+                      fontSize: GameType.body,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -111,9 +115,7 @@ class _PrologueScreenState extends State<PrologueScreen> {
                     height: 10,
                     margin: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: i == _page
-                          ? const Color(0xFFFFD43D)
-                          : const Color(0xFF3B5470),
+                      color: i == _page ? GameColors.gold : GameColors.steel,
                       borderRadius: BorderRadius.circular(5),
                     ),
                   ),

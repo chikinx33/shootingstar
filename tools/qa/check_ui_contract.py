@@ -11,6 +11,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[2]
 subprocess.run([sys.executable, str(ROOT / 'tools/sync_version.py'), '--check'], check=True)
 subprocess.run([sys.executable, str(ROOT / 'tools/center_ui_text.py'), '--check'], check=True)
+subprocess.run([sys.executable, str(ROOT / 'tools/qa/check_ui_tokens.py')], check=True)
 errors = []
 
 

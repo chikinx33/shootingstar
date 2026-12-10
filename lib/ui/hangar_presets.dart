@@ -16,6 +16,7 @@ import '../data/profile.dart';
 import 'components.dart';
 import 'catalog_screens.dart';
 import 'item_slots.dart';
+import 'game_theme.dart';
 
 class HangarPresets extends StatelessWidget {
   const HangarPresets({super.key, required this.profile});
@@ -91,9 +92,8 @@ class HangarPresets extends StatelessWidget {
           rarity: preset == null ? 0 : 3,
           size: 56,
           chips: [
-            (message('{0}번', [index + 1]), const Color(0xFF8FD3FF)),
-            if (preset != null)
-              (ships[preset.ship].name, const Color(0xFFFFD43D)),
+            (message('{0}번', [index + 1]), GameColors.sky),
+            if (preset != null) (ships[preset.ship].name, GameColors.gold),
           ],
         ),
         if (issue != null)
@@ -379,7 +379,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
           ],
           TextField(
             controller: controller,
-            style: const TextStyle(fontSize: 20),
+            style: const TextStyle(fontSize: GameType.subheading),
             maxLength: 24,
             decoration: InputDecoration(labelText: tr('구성 이름')),
             textInputAction: TextInputAction.done,

@@ -6,6 +6,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'game_theme.dart';
+
 /// One portrait viewport for every route, dialog and battle. Keyboard insets
 /// never change the viewport width; phones use their full available width.
 class PortraitViewport extends StatelessWidget {
@@ -27,7 +29,7 @@ class PortraitViewport extends StatelessWidget {
             bounds.maxWidth > fullHeight &&
             media.viewInsets.bottom == 0;
         return ColoredBox(
-          color: const Color(0xFF030711),
+          color: GameColors.outline,
           child: Center(
             child: SizedBox(
               key: const Key('portrait-viewport'),
@@ -65,7 +67,7 @@ class PortraitViewport extends StatelessWidget {
                       ),
                       if (rotate)
                         Material(
-                          color: Color(0xFF080F1E),
+                          color: GameColors.outline,
                           child: Center(
                             child: Padding(
                               padding: EdgeInsets.all(12),
@@ -82,7 +84,9 @@ class PortraitViewport extends StatelessWidget {
                                   Text(
                                     tr('진행은 그대로 유지됩니다.'),
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(fontSize: 14),
+                                    style: TextStyle(
+                                      fontSize: GameType.caption,
+                                    ),
                                   ),
                                 ],
                               ),

@@ -18,6 +18,7 @@ import 'game_slots.dart';
 import 'item_info_card.dart';
 import 'compact_choice.dart';
 import 'components.dart';
+import 'game_theme.dart';
 
 class PetBondScreen extends StatelessWidget {
   const PetBondScreen({super.key, required this.profile, required this.pet});
@@ -211,14 +212,11 @@ class PetBondScreen extends StatelessWidget {
                 size: 80,
                 chips: unlocked
                     ? [
-                        ('Lv.${p.petLevels[pet]}', const Color(0xFFFFD43D)),
-                        (
-                          message('승급 {0}', [p.petRanks[pet]]),
-                          const Color(0xFF8FD3FF),
-                        ),
-                        ('각성 $level/3', const Color(0xFF7CE08A)),
+                        ('Lv.${p.petLevels[pet]}', GameColors.gold),
+                        (message('승급 {0}', [p.petRanks[pet]]), GameColors.sky),
+                        ('각성 $level/3', GameColors.good),
                       ]
-                    : [('미구조', const Color(0xFFFF7A6B))],
+                    : [('미구조', GameColors.danger)],
               ),
               gap(6),
               Row(
@@ -285,7 +283,7 @@ class PetBondScreen extends StatelessWidget {
                   ),
                 ),
               ] else
-                const Center(child: ItemPill('최대 각성', Color(0xFFFFD43D))),
+                const Center(child: ItemPill('최대 각성', GameColors.gold)),
               gap(10),
               GameChoiceRow(
                 label: '각성 스킬 · 한 가지 선택',
@@ -349,9 +347,9 @@ Widget _price(PetBondCost cost, int credits, int food, int shards) {
         '$need',
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 16,
+          fontSize: GameType.body,
           fontWeight: FontWeight.w900,
-          color: have >= need ? Colors.white : const Color(0xFFFF7A6B),
+          color: have >= need ? Colors.white : GameColors.danger,
         ),
       ),
     ],
@@ -360,9 +358,9 @@ Widget _price(PetBondCost cost, int credits, int food, int shards) {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0xE60B1830),
+        color: GameColors.nightGlass,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: const Color(0xFF3A5A8C), width: 1.5),
+        border: Border.all(color: GameColors.steel, width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

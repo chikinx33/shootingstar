@@ -9,6 +9,7 @@ import 'components.dart';
 import 'detail_widgets.dart';
 import 'catalog_screens.dart';
 import 'item_slots.dart';
+import 'game_theme.dart';
 
 /// Read-only recipes come from the combat catalog; browsing never grants power.
 class EvolutionCodex extends StatefulWidget {
@@ -106,14 +107,14 @@ class _EvolutionCodexState extends State<EvolutionCodex> {
               ),
               Text(
                 tr(skill.description),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: GameType.body),
                 textAlign: TextAlign.center,
               ),
               gap(16),
               const GameSectionTitle('진화 조건'),
               Text(
                 tr(recipe(skill)),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: GameType.body),
                 textAlign: TextAlign.center,
               ),
               if (!skill.passive && skill.evolution != null) ...[
@@ -121,9 +122,9 @@ class _EvolutionCodexState extends State<EvolutionCodex> {
                 Text(
                   'EVO · ${tr(skill.evolution)}',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: GameType.label,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFFFFD66B),
+                    color: GameColors.cheese,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -163,13 +164,13 @@ class _EvolutionCodexState extends State<EvolutionCodex> {
                 tr(
                   '전투 중 무기 5단계와 대응 보조 스킬 또는 합성 쌍을 준비하세요. 독립 주포와 R·P·N 보급은 현장에서 회수합니다.',
                 ),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: GameType.body),
                 textAlign: TextAlign.center,
               ),
               gap(12),
               Text(
                 tr('도감 열람은 저장된 편성·재화·성장 수치를 바꾸지 않습니다.'),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: GameType.body),
                 textAlign: TextAlign.center,
               ),
             ],

@@ -9,6 +9,7 @@ import 'reward_flight.dart';
 
 import 'components.dart';
 import 'game_motion.dart';
+import 'game_theme.dart';
 
 /// Only repeated item slots scroll. Titles/navigation stay outside this viewport.
 class GameSlotList extends StatelessWidget {
@@ -111,7 +112,7 @@ class GameItemSlot extends StatelessWidget {
     AppLanguage.watch(context);
     final lines = titleLines(title);
     const name = TextStyle(
-      fontSize: 15,
+      fontSize: GameType.compact,
       fontWeight: FontWeight.w900,
       height: 1.25,
     );
@@ -132,7 +133,7 @@ class GameItemSlot extends StatelessWidget {
               color: selected ? const Color(0xFF665126) : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: selected ? const Color(0xFFFFD43D) : Colors.transparent,
+                color: selected ? GameColors.gold : Colors.transparent,
                 width: 3,
               ),
             ),
@@ -161,13 +162,13 @@ class GameItemSlot extends StatelessWidget {
                               right: 0,
                               child: DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: Color(0xFFFFD43D),
+                                  color: GameColors.gold,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
                                   Icons.check,
                                   size: 24,
-                                  color: Color(0xFF142139),
+                                  color: GameColors.ink,
                                 ),
                               ),
                             ),
@@ -179,7 +180,7 @@ class GameItemSlot extends StatelessWidget {
                     _line(
                       lines[1],
                       name.copyWith(
-                        fontSize: 14,
+                        fontSize: GameType.caption,
                         fontWeight: FontWeight.w800,
                         color: const Color(0xFFDCE6F2),
                       ),
@@ -187,7 +188,7 @@ class GameItemSlot extends StatelessWidget {
                     const SizedBox(height: 4),
                     _line(
                       tr(status),
-                      const TextStyle(fontSize: 14, height: 1.2),
+                      const TextStyle(fontSize: GameType.caption, height: 1.2),
                     ),
                   ],
                 ),
@@ -288,17 +289,15 @@ class GameActionTile extends StatelessWidget {
                           tr(displayLabel ?? label),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: GameType.compact,
                             height: 1.15,
                             fontWeight: FontWeight.w900,
-                            color: primary
-                                ? const Color(0xFF202838)
-                                : Colors.white,
+                            color: primary ? GameColors.ink : Colors.white,
                             shadows: [
                               Shadow(
                                 color: primary
                                     ? const Color(0x88FFFFFF)
-                                    : const Color(0xFF172031),
+                                    : GameColors.ink,
                                 offset: Offset(0, primary ? 1 : 2),
                               ),
                             ],

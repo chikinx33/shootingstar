@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 
 import 'components.dart' show Surface;
 import '../art/raster_assets.dart';
+import 'game_theme.dart';
 
 /// Fixed pages for non-list content. No Scrollable, clipping, text reduction,
 /// duplicate measurement widgets, or scroll gestures are used.
@@ -118,7 +119,7 @@ class _GamePagesState extends State<GamePages> {
                                 message("{0} / {1}", [page + 1, total]),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: GameType.body,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
@@ -207,7 +208,7 @@ Iterable<Widget> _parts(
   } else if (widget is Text && widget.data != null) {
     var remaining = tr(widget.data!);
     final style = DefaultTextStyle.of(context).style
-        .copyWith(fontSize: 16)
+        .copyWith(fontSize: GameType.body)
         .merge(widget.style);
     while (remaining.isNotEmpty) {
       final painter = TextPainter(

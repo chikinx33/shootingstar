@@ -5,6 +5,7 @@ import '../data/campaign.dart';
 import '../l10n/app_language.dart';
 import 'game_decor.dart';
 import 'game_info.dart';
+import 'game_theme.dart';
 
 /// Slides in when a Vacuum Empire commander arrives: portrait, name and a
 /// one-line taunt. Never takes input, so steering is not interrupted.
@@ -98,7 +99,7 @@ class _BossIntroCardState extends State<BossIntroCard>
                 GameLettering(
                   bossNames[w],
                   size: 24,
-                  colors: const [Color(0xFFFFE3F0), Color(0xFFFF5FA8)],
+                  colors: const [GameColors.text, Color(0xFFFF5FA8)],
                 ),
                 const SizedBox(height: 6),
                 GameQuote(bossTaunts[w]),
@@ -199,7 +200,7 @@ class _VacuumKingTransmissionState extends State<VacuumKingTransmission>
                         tr(line),
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: GameType.compact,
                           color: Colors.white,
                         ),
                       ),

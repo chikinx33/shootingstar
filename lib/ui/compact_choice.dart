@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../art/raster_assets.dart';
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// A short option cell for 2-3 equal choices placed side by side in one row.
 /// Long explanations belong in an info popup; the cell keeps the 48px touch
@@ -72,9 +73,7 @@ class GameCompactChoice extends StatelessWidget {
                           fontSize: GameUi.compactLabel,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
-                          color: selected
-                              ? const Color(0xFFFFE07A)
-                              : Colors.white,
+                          color: selected ? GameColors.goldSoft : Colors.white,
                         ),
                       ),
                       if (caption != null) ...[

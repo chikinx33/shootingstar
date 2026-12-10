@@ -9,6 +9,7 @@ import 'game_dialog.dart';
 import 'game_ui.dart';
 import '../art/raster_assets.dart';
 import '../art/toon_assets.dart';
+import 'game_theme.dart';
 export '../art/raster_assets.dart';
 export 'game_ui.dart';
 export 'game_dialog.dart';
@@ -28,7 +29,7 @@ class Eyebrow extends StatelessWidget {
         color: color,
         letterSpacing: 2.3,
         fontWeight: FontWeight.w800,
-        fontSize: 12,
+        fontSize: GameType.micro,
       ),
 
       textAlign: TextAlign.center,
@@ -151,7 +152,7 @@ class GuideTip extends StatelessWidget {
                     Text(
                       tr(title),
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: GameType.label,
                         height: 1.25,
                         fontWeight: FontWeight.w900,
                       ),

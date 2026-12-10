@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import 'game_ui.dart';
 import 'reward_flight.dart';
+import 'game_theme.dart';
 
 /// Original Flutter art informed by the supplied reference's hierarchy:
 /// strong silhouettes, outlined surfaces and a larger central battle tab.
@@ -23,10 +24,10 @@ class FlightNavigation extends StatelessWidget {
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     return Container(
-      color: const Color(0xFF13243A),
+      color: GameColors.ink,
       foregroundDecoration: const BoxDecoration(
         border: Border.symmetric(
-          horizontal: BorderSide(color: Color(0xFF151A23), width: 3),
+          horizontal: BorderSide(color: GameColors.outline, width: 3),
         ),
       ),
       child: SizedBox(
@@ -59,13 +60,13 @@ class FlightNavigation extends StatelessWidget {
                         color:
                             selected == entry.$1 ||
                                 (selected == 1 && entry.$1 == 2)
-                            ? const Color(0xFF2A465F)
-                            : const Color(0xFF192C42),
+                            ? GameColors.raised
+                            : GameColors.ink,
                         borderRadius: BorderRadius.zero,
                         border: selected == entry.$1
                             ? const Border(
                                 top: BorderSide(
-                                  color: Color(0xFFFFD261),
+                                  color: GameColors.cheese,
                                   width: 3,
                                 ),
                               )
@@ -91,8 +92,8 @@ class FlightNavigation extends StatelessWidget {
                               color:
                                   selected == entry.$1 ||
                                       (selected == 1 && entry.$1 == 2)
-                                  ? const Color(0xFFFFD261)
-                                  : const Color(0xFFB7CDDC),
+                                  ? GameColors.cheese
+                                  : GameColors.muted,
                               height: 1.2,
                             ),
 
@@ -181,8 +182,8 @@ class ResourceCounter extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF0D1D30),
-                border: Border.all(color: const Color(0xFF49617A)),
+                color: GameColors.night,
+                border: Border.all(color: GameColors.steel),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
@@ -203,7 +204,7 @@ class ResourceCounter extends StatelessWidget {
                         maxLines: 1,
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
-                          fontSize: 17,
+                          fontSize: GameType.body,
                           height: 1.2,
                         ),
                         textAlign: TextAlign.center,
@@ -277,12 +278,12 @@ class BridgeAction extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   shadows: [
                     Shadow(
-                      color: Color(0xFF111318),
+                      color: GameColors.outline,
                       offset: Offset(1, 1),
                       blurRadius: 2,
                     ),
                     Shadow(
-                      color: Color(0xFF111318),
+                      color: GameColors.outline,
                       offset: Offset(-1, -1),
                       blurRadius: 2,
                     ),

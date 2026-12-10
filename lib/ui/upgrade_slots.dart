@@ -10,6 +10,7 @@ import '../services/audio_director.dart';
 import 'audio_feedback.dart';
 import 'components.dart';
 import 'skill_cards.dart';
+import 'game_theme.dart';
 
 /// The level-up draft (user 2026-10-25): illustrated skill cards dealt over
 /// the frozen battlefield. Frames grow richer with the skill's stage, and
@@ -233,14 +234,14 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
         child: Column(
           children: [
             _outlined(chest ? '보스 보급!' : 'LEVEL UP!', 34, const [
-              Color(0xFFFFF4A8),
-              Color(0xFFFFB627),
+              GameColors.goldLight,
+              GameColors.goldDeep,
             ]),
             Text(
               tr(chest ? '진화할 무기를 고르세요' : '새로운 힘을 고르세요'),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: GameType.compact,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFDCE8F5),
                 shadows: [Shadow(color: Colors.black, blurRadius: 4)],
@@ -358,7 +359,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             if (flip > math.pi / 2)
               ColorFiltered(
                 colorFilter: const ColorFilter.mode(
-                  Color(0xFF14243A),
+                  GameColors.ink,
                   BlendMode.srcATop,
                 ),
                 child: card,
@@ -554,7 +555,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: GameType.compact,
                   height: 1.2,
                   fontWeight: FontWeight.w900,
                   color: chosen ? style.color : Colors.white,
@@ -569,9 +570,9 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                   tr(choice.description),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: GameType.caption,
                     height: 1.3,
-                    color: Color(0xFFD5E1EE),
+                    color: GameColors.textSoft,
                   ),
                 ),
               ),
@@ -635,7 +636,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
           colors: [style.color, Color.lerp(style.color, style.deep, .45)!],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF0D1626), width: 2),
+        border: Border.all(color: GameColors.outline, width: 2),
         boxShadow: [
           BoxShadow(color: style.color.withValues(alpha: .6), blurRadius: 8),
         ],
@@ -644,10 +645,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
         label,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          fontSize: 13,
+          fontSize: GameType.caption,
           height: 1.2,
           fontWeight: FontWeight.w900,
-          color: Color(0xFF0D1626),
+          color: GameColors.outline,
         ),
       ),
     );
@@ -674,7 +675,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
         ),
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 13,
+          fontSize: GameType.caption,
           fontWeight: FontWeight.w900,
           color: style.color,
         ),
@@ -693,8 +694,8 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             margin: const EdgeInsets.symmetric(horizontal: 1.5),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: k < filled ? color : const Color(0xFF26364A),
-              border: Border.all(color: const Color(0xFF0D1626)),
+              color: k < filled ? color : GameColors.panel,
+              border: Border.all(color: GameColors.outline),
             ),
           ),
       ],
@@ -702,9 +703,9 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        pips(next.enh, const Color(0xFF6CC4FF)),
+        pips(next.enh, GameColors.sky),
         const SizedBox(width: 6),
-        pips(next.evo, const Color(0xFFFF8A4C)),
+        pips(next.evo, GameColors.ember),
       ],
     );
   }
@@ -1001,7 +1002,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               ..style = PaintingStyle.stroke
               ..strokeWidth = size * .16
               ..strokeJoin = StrokeJoin.round
-              ..color = const Color(0xFF1A0F2E),
+              ..color = GameColors.outline,
           ),
         ),
         ShaderMask(
@@ -1061,7 +1062,7 @@ class _ChoiceDetail extends StatelessWidget {
           tr(lines.first),
           textAlign: TextAlign.center,
           style: const TextStyle(
-            fontSize: 17,
+            fontSize: GameType.body,
             height: 1.35,
             fontWeight: FontWeight.w800,
           ),

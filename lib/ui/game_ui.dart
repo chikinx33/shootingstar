@@ -2,9 +2,12 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../art/raster_assets.dart';
+import 'game_theme.dart';
 
 /// Canonical logical-pixel sizes. See docs/UI_DESIGN_SYSTEM.md before UI work.
 abstract final class GameUi {
@@ -55,6 +58,7 @@ class GameActionButton extends StatelessWidget {
     this.panelColor,
     this.leading,
     this.image,
+    this.compact = false,
   });
 
   final String label;
@@ -71,6 +75,10 @@ class GameActionButton extends StatelessWidget {
   /// or [GameUi.secondaryImage]; the panel's padding shrinks to fit it.
   final String? image;
 
+  /// Narrow-cell size (see [GameUi.compactHeight]/[GameUi.compactLabel]); the
+  /// button fills the width it is given up to [GameUi.actionMaxWidth].
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -78,95 +86,104 @@ class GameActionButton extends StatelessWidget {
       alignment: Alignment.center,
       widthFactor: 1,
       heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: GameUi.actionMaxWidth),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            backgroundColor: Colors.transparent,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: Colors.transparent,
-            elevation: 0,
-            side: BorderSide.none,
-          ).copyWith(backgroundBuilder: (context, states, child) => child!),
-          onPressed: audible(onPressed, cue: buttonCue(label)),
-          child: Opacity(
-            opacity: onPressed == null ? .58 : 1,
-            child: RasterPanel(
-              skin: onPressed == null ? 4 : (primary ? 2 : 3),
-              color: panelColor,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: primary
-                      ? GameUi.primaryHeight
-                      : GameUi.secondaryHeight,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: image == null ? 14 : 4,
+      child: LayoutBuilder(
+        builder: (context, box) => ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: compact && box.hasBoundedWidth
+                ? math.min(box.maxWidth, GameUi.actionMaxWidth)
+                : 0,
+            maxWidth: GameUi.actionMaxWidth,
+          ),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              backgroundColor: Colors.transparent,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.transparent,
+              elevation: 0,
+              side: BorderSide.none,
+            ).copyWith(backgroundBuilder: (context, states, child) => child!),
+            onPressed: audible(onPressed, cue: buttonCue(label)),
+            child: Opacity(
+              opacity: onPressed == null ? .58 : 1,
+              child: RasterPanel(
+                skin: onPressed == null ? 4 : (primary ? 2 : 3),
+                color: panelColor,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: compact
+                        ? GameUi.compactHeight
+                        : primary
+                        ? GameUi.primaryHeight
+                        : GameUi.secondaryHeight,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (image != null) ...[
-                        Image.asset(
-                          image!,
-                          width: primary
-                              ? GameUi.primaryImage
-                              : GameUi.secondaryImage,
-                          height: primary
-                              ? GameUi.primaryImage
-                              : GameUi.secondaryImage,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                        const SizedBox(width: 10),
-                      ] else if (leading != null || icon != null) ...[
-                        leading ??
-                            RasterIcon(
-                              icon!,
-                              size: primary
-                                  ? GameUi.primaryIcon
-                                  : GameUi.secondaryIcon,
-                            ),
-                        const SizedBox(width: 12),
-                      ],
-                      Flexible(
-                        child: Semantics(
-                          label: tr(label),
-                          excludeSemantics: true,
-                          child: Text(
-                            tr(displayLabel ?? label),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: primary
-                                  ? GameUi.primaryLabel
-                                  : GameUi.secondaryLabel,
-                              height: 1.25,
-                              fontWeight: FontWeight.w900,
-                              color: primary
-                                  ? const Color(0xFF202838)
-                                  : Colors.white,
-                              shadows: primary
-                                  ? const [
-                                      Shadow(
-                                        color: Color(0x88FFFFFF),
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ]
-                                  : const [
-                                      Shadow(
-                                        color: Color(0xFF172031),
-                                        offset: Offset(0, 2),
-                                      ),
-                                    ],
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 8 : 18,
+                      vertical: compact ? 6 : (image == null ? 14 : 4),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (image != null) ...[
+                          Image.asset(
+                            image!,
+                            width: primary
+                                ? GameUi.primaryImage
+                                : GameUi.secondaryImage,
+                            height: primary
+                                ? GameUi.primaryImage
+                                : GameUi.secondaryImage,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                          const SizedBox(width: 10),
+                        ] else if (leading != null || icon != null) ...[
+                          leading ??
+                              RasterIcon(
+                                icon!,
+                                size: primary
+                                    ? GameUi.primaryIcon
+                                    : GameUi.secondaryIcon,
+                              ),
+                          const SizedBox(width: 12),
+                        ],
+                        Flexible(
+                          child: Semantics(
+                            label: tr(label),
+                            excludeSemantics: true,
+                            child: Text(
+                              tr(displayLabel ?? label),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: compact
+                                    ? GameUi.compactLabel
+                                    : primary
+                                    ? GameUi.primaryLabel
+                                    : GameUi.secondaryLabel,
+                                height: 1.25,
+                                fontWeight: FontWeight.w900,
+                                color: primary ? GameColors.ink : Colors.white,
+                                shadows: primary
+                                    ? const [
+                                        Shadow(
+                                          color: Color(0x88FFFFFF),
+                                          offset: Offset(0, 1),
+                                        ),
+                                      ]
+                                    : const [
+                                        Shadow(
+                                          color: GameColors.ink,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

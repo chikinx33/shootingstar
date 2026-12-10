@@ -10,6 +10,7 @@ import '../l10n/app_language.dart';
 import 'fleet_activity_screen.dart' show QuestRow;
 import 'game_slots.dart';
 import '../art/game_icons.dart';
+import 'game_theme.dart';
 
 /// Captain Momo's story quest on top, endless achievements below.
 
@@ -71,7 +72,7 @@ class GuardianQuestScreen extends StatelessWidget {
             ? Text(
                 tr('모모 대장: 이제 너는 진정한 수호묘다. 봉인은 네게 맡기마.'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 15),
+                style: const TextStyle(fontSize: GameType.compact),
               )
             : Column(
                 children: [
@@ -98,10 +99,10 @@ class GuardianQuestScreen extends StatelessWidget {
                               key: const Key('story-quest-title'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 17,
+                                fontSize: GameType.body,
                                 height: 1.3,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFFFFD43D),
+                                color: GameColors.gold,
                               ),
                             ),
                             const SizedBox(height: 4),

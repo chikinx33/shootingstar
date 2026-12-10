@@ -1,0 +1,250 @@
+{
+ "lib/main.dart": {
+  "colors": 7,
+  "materialWidgets": 3
+ },
+ "lib/ui/account_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/ad_offer.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/arcade_home_widgets.dart": {
+  "colors": 0,
+  "materialWidgets": 2
+ },
+ "lib/ui/audio_feedback.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/battle.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/battle_hud.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/battle_statistics.dart": {
+  "colors": 0,
+  "materialWidgets": 1
+ },
+ "lib/ui/boss_intro_card.dart": {
+  "colors": 6,
+  "materialWidgets": 0
+ },
+ "lib/ui/campaign_reward_views.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/campaign_selector.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/cat_gear_screen.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/catalog_screens.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/collection_screen.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/compact_choice.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/components.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/content_hub.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/control_settings_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/daily_challenge_screen.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/delete_account_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/detail_widgets.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/developer_screen.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/evolution_codex.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/fixed_lobby.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/fleet_activity_screen.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/flight_history_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/game_dialog.dart": {
+  "colors": 0,
+  "materialWidgets": 1
+ },
+ "lib/ui/game_info.dart": {
+  "colors": 3,
+  "materialWidgets": 0
+ },
+ "lib/ui/game_layout.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/game_motion.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/game_pages.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/game_slots.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/guardian_quest_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/guild_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/hangar_presets.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/home.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/house_tree.dart": {
+  "colors": 3,
+  "materialWidgets": 0
+ },
+ "lib/ui/info_dialog.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/item_info_card.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/item_slots.dart": {
+  "colors": 4,
+  "materialWidgets": 0
+ },
+ "lib/ui/launch_assembly.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/lobby_cat_hero.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/module_workshop.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/pet_bond_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/portrait_viewport.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/presentation_replay_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/progress_backup_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/prologue_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/reward_flight.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/reward_popup.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/settings_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 1
+ },
+ "lib/ui/ship_hangar.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/ship_part_editor_screen.dart": {
+  "colors": 5,
+  "materialWidgets": 0
+ },
+ "lib/ui/shop_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/skill_cards.dart": {
+  "colors": 8,
+  "materialWidgets": 0
+ },
+ "lib/ui/star_cannon_button.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/storage_help_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/supporter_cosmetic.dart": {
+  "colors": 2,
+  "materialWidgets": 0
+ },
+ "lib/ui/supporter_screen.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/survival_meta.dart": {
+  "colors": 0,
+  "materialWidgets": 0
+ },
+ "lib/ui/ultimate_banner.dart": {
+  "colors": 1,
+  "materialWidgets": 0
+ },
+ "lib/ui/upgrade_slots.dart": {
+  "colors": 5,
+  "materialWidgets": 0
+ }
+}

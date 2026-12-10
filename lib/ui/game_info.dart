@@ -2,6 +2,7 @@ import '../l10n/app_language.dart';
 
 import 'package:flutter/material.dart';
 
+import 'game_theme.dart';
 import 'game_ui.dart';
 
 /// v12.14 labelled information (user 2026-10-26: text must read as organised
@@ -10,19 +11,19 @@ import 'game_ui.dart';
 /// tone colour tells what kind of information it is.
 enum GameTone {
   /// Key facts: names, levels, owned counts.
-  gold(Color(0xFFFFD447)),
+  gold(GameColors.gold),
 
   /// Neutral rules and numbers.
-  sky(Color(0xFF73D8FF)),
+  sky(GameColors.sky),
 
   /// Threats, costs that hurt, warnings.
-  danger(Color(0xFFFF7A6B)),
+  danger(GameColors.danger),
 
   /// Rewards, unlocks, bonuses.
-  good(Color(0xFF7DE08A)),
+  good(GameColors.good),
 
   /// Hints and secondary notes.
-  muted(Color(0xFFB4C2D6));
+  muted(GameColors.muted);
 
   const GameTone(this.color);
   final Color color;
@@ -42,7 +43,7 @@ class GameInset extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: const Color(0xCC0B1830),
+      color: GameColors.scrim,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
         color: (tone?.color ?? const Color(0xFF5B7AA6)).withValues(alpha: .55),
@@ -136,7 +137,7 @@ class GameFactRow extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
+                          fontSize: GameType.subheading,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
                         ),
@@ -184,7 +185,7 @@ class GameInfoBlock extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 18,
+                fontSize: GameType.label,
                 height: 1.3,
                 fontWeight: FontWeight.w900,
               ),
@@ -221,9 +222,9 @@ class GameQuote extends StatelessWidget {
     AppLanguage.watch(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3D6),
+        color: GameColors.cream,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF3A2410), width: 2),
+        border: Border.all(color: GameColors.goldShadow, width: 2),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 9),
@@ -246,7 +247,7 @@ class GameQuote extends StatelessWidget {
               '“${tr(text)}”',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Color(0xFF4A2A12),
+                color: GameColors.goldShadow,
                 fontSize: GameUi.body,
                 height: 1.35,
                 fontWeight: FontWeight.w800,
@@ -293,7 +294,7 @@ class GameRewardChip extends StatelessWidget {
     AppLanguage.watch(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF14284A),
+        color: GameColors.ink,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: const Color(0xFF7FA6D6), width: 1.5),
       ),
@@ -331,7 +332,7 @@ class GameRewardChip extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: GameType.label,
                   height: 1.3,
                   fontWeight: FontWeight.w900,
                 ),

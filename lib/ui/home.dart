@@ -31,6 +31,7 @@ import 'content_hub.dart';
 import 'module_workshop.dart';
 import 'campaign_selector.dart';
 import '../data/guild_client.dart';
+import 'game_theme.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.profile});
@@ -239,16 +240,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       textAlign: TextAlign.center,
                     ),
                     actions: [
-                      TextButton(
-                        onPressed: audible(
-                          () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => AccountScreen(profile: p),
-                            ),
+                      GameActionButton(
+                        compact: true,
+                        label: '진행 선택',
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => AccountScreen(profile: p),
                           ),
                         ),
-                        child: Text(tr('진행 선택'), textAlign: TextAlign.center),
                       ),
                     ],
                   ),
@@ -262,7 +262,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         key: const ValueKey('growth'),
                         profile: p,
                       ),
-                      4 => ModuleWorkshop(profile: p, embedded: true),
+                      4 => ModuleWorkshop(
+                        profile: p,
+                        embedded: true,
+                        title: '기체 연구',
+                      ),
                       5 => ContentHub(
                         key: const ValueKey('supply'),
                         profile: p,
@@ -332,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFC56B),
+                    color: GameColors.cheese,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: const Color(0xFFFFE3A8),
@@ -438,7 +442,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute<void>(builder: (_) => GuildScreen(profile: p)),
     ),
   );
-  Widget _hangar() => ModuleWorkshop(profile: p, embedded: true);
+  Widget _hangar() => ModuleWorkshop(profile: p, embedded: true, title: '격납고');
 
   Future<void> _settings(BuildContext context) =>
       showFlightSettings(context, p);

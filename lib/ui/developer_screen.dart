@@ -29,6 +29,7 @@ import 'fleet_activity_screen.dart';
 import 'daily_challenge_screen.dart';
 import 'evolution_codex.dart';
 import 'item_slots.dart';
+import 'game_theme.dart';
 
 Future<void> exitDeveloperMode(BuildContext context, Profile profile) async {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -212,7 +213,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       ),
       style: const TextStyle(
         fontFamily: 'NotoSansKR',
-        fontSize: 18,
+        fontSize: GameType.label,
         fontWeight: FontWeight.w800,
         color: Colors.white,
       ),
@@ -246,7 +247,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
         semanticLabel: label,
         title: Text(
           tr(label),
-          style: const TextStyle(fontSize: 18),
+          style: const TextStyle(fontSize: GameType.label),
           textAlign: TextAlign.center,
         ),
         value: value,
@@ -581,7 +582,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
         ),
         Text(
           tr('공격 6 · 보조 6슬롯 유지. 아래에서 개별 단계와 진화를 지정합니다.'),
-          style: TextStyle(fontSize: 16),
+          style: TextStyle(fontSize: GameType.body),
 
           textAlign: TextAlign.center,
         ),
@@ -621,7 +622,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
         ], (i) => config.startSeconds = i),
         Text(
           tr('보스·편대는 대기 없이 시작합니다. 전투 결과는 임시 프로필에만 적용됩니다.'),
-          style: TextStyle(fontSize: 16),
+          style: TextStyle(fontSize: GameType.body),
 
           textAlign: TextAlign.center,
         ),
@@ -687,12 +688,12 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       if (receipt != null)
         Text(
           tr(receipt!),
-          style: const TextStyle(fontSize: 16),
+          style: const TextStyle(fontSize: GameType.body),
           textAlign: TextAlign.center,
         ),
       Text(
         tr('FPS는 이 브라우저의 실시간 측정값입니다. 초기 부하는 전투 중 처치·수명에 따라 줄어듭니다.'),
-        style: TextStyle(fontSize: 16),
+        style: TextStyle(fontSize: GameType.body),
 
         textAlign: TextAlign.center,
       ),
@@ -816,7 +817,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
                   child: Text(
                     message("{0}-{1}", [p.selectedStage ~/ 10 + 1, i + 1]),
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: GameType.label,
                       fontWeight: FontWeight.w900,
                     ),
 
@@ -923,7 +924,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
     if (receipt != null)
       Text(
         tr(receipt!),
-        style: const TextStyle(fontSize: 16),
+        style: const TextStyle(fontSize: GameType.body),
         textAlign: TextAlign.center,
       ),
     number(

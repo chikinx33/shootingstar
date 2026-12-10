@@ -20,6 +20,7 @@ import '../data/profile.dart';
 import 'components.dart';
 import 'item_slots.dart';
 import 'lobby_cat_hero.dart';
+import 'game_theme.dart';
 
 /// Guardian cat + craft selection (v12.9 redesign, user 2026-10-25: the
 /// old screen was three tiny jet cards on an empty page). The focused cat
@@ -202,9 +203,9 @@ class _ShipHangarState extends State<ShipHangar> {
                     tr(ship.tagline),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: GameType.body,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFFFFD43D),
+                      color: GameColors.gold,
                     ),
                   ),
                 // v12.9.2: the cat is the pilot; its fixed trait
@@ -222,7 +223,7 @@ class _ShipHangarState extends State<ShipHangar> {
                             TextSpan(
                               text: tr(catTraitFor(i).name),
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: GameType.compact,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFF8FF0C8),
                               ),
@@ -231,7 +232,7 @@ class _ShipHangarState extends State<ShipHangar> {
                               TextSpan(
                                 text: '  ${tr(catTraitFor(i).short)}',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: GameType.caption,
                                   fontWeight: FontWeight.w700,
                                   color: GameTone.muted.color,
                                 ),
@@ -250,12 +251,12 @@ class _ShipHangarState extends State<ShipHangar> {
                     StatLine(
                       label: '고유 주포',
                       value: _guns[i],
-                      color: const Color(0xFFFF8A5C),
+                      color: GameColors.ember,
                     ),
                     StatLine(
                       label: '궁극기',
                       value: _ultimates[i],
-                      color: const Color(0xFFD9A8FF),
+                      color: GameColors.arcane,
                     ),
                   ]),
                 ],
@@ -318,7 +319,10 @@ class _ShipHangarState extends State<ShipHangar> {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+            style: const TextStyle(
+              fontSize: GameType.caption,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
       ],
@@ -373,7 +377,7 @@ class _ShipHangarState extends State<ShipHangar> {
       width: 84,
       height: 84,
       filterQuality: FilterQuality.medium,
-      color: p.unlockedShips.contains(i) ? null : const Color(0xFF8090A8),
+      color: p.unlockedShips.contains(i) ? null : GameColors.textDim,
       colorBlendMode: BlendMode.modulate,
     ),
     status: p.unlockedShips.contains(i)

@@ -3,6 +3,7 @@ import '../l10n/app_language.dart';
 import 'package:flutter/material.dart';
 
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// Compact identity and state, with artwork kept secondary to useful data.
 class GameDetailHeader extends StatelessWidget {
@@ -37,7 +38,7 @@ class GameDetailHeader extends StatelessWidget {
                   Text(
                     tr(title),
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: GameType.label,
                       fontWeight: FontWeight.w900,
                     ),
 
@@ -47,7 +48,7 @@ class GameDetailHeader extends StatelessWidget {
                     tr(status),
                     style: const TextStyle(
                       fontSize: GameUi.caption,
-                      color: Color(0xFFB9D0DF),
+                      color: GameColors.textSoft,
                     ),
 
                     textAlign: TextAlign.center,

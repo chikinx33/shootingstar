@@ -13,7 +13,9 @@ import '../data/ship_layout_store.dart';
 import '../data/ship_part_layout.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
+import 'game_dialog.dart';
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// Master-only ship assembly editor (developer mode).
 ///
@@ -43,9 +45,9 @@ enum _Tab { move, size, pivot, order }
 class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
     with SingleTickerProviderStateMixin {
   static const _backgrounds = [
-    Color(0xFF14243A),
+    GameColors.ink,
     Color(0xFF26688C),
-    Color(0xFFFFC45C),
+    GameColors.cheese,
   ];
   static const _stepNames = ['미세', '보통', '크게'];
 
@@ -521,7 +523,10 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
           '${(_zoom * 100).round()}%',
           key: const Key('ship-editor-zoom'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            fontSize: GameType.caption,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ),
       _toolIcon(
@@ -556,18 +561,12 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
     VoidCallback? onPressed, {
     Key? key,
     bool strong = false,
-  }) => FilledButton(
+  }) => GameActionButton(
     key: key,
-    style: GameUi.compactButton.copyWith(
-      backgroundColor: strong
-          ? const WidgetStatePropertyAll(Color(0xFFFFB72C))
-          : null,
-      foregroundColor: strong
-          ? const WidgetStatePropertyAll(Color(0xFF1B1B2A))
-          : null,
-    ),
-    onPressed: audible(onPressed),
-    child: Text(label, textAlign: TextAlign.center),
+    compact: true,
+    primary: strong,
+    label: label,
+    onPressed: onPressed,
   );
 
   /// Tap nudges once; holding keeps nudging and undoes as one step.
@@ -609,14 +608,17 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
               Text(
                 caption,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Color(0xFFB8C7DA)),
+                style: const TextStyle(
+                  fontSize: GameType.micro,
+                  color: GameColors.muted,
+                ),
               ),
               Text(
                 value,
                 key: Key('ship-editor-value-$field'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: GameType.body,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -643,11 +645,11 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
             // choice is the only one at full strength.
             child: Opacity(
               opacity: _tab == tab ? 1 : .45,
-              child: FilledButton(
+              child: GameActionButton(
                 key: Key('ship-editor-tab-${tab.name}'),
-                style: GameUi.compactButton,
-                onPressed: audible(() => setState(() => _tab = tab)),
-                child: Text(tr(label), textAlign: TextAlign.center),
+                compact: true,
+                label: tr(label),
+                onPressed: () => setState(() => _tab = tab),
               ),
             ),
           ),
@@ -764,58 +766,33 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
       context: context,
       // Two columns across the whole screen width: every part fits one
       // fixed board even on a 320x568 phone, with no scrolling.
-      builder: (context) => Dialog(
-        backgroundColor: const Color(0xFF14243A),
-        insetPadding: const EdgeInsets.all(10),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              final cell = math.min(220.0, (box.maxWidth - 6) / 2);
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      tr('편집할 부위'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
+      builder: (context) => GameDialog(
+        title: '편집할 부위',
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final cell = math.min(220.0, (box.maxWidth - 6) / 2);
+            return Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final l in _choices(ship))
+                  SizedBox(
+                    width: cell,
+                    child: Opacity(
+                      opacity: l.id == _selected ? 1 : .7,
+                      child: GameActionButton(
+                        compact: true,
+                        label: l.id == _selected
+                            ? '✓ ${_labelOf(l)}'
+                            : _labelOf(l),
+                        onPressed: () => Navigator.pop(context, l.id),
                       ),
                     ),
                   ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      for (final l in _choices(ship))
-                        SizedBox(
-                          width: cell,
-                          child: Opacity(
-                            opacity: l.id == _selected ? 1 : .7,
-                            child: FilledButton(
-                              style: GameUi.compactButton,
-                              onPressed: audible(
-                                () => Navigator.pop(context, l.id),
-                              ),
-                              child: Text(
-                                l.id == _selected
-                                    ? '✓ ${_labelOf(l)}'
-                                    : _labelOf(l),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -842,7 +819,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
     final view = _view();
     final layer = _layer;
     return Container(
-      color: const Color(0xFF0E1726),
+      color: GameColors.outline,
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -874,8 +851,8 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                   key: const Key('ship-editor-no-selection'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFFB8C7DA),
+                    fontSize: GameType.compact,
+                    color: GameColors.muted,
                   ),
                 ),
               ),
@@ -890,14 +867,11 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Opacity(
                         opacity: _step == i ? 1 : .45,
-                        child: FilledButton(
+                        child: GameActionButton(
                           key: Key('ship-editor-step-$i'),
-                          style: GameUi.compactButton,
-                          onPressed: audible(() => setState(() => _step = i)),
-                          child: Text(
-                            message('{0} 단계', [tr(_stepNames[i])]),
-                            textAlign: TextAlign.center,
-                          ),
+                          compact: true,
+                          label: message('{0} 단계', [tr(_stepNames[i])]),
+                          onPressed: () => setState(() => _step = i),
                         ),
                       ),
                     ),
@@ -912,7 +886,10 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                 _notice!,
                 key: const Key('ship-editor-notice'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: Color(0xFFFFD27A)),
+                style: const TextStyle(
+                  fontSize: GameType.caption,
+                  color: GameColors.goldSoft,
+                ),
               ),
             ),
           const SizedBox(height: 4),
@@ -943,17 +920,20 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
   Future<bool> _confirmLeave() async {
     final leave = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('저장하지 않은 변경이 있습니다'), textAlign: TextAlign.center),
-        content: Text(
-          tr('저장하지 않고 나가면 변경이 사라집니다.'),
-          textAlign: TextAlign.center,
-        ),
-        actionsAlignment: MainAxisAlignment.center,
+      builder: (context) => GameDialog(
+        title: '저장하지 않은 변경이 있습니다',
         actions: [
-          _button(tr('계속 편집'), () => Navigator.pop(context, false)),
-          _button(tr('나가기'), () => Navigator.pop(context, true)),
+          GameActionButton(
+            label: tr('계속 편집'),
+            primary: true,
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          GameActionButton(
+            label: tr('나가기'),
+            onPressed: () => Navigator.pop(context, true),
+          ),
         ],
+        child: Text(tr('저장하지 않고 나가면 변경이 사라집니다.'), textAlign: TextAlign.center),
       ),
     );
     return leave == true;
@@ -973,7 +953,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0E1726),
+        backgroundColor: GameColors.outline,
         appBar: GameAppBar(
           title: Text(
             ship == null
@@ -1009,7 +989,10 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                 _dirty ? tr(' · 저장 안 됨') : '',
               ]),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: Color(0xFFB8C7DA)),
+              style: const TextStyle(
+                fontSize: GameType.caption,
+                color: GameColors.muted,
+              ),
             ),
           ),
         ),
@@ -1045,7 +1028,7 @@ class _SelectionPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final outline = Paint()
-      ..color = const Color(0xFFFFE066)
+      ..color = GameColors.goldSoft
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final cross = Paint()

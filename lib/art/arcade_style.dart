@@ -2,14 +2,15 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../ui/game_theme.dart';
 import 'ui_kit.dart';
 
 /// Generated cartoon PNG skins, with a loading-only painted fallback.
 abstract final class ArcadeStyle {
-  static const ink = Color(0xFF14263B);
-  static const panel = Color(0xFF293F56);
-  static const outline = Color(0xFF111722);
-  static const gold = Color(0xFFFFD447);
+  static const ink = GameColors.ink;
+  static const panel = GameColors.panel;
+  static const outline = GameColors.outline;
+  static const gold = GameColors.gold;
   static const blue = Color(0xFF347DC8);
   static const muted = Color(0xFFCBD5E2);
 

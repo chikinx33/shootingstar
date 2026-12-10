@@ -16,6 +16,7 @@ import 'battle_statistics.dart' show damageSourceLabel;
 import 'components.dart';
 import 'item_slots.dart';
 import 'module_workshop.dart';
+import 'game_theme.dart';
 
 class FlightHistoryScreen extends StatelessWidget {
   const FlightHistoryScreen({super.key, required this.profile});
@@ -29,7 +30,7 @@ class FlightHistoryScreen extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.all(12),
-            child: Center(child: ItemPill('최근 8회', Color(0xFF8FD3FF))),
+            child: Center(child: ItemPill('최근 8회', GameColors.sky)),
           ),
           Expanded(
             child: profile.flightHistory.isEmpty
@@ -81,8 +82,8 @@ class FlightHistoryScreen extends StatelessWidget {
               name: record.outcome,
               rarity: record.outcome.contains('승리') ? 4 : 0,
               chips: [
-                (message('{0}회차', [record.loop + 1]), const Color(0xFF8FD3FF)),
-                ('Lv.${record.level}', const Color(0xFFFFD43D)),
+                (message('{0}회차', [record.loop + 1]), GameColors.sky),
+                ('Lv.${record.level}', GameColors.gold),
               ],
             ),
             // v12.14: the run's numbers in labelled tiles, the last hit and
@@ -98,7 +99,7 @@ class FlightHistoryScreen extends StatelessWidget {
                 label: '보스',
                 value: '${record.bosses}',
                 icon: GameIcons.bomb,
-                color: const Color(0xFFFF8A5C),
+                color: GameColors.ember,
               ),
               StatLine(
                 label: '시간',

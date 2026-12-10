@@ -4,6 +4,7 @@ import '../art/game_icons.dart';
 import '../art/toon_assets.dart';
 import '../l10n/app_language.dart';
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// One stat of an item: label, shown value and its colour. [was] is the
 /// value of the piece it would replace (drawn "was → value", green arrow).
@@ -61,13 +62,13 @@ class StatLine extends StatelessWidget {
   final String? was, icon;
   final Color color;
 
-  static const _muted = Color(0xFFB8C7DA);
+  static const _muted = GameColors.muted;
 
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     const style = TextStyle(
-      fontSize: 16,
+      fontSize: GameType.body,
       height: 1.2,
       fontWeight: FontWeight.w900,
     );
@@ -77,7 +78,7 @@ class StatLine extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
         decoration: BoxDecoration(
-          color: const Color(0xFF13223F),
+          color: GameColors.ink,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -126,7 +127,7 @@ class StatLine extends StatelessWidget {
                           child: Icon(
                             Icons.arrow_forward_rounded,
                             size: 18,
-                            color: Color(0xFF7CE08A),
+                            color: GameColors.good,
                           ),
                         ),
                       ],
@@ -193,10 +194,10 @@ class CostLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     final color = gain
-        ? const Color(0xFF7CE08A)
+        ? GameColors.good
         : affordable
         ? Colors.white
-        : const Color(0xFFFF7A6B);
+        : GameColors.danger;
     Widget amount(String image, int value) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -206,7 +207,7 @@ class CostLabel extends StatelessWidget {
           '${gain ? '+' : ''}$value',
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: GameType.body,
             fontWeight: FontWeight.w900,
             color: color,
           ),
@@ -219,9 +220,9 @@ class CostLabel extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
         decoration: BoxDecoration(
-          color: const Color(0xE60B1830),
+          color: GameColors.nightGlass,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: const Color(0xFF3A5A8C), width: 1.5),
+          border: Border.all(color: GameColors.steel, width: 1.5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -283,7 +284,7 @@ class ItemHero extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 19,
+                    fontSize: GameType.label,
                     height: 1.25,
                     fontWeight: FontWeight.w900,
                     color: nameColor,
@@ -379,9 +380,7 @@ class ItemInfoCard extends StatelessWidget {
   final bool affordable;
 
   Widget _step(ItemSetStep step, {bool column = false}) {
-    final color = step.active
-        ? const Color(0xFF7CE08A)
-        : const Color(0xFF8A98AE);
+    final color = step.active ? GameColors.good : GameColors.textDim;
     final effect = FittedBox(
       fit: BoxFit.scaleDown,
       child: Text(
@@ -392,9 +391,7 @@ class ItemInfoCard extends StatelessWidget {
           fontSize: GameUi.caption,
           height: 1.25,
           fontWeight: FontWeight.w800,
-          color: step.active
-              ? const Color(0xFF9FE6B0)
-              : const Color(0xFFB8C7DA),
+          color: step.active ? const Color(0xFF9FE6B0) : GameColors.muted,
         ),
       ),
     );
@@ -433,7 +430,7 @@ class ItemInfoCard extends StatelessWidget {
                 tr(name),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: GameType.label,
                   height: 1.25,
                   fontWeight: FontWeight.w900,
                   color: nameColor,
@@ -448,9 +445,7 @@ class ItemInfoCard extends StatelessWidget {
             alignment: WrapAlignment.center,
             spacing: 5,
             runSpacing: 4,
-            children: [
-              for (final t in tags) ItemPill(t, const Color(0xFF8FD3FF)),
-            ],
+            children: [for (final t in tags) ItemPill(t, GameColors.sky)],
           ),
         ],
         if (stats.isNotEmpty) ...[
@@ -479,9 +474,7 @@ class ItemInfoCard extends StatelessWidget {
                 children: [
                   ItemPill(
                     '${setName ?? ''} ${step.count}',
-                    step.active
-                        ? const Color(0xFF7CE08A)
-                        : const Color(0xFF8A98AE),
+                    step.active ? GameColors.good : GameColors.textDim,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -494,7 +487,7 @@ class ItemInfoCard extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: step.active
                             ? const Color(0xFF9FE6B0)
-                            : const Color(0xFFB8C7DA),
+                            : GameColors.muted,
                       ),
                     ),
                   ),
@@ -511,14 +504,14 @@ class ItemInfoCard extends StatelessWidget {
               fontSize: GameUi.caption,
               height: 1.3,
               fontWeight: FontWeight.w800,
-              color: Color(0xFFFFB55C),
+              color: GameColors.cheese,
             ),
           ),
         ],
         SizedBox(height: gap),
         Center(
           child: churu == null
-              ? const ItemPill('최대 레벨', Color(0xFFFFD43D))
+              ? const ItemPill('최대 레벨', GameColors.gold)
               : CostLabel(
                   churu: churu!,
                   stardust: stardust,

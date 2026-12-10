@@ -23,6 +23,8 @@ import 'ship_hangar.dart';
 import 'hangar_presets.dart';
 import 'flight_history_screen.dart';
 import 'supporter_screen.dart';
+import 'game_layout.dart';
+import 'game_theme.dart';
 
 Future<void> showModulePicker(
   BuildContext context,
@@ -148,9 +150,9 @@ Future<void> showModulePartDetail(
               name: part.definition.name,
               rarity: 2,
               chips: [
-                ('Lv.${part.level}/40', const Color(0xFFFFD43D)),
-                (mount, const Color(0xFF8FD3FF)),
-                if (same) ('장착 중', const Color(0xFF7CE08A)),
+                ('Lv.${part.level}/40', GameColors.gold),
+                (mount, GameColors.sky),
+                if (same) ('장착 중', GameColors.good),
               ],
             ),
             const SizedBox(height: 6),
@@ -160,12 +162,12 @@ Future<void> showModulePartDetail(
               runSpacing: 4,
               children: [
                 for (final t in tr(part.definition.effect).split(' · '))
-                  ItemPill(t, const Color(0xFF8FD3FF)),
-                ItemPill(m.direction, const Color(0xFF8FD3FF)),
+                  ItemPill(t, GameColors.sky),
+                ItemPill(m.direction, GameColors.sky),
                 if (part.definition.weapon)
                   ItemPill(
                     m.roleFor(part.definition.category),
-                    const Color(0xFF7CE08A),
+                    GameColors.good,
                   ),
               ],
             ),
@@ -175,58 +177,48 @@ Future<void> showModulePartDetail(
                 StatLine(
                   label: '지원 효율',
                   value: '${(stats.supportPower * 100).round()}%',
-                  color: const Color(0xFF7CE08A),
+                  color: GameColors.good,
                 ),
               ])
             else
               StatGrid([
-                line(
-                  '피해',
-                  stats.damage,
-                  before?.damage,
-                  const Color(0xFFFF8A5C),
-                ),
+                line('피해', stats.damage, before?.damage, GameColors.ember),
                 line(
                   '보스 피해',
                   stats.bossDamage,
                   before?.bossDamage,
-                  const Color(0xFFFF8A5C),
+                  GameColors.ember,
                 ),
                 line(
                   '초당 발사',
                   stats.fireRate,
                   before?.fireRate,
-                  const Color(0xFFFFD43D),
+                  GameColors.gold,
                 ),
                 StatLine(
                   label: '발사 수',
                   value: '${stats.count}',
                   was: before == null ? null : '${before.count}',
-                  color: const Color(0xFF7CC8FF),
+                  color: GameColors.sky,
                 ),
                 if (stats.pierce > 0)
                   StatLine(
                     label: '관통',
                     value: '+${stats.pierce}',
-                    color: const Color(0xFFD9A8FF),
+                    color: GameColors.arcane,
                   ),
                 if (stats.aoe > 0)
-                  line(
-                    '폭발 범위',
-                    stats.aoe,
-                    before?.aoe,
-                    const Color(0xFFFFD43D),
-                  ),
+                  line('폭발 범위', stats.aoe, before?.aoe, GameColors.gold),
                 if (part.definition.category == PartCategory.drone) ...[
                   StatLine(
                     label: '드론 체력',
                     value: '${stats.droneHealth.round()}',
-                    color: const Color(0xFF7CE08A),
+                    color: GameColors.good,
                   ),
                   StatLine(
                     label: '드론 복귀',
                     value: message('{0}초', [stats.droneRecovery.round()]),
-                    color: const Color(0xFF7CE08A),
+                    color: GameColors.good,
                   ),
                 ],
               ]),
@@ -241,7 +233,7 @@ Future<void> showModulePartDetail(
             const SizedBox(height: 8),
             Center(
               child: part.level >= 40
-                  ? const ItemPill('최대 레벨', Color(0xFFFFD43D))
+                  ? const ItemPill('최대 레벨', GameColors.gold)
                   : CostLabel(
                       churu: p.moduleUpgradeCredits(part.level),
                       stardust: p.moduleUpgradePlans(part.level),
@@ -323,7 +315,7 @@ Future<bool?> _confirmPartSalvage(BuildContext context, OwnedModulePart part) =>
             ItemHero(
               image: ShipSpriteArt.partSprite(part.definition, 48),
               name: part.definition.name,
-              chips: [('Lv.${part.level}', const Color(0xFFFFD43D))],
+              chips: [('Lv.${part.level}', GameColors.gold)],
               size: 64,
             ),
             const SizedBox(height: 12),
@@ -368,25 +360,25 @@ Future<void> showAirframeDetails(BuildContext context, Profile p) =>
                   name: ships[p.selectedShip].name,
                   rarity: 4,
                   size: 84,
-                  chips: [('Lv.$level/40', const Color(0xFFFFD43D))],
+                  chips: [('Lv.$level/40', GameColors.gold)],
                 ),
                 const SizedBox(height: 8),
                 StatGrid([
                   StatLine(
                     label: '고유 주포',
                     value: snap.signatureName,
-                    color: const Color(0xFFFF8A5C),
+                    color: GameColors.ember,
                   ),
                   StatLine(
                     label: '고유 궁극기',
                     value: snap.ultimateName,
-                    color: const Color(0xFFD9A8FF),
+                    color: GameColors.arcane,
                   ),
                 ]),
                 const SizedBox(height: 10),
                 Center(
                   child: level >= 40
-                      ? const ItemPill('최대 레벨', Color(0xFFFFD43D))
+                      ? const ItemPill('최대 레벨', GameColors.gold)
                       : CostLabel(
                           churu: p.moduleUpgradeCredits(level),
                           stardust: p.moduleUpgradePlans(level),
@@ -414,9 +406,13 @@ class ModuleWorkshop extends StatelessWidget {
     super.key,
     required this.profile,
     this.embedded = false,
+    this.title,
   });
   final Profile profile;
   final bool embedded;
+
+  /// v12.21: a lobby tab shows this as its [LobbyPage] ribbon.
+  final String? title;
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -428,8 +424,12 @@ class ModuleWorkshop extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                // v12.8: the mechanic cat beside the craft on its pedestal
-                const MascotImage(Mascot.hangar, size: 76),
+                // v12.8: the mechanic cat beside the craft on its pedestal;
+                // v12.21 a lobby tab already shows it in its header row
+                if (title == null)
+                  const MascotImage(Mascot.hangar, size: 76)
+                else
+                  const SizedBox(width: 76),
                 Expanded(
                   child: Column(
                     children: [
@@ -501,27 +501,23 @@ class ModuleWorkshop extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: FilledButton(
-                    style: GameUi.compactButton,
-                    onPressed: audible(
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => ShipHangar(profile: profile),
-                        ),
+                  child: GameActionButton(
+                    compact: true,
+                    label: '기체 선택',
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => ShipHangar(profile: profile),
                       ),
                     ),
-                    child: Text(tr('기체 선택'), textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: FilledButton(
-                    style: GameUi.compactButton,
-                    onPressed: audible(
-                      () => showAirframeDetails(context, profile),
-                    ),
-                    child: Text(tr('기체 정보'), textAlign: TextAlign.center),
+                  child: GameActionButton(
+                    compact: true,
+                    label: '기체 정보',
+                    onPressed: () => showAirframeDetails(context, profile),
                   ),
                 ),
               ],
@@ -559,7 +555,9 @@ class ModuleWorkshop extends StatelessWidget {
       ),
     );
     return embedded
-        ? body
+        ? title == null
+              ? body
+              : LobbyPage(title: title!, mascot: Mascot.hangar, body: body)
         : Scaffold(
             appBar: GameAppBar(
               title: Text(tr('기체 모듈'), textAlign: TextAlign.center),
@@ -582,7 +580,10 @@ class _Count extends StatelessWidget {
       Text(
         value,
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+        style: const TextStyle(
+          fontSize: GameType.body,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     ],
   );

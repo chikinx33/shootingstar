@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
+import 'game_theme.dart';
 
 /// v12.16 (user 2026-10-27): the airframe ultimate is a small round button
 /// that rides beside the craft. While it charges it stays faint (a thin ring
@@ -76,7 +77,7 @@ class _StarCannonButtonState extends State<StarCannonButton>
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFFFC94D), cyan = Color(0xFF6FE3F5);
+    const gold = GameColors.gold, cyan = GameColors.sky;
     final size = widget.size, ready = widget.ready;
     final ink = ready || widget.firing ? gold : cyan;
     final face = Stack(

@@ -17,6 +17,7 @@ import 'catalog_screens.dart';
 import 'game_slots.dart';
 import 'info_dialog.dart';
 import '../art/game_icons.dart';
+import 'game_theme.dart';
 
 class GuildScreen extends StatefulWidget {
   const GuildScreen({super.key, required this.profile});
@@ -179,7 +180,7 @@ class _GuildScreenState extends State<GuildScreen> {
                         Text(
                           tr(error!),
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: GameType.body,
                             color: Colors.orange,
                           ),
 
@@ -205,7 +206,7 @@ class _GuildScreenState extends State<GuildScreen> {
                           children: [
                             Text(
                               tr('모집 중인 길드가 없습니다.'),
-                              style: TextStyle(fontSize: 18),
+                              style: TextStyle(fontSize: GameType.label),
 
                               textAlign: TextAlign.center,
                             ),
@@ -222,7 +223,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                   child: Text(
                                     item['name'],
                                     style: const TextStyle(
-                                      fontSize: 24,
+                                      fontSize: GameType.display,
                                       fontWeight: FontWeight.w900,
                                     ),
 
@@ -320,7 +321,7 @@ class _GuildScreenState extends State<GuildScreen> {
                           ),
                           Text(
                             tr('길드 서버에 연결해 가입 상태와 기록을 불러오세요.'),
-                            style: TextStyle(fontSize: 16),
+                            style: TextStyle(fontSize: GameType.body),
 
                             textAlign: TextAlign.center,
                           ),
@@ -336,7 +337,9 @@ class _GuildScreenState extends State<GuildScreen> {
                           TextField(
                             controller: name,
                             maxLength: 24,
-                            style: const TextStyle(fontSize: 20),
+                            style: const TextStyle(
+                              fontSize: GameType.subheading,
+                            ),
                             decoration: InputDecoration(
                               labelText: tr('새 길드 이름'),
                             ),
@@ -357,7 +360,9 @@ class _GuildScreenState extends State<GuildScreen> {
                           TextField(
                             controller: code,
                             maxLength: 6,
-                            style: const TextStyle(fontSize: 20),
+                            style: const TextStyle(
+                              fontSize: GameType.subheading,
+                            ),
                             decoration: InputDecoration(
                               labelText: tr('6자리 초대 코드'),
                             ),
@@ -384,7 +389,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                 child: SelectableText(
                                   '${g['id']}',
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: GameType.label,
                                     fontWeight: FontWeight.w900,
                                   ),
                                   textAlign: TextAlign.center,

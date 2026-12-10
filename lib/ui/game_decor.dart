@@ -6,6 +6,7 @@ import '../art/ui_kit.dart';
 import '../l10n/app_language.dart';
 import 'game_motion.dart';
 import 'skill_cards.dart';
+import 'game_theme.dart';
 
 /// v12.8 shared game decoration: ribbon titles, mascots, light rays.
 abstract final class Mascot {
@@ -23,8 +24,8 @@ class GameLettering extends StatelessWidget {
     this.text, {
     super.key,
     this.size = 26,
-    this.colors = const [Color(0xFFFFF6C2), Color(0xFFFFB627)],
-    this.outline = const Color(0xFF2A1206),
+    this.colors = const [GameColors.goldLight, GameColors.goldDeep],
+    this.outline = GameColors.goldShadow,
   });
   final String text;
   final double size;
@@ -114,7 +115,7 @@ class RibbonTitle extends StatelessWidget {
                 child: GameLettering(
                   text,
                   size: size,
-                  colors: const [Colors.white, Color(0xFFFFEDB0)],
+                  colors: const [Colors.white, GameColors.goldLight],
                 ),
               ),
             ),
@@ -158,7 +159,7 @@ class GlowRays extends StatefulWidget {
   const GlowRays({
     super.key,
     this.size = 260,
-    this.color = const Color(0xFFFFD447),
+    this.color = GameColors.gold,
     this.opacity = .8,
   });
   final double size, opacity;
@@ -316,14 +317,13 @@ class GameAppBar extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       leadingWidth: 60,
       leading: back == null ? null : Center(child: KitRound(child: back)),
+      // v12.21: the same ribbon as the lobby tab headers (one title look)
       title: heading is Text && heading.data != null
-          ? FittedBox(
-              fit: BoxFit.scaleDown,
-              child: GameLettering(
-                heading.data!,
-                size: 24,
-                colors: const [Colors.white, Color(0xFFFFE08A)],
-              ),
+          ? RibbonTitle(
+              heading.data!,
+              width: 280,
+              height: 48,
+              size: GameType.heading,
             )
           : heading,
       actions: [
@@ -369,7 +369,7 @@ class KitCloseButton extends StatelessWidget {
         Icons.close_rounded,
         size: 28,
         color: Colors.white,
-        shadows: [Shadow(color: Color(0xFF172031), offset: Offset(0, 2))],
+        shadows: [Shadow(color: GameColors.ink, offset: Offset(0, 2))],
       ),
     ),
   );

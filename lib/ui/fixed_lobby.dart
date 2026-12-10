@@ -20,6 +20,7 @@ import '../data/profile.dart';
 import 'components.dart';
 import 'arcade_home_widgets.dart';
 import 'ship_hangar.dart';
+import 'game_theme.dart';
 
 /// Fixed launch board. Only the showcase yields space on shorter phones.
 class FixedLobby extends StatelessWidget {
@@ -99,7 +100,7 @@ class FixedLobby extends StatelessWidget {
                                             profile.campaignLoop + 1,
                                           ]),
                                           style: const TextStyle(
-                                            fontSize: 12,
+                                            fontSize: GameType.micro,
                                             height: 1.2,
                                             color: Color(0xFF89C9DC),
                                             fontWeight: FontWeight.w900,
@@ -119,7 +120,7 @@ class FixedLobby extends StatelessWidget {
                                                     .name,
                                         ),
                                         style: const TextStyle(
-                                          fontSize: 20,
+                                          fontSize: GameType.subheading,
                                           height: 1.15,
                                           fontWeight: FontWeight.w900,
                                         ),
@@ -136,9 +137,9 @@ class FixedLobby extends StatelessWidget {
                                       profile.selectedStage % 10 + 1,
                                     ]),
                                     style: const TextStyle(
-                                      fontSize: 14,
+                                      fontSize: GameType.caption,
                                       fontWeight: FontWeight.w900,
-                                      color: Color(0xFFFFD261),
+                                      color: GameColors.cheese,
                                     ),
 
                                     textAlign: TextAlign.center,
@@ -147,7 +148,7 @@ class FixedLobby extends StatelessWidget {
                                 const Icon(
                                   Icons.chevron_right,
                                   size: 28,
-                                  color: Color(0xFFFFD261),
+                                  color: GameColors.cheese,
                                 ),
                               ],
                             ),
@@ -244,7 +245,9 @@ class FixedLobby extends StatelessWidget {
                                         label: Text(
                                           '${profile.questAttention}',
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(fontSize: 12),
+                                          style: const TextStyle(
+                                            fontSize: GameType.micro,
+                                          ),
                                         ),
                                         child: shortcuts[5],
                                       ),
@@ -274,7 +277,7 @@ class FixedLobby extends StatelessWidget {
                             key: const Key('launch'),
                             displayLabel: '출격',
                             primary: true,
-                            panelColor: const Color(0xFFFFCC47),
+                            panelColor: GameColors.gold,
                             onPressed: audible(onLaunch),
                             label: '${stages[profile.selectedStage].name} · 출격',
                           ),
@@ -359,12 +362,12 @@ class FixedLobby extends StatelessWidget {
               message("Lv.{0}  {1}", [profile.pilotLevel + 1, tr(ship.name)]),
               key: const Key('lobby-cat-name'),
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: GameType.display,
                 fontWeight: FontWeight.w900,
-                color: Color(0xFFF3F7FF),
+                color: GameColors.text,
                 shadows: [
-                  Shadow(color: Color(0xFF102033), offset: Offset(0, 1)),
-                  Shadow(color: Color(0xFF102033), blurRadius: 4),
+                  Shadow(color: GameColors.night, offset: Offset(0, 1)),
+                  Shadow(color: GameColors.night, blurRadius: 4),
                 ],
               ),
               textAlign: TextAlign.center,
@@ -403,7 +406,7 @@ class FixedLobby extends StatelessWidget {
               Text(
                 tr(visible),
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: GameType.caption,
                   height: 1.1,
                   fontWeight: FontWeight.w900,
                 ),

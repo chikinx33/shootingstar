@@ -11,6 +11,7 @@ import '../art/toon_assets.dart';
 import '../data/fleet_journal.dart';
 import 'game_info.dart';
 import 'game_ui.dart';
+import 'game_theme.dart';
 
 /// v12.15 mobile-game reward language (user 2026-10-26, compared with a
 /// typical mobile attendance popup): a reward is a picture slot with a
@@ -123,7 +124,7 @@ class AmountBadge extends StatelessWidget {
     );
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xE60B1830),
+        color: GameColors.nightGlass,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
@@ -141,7 +142,7 @@ class AmountBadge extends StatelessWidget {
                     foreground: Paint()
                       ..style = PaintingStyle.stroke
                       ..strokeWidth = 3
-                      ..color = const Color(0xFF0B1830),
+                      ..color = GameColors.night,
                   ),
                 ),
               ),
@@ -185,20 +186,20 @@ class GameDayCard extends StatelessWidget {
     AppLanguage.watch(context);
     final today = state == SlotState.today;
     final band = today
-        ? const Color(0xFFFFC928)
+        ? GameColors.goldDeep
         : grand
         ? const Color(0xFF8E4FD6)
-        : const Color(0xFF3A5A8C);
+        : GameColors.steel;
     final card = DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFF14284A),
+        color: GameColors.ink,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: today
-              ? const Color(0xFFFFE07A)
+              ? GameColors.goldSoft
               : grand
-              ? const Color(0xFFFFC928)
-              : const Color(0xFF0B1830),
+              ? GameColors.goldDeep
+              : GameColors.night,
           width: today || grand ? 3 : 2,
         ),
         boxShadow: today
@@ -223,7 +224,7 @@ class GameDayCard extends StatelessWidget {
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: today ? const Color(0xFF3A2410) : Colors.white,
+                  color: today ? GameColors.goldShadow : Colors.white,
                   fontSize: GameUi.caption + 1,
                   height: 1.3,
                   fontWeight: FontWeight.w900,
@@ -340,7 +341,7 @@ class GameMilestoneTrack extends StatelessWidget {
             width: 52,
             padding: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
-              color: const Color(0xFF0B1830),
+              color: GameColors.night,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: GameTone.gold.color, width: 2),
             ),
@@ -351,7 +352,7 @@ class GameMilestoneTrack extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: GameTone.gold.color,
-                    fontSize: 22,
+                    fontSize: GameType.heading,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
                   ),
@@ -388,7 +389,7 @@ class GameMilestoneTrack extends StatelessWidget {
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
                             value: _fill(count, targets),
-                            backgroundColor: const Color(0xFF0B1830),
+                            backgroundColor: GameColors.night,
                             color: GameTone.gold.color,
                           ),
                         ),

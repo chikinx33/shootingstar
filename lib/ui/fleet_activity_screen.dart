@@ -23,6 +23,7 @@ import 'reward_popup.dart';
 import 'collection_screen.dart';
 import 'catalog_screens.dart' show CatalogTabs;
 import '../art/game_icons.dart';
+import 'game_theme.dart';
 
 class FleetActivityScreen extends StatefulWidget {
   const FleetActivityScreen({
@@ -401,7 +402,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                       maxLines: 1,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: GameType.label,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -670,7 +671,7 @@ class QuestRow extends StatelessWidget {
         color: const Color(0xE614284A),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: ready ? const Color(0xFFFFC928) : const Color(0xFF0B1830),
+          color: ready ? GameColors.goldDeep : GameColors.night,
           width: ready ? 3 : 2,
         ),
       ),
@@ -697,7 +698,7 @@ class QuestRow extends StatelessWidget {
                             maxLines: 1,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: GameType.compact,
                               height: 1.25,
                               fontWeight: FontWeight.w900,
                             ),
@@ -759,14 +760,10 @@ class QuestRow extends StatelessWidget {
                       enabled: ready,
                       label: tr(claimLabel),
                       excludeSemantics: true,
-                      child: FilledButton(
-                        style: GameUi.compactButton,
-                        onPressed: audible(ready ? onClaim : null),
-                        child: Text(
-                          tr('받기'),
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                        ),
+                      child: GameActionButton(
+                        compact: true,
+                        label: '받기',
+                        onPressed: ready ? onClaim : null,
                       ),
                     ),
             ),
