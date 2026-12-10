@@ -141,6 +141,7 @@ extension ShipModuleCombat on GameEngine {
     _moduleTimers.updateAll(
       (key, value) => key.startsWith('drone-hp:') ? value : value - dt,
     );
+    _advanceMainStream(dt);
     if (_moduleReady('main', _moduleMainInterval)) _fireModularMain();
     for (final mount in moduleProfiles.where((m) => m.weapon)) {
       final part = moduleLoadout!.parts[mount.id];
@@ -451,6 +452,7 @@ extension ShipModuleCombat on GameEngine {
             break;
           }
     }
+    final from = shot.position;
     shot.position += shot.velocity * dt;
     shot.distanceTravelled += shot.velocity.distance * dt;
     if (behavior == 'vertical_salvo' && !shot.closeRange) return true;
@@ -460,7 +462,12 @@ extension ShipModuleCombat on GameEngine {
           shot.hitTargets.contains(e) ||
           !partSourceHits(shot.weapon, e))
         continue;
-      if ((e.position - shot.position).distance >= e.radius + shot.radius)
+      if (!GameEngine.sweptHit(
+        from,
+        shot.position,
+        e.position,
+        hurtRadius(e) + shot.radius,
+      ))
         continue;
       if (definition.homing) {
         _partBlast(shot, shot.position, shot.damage);

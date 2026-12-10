@@ -105,6 +105,9 @@ class Foe {
       statusTick = 0;
   Offset aim = const Offset(0, 1);
   int status = 0, generation = 0;
+
+  /// v12.19 S4: seconds left of the white hit flash.
+  double flash = 0;
   final int kind;
   Foe(
     this.position,
@@ -285,6 +288,15 @@ class GameEngine {
       pilotBuff = 0,
       pilotAbilityCooldown = 0;
   bool pilotMech = false;
+
+  /// v12.19 S1: the rest of each main-gun volley, fired as a stream.
+  final List<MainStreamShot> _mainStream = [];
+
+  /// v12.19 S4: screen shake strength (decays in real time) and the short
+  /// freeze when an elite or boss phase breaks. The battle screen spends
+  /// [hitStop] by holding the clock; the engine itself never skips time,
+  /// so simulations, replays and tests stay exact.
+  double shake = 0, hitStop = 0;
   int mainRate = 0, mainPower = 0, mainCount = 0, _mainDrop = 0;
   double magnetPulse = 0, _magnetClock = 45, _mainClock = 24;
   // v12.17: no permanent main-gun collection bonus (the old 주무장 영구 강화)
@@ -489,9 +501,12 @@ class GameEngine {
     if (target.vulnerable > 0) dealt *= 1.2;
     if (target.formationPattern == FlightFormation.bulwark) {
       dealt *= formationDamageFactor(target, source);
-    } else if (target.kind != 3 &&
+    } else if (!screenMode &&
+        target.kind != 3 &&
         target.role == content.EnemyRole.bulwark &&
         target.phase % 6 < 4) {
+      // v12.19 S8: the hidden 35% guard stays out of house stages, where
+      // nothing on screen showed it
       dealt *= .65;
     }
     if (target.kind == 3 && screenMode) {
@@ -507,6 +522,8 @@ class GameEngine {
     if (_mainAttackInProgress && actual > 0) _mainAttackDidDamage = true;
     target.hp -= dealt;
     if (actual > 0) target.lastSource = source;
+    // v12.19 S4: a brief white flash on every hit that lands
+    if (actual > 0) target.flash = .07;
     if (actual > 0) {
       visuals.emit(
         source == 'lightning' ? CombatCueKind.lightning : CombatCueKind.impact,
@@ -724,6 +741,9 @@ class GameEngine {
   /// steered by the finger, so every cat follows it at one fixed pace.
   static const followSpeed = 210.0;
 
+  /// v12.19 S7: top speed of follow-touch steering (u/s).
+  static const followTopSpeed = 1500.0;
+
   /// Experience paid the moment an enemy falls (gems pay more on pickup).
   static double killExperience(Foe e) => e.kind == 3
       ? 0
@@ -740,7 +760,7 @@ class GameEngine {
   /// Gem pickup reach. v12.17: without wings gems are only taken by flying
   /// right into them; the wings are the craft's gem intake.
   double get collectionRadius => !partAttached('wings')
-      ? hitRadius + 10
+      ? 22
       : math.min(
           112,
           (42 + math.min(magnetLevel, 12) * 3 + (passives['magnet'] ?? 0) * 9) *
@@ -748,7 +768,36 @@ class GameEngine {
               math.sqrt(1 + bonusPickup * gearShare) *
               (dailyEntry?.pickupMultiplier ?? 1),
         );
-  double get hitRadius => moduleLoadout?.hitRadius ?? 12;
+  double get hitRadius => moduleLoadout?.hitRadius ?? 5;
+
+  /// How many times its hit radius an enemy is drawn (house formation
+  /// planes are drawn well beyond their contact core, v12.4.2).
+  double enemyArtScale(Foe e) => e.kind == 3 || !screenMode || e.elite
+      ? 2.7
+      : e.kind >= 2
+      ? 3.0
+      : 3.6;
+
+  /// v12.19 S2: the reach of the cat's shots on [e] follows the picture
+  /// (85% of its half width), so rounds no longer pass through a wing tip.
+  /// Contact with the cat still uses the small [Foe.radius] core.
+  double hurtRadius(Foe e) => e.kind == 3
+      ? e.radius
+      : math.max(e.radius, e.radius * enemyArtScale(e) * .5 * .85);
+
+  /// Whether a shot moving from [from] to [to] this frame passed within [r]
+  /// of [center] — fast rounds cannot skip over a plane between frames.
+  static bool sweptHit(Offset from, Offset to, Offset center, double r) {
+    final path = to - from;
+    final length2 = path.distanceSquared;
+    if (length2 < 1e-6) return (center - to).distance < r;
+    final t =
+        (((center.dx - from.dx) * path.dx + (center.dy - from.dy) * path.dy) /
+                length2)
+            .clamp(0.0, 1.0);
+    return (center - (from + path * t)).distance < r;
+  }
+
   Foe? get boss {
     for (final e in enemies) {
       if (e.kind == 3) return e;
@@ -847,6 +896,8 @@ class GameEngine {
       return;
     }
     final real = delta.clamp(0.0, .05);
+    // v12.19 S4: shake fades in real time; a hit stop freezes the field
+    shake = math.max(0, shake - real);
     // an ultimate's transformation plays out in slow motion
     if (ultimateShow > 0) ultimateShow = math.max(0, ultimateShow - real);
     final dt = ultimateShow > 0 ? real * .3 : real;
@@ -894,6 +945,9 @@ class GameEngine {
     }
     _audio -= dt;
     _hurt -= dt;
+    for (final e in enemies) {
+      if (e.flash > 0) e.flash -= dt;
+    }
     _damageFlash = math.max(0, _damageFlash - dt);
     var movement = input.distance > 1 ? _unit(input) : input;
     final previousPosition = position;
@@ -902,7 +956,9 @@ class GameEngine {
       // Follow-touch steering: glide straight to the finger point without
       // overshoot (fast, but capped so it never teleports).
       final to = steer - position;
-      final top = moveSpeed * 2.6;
+      // v12.19 S7: the craft keeps up with a fast swipe (was 546 u/s —
+      // about 0.8 s from one side of the field to the other)
+      const top = followTopSpeed;
       if (steerGlide) {
         // ~45 ms to reach speed, easing in over the last ~70 ms of the way;
         // a step never passes the point, so there is no overshoot.
@@ -1062,7 +1118,11 @@ class GameEngine {
       bossCycle = 0;
       bossRound = 0;
       _lockBossAttack();
-      shots.removeWhere((s) => s.hostile);
+      // v12.19 S4/S5: the phase break stops time for a beat and turns the
+      // bullets in the air into gems
+      _cancelHostileShots();
+      hitStop = .08;
+      shake = math.max(shake, .3);
       enemies.removeWhere((e) => e.kind != 3 && e.anchor == null);
       visuals.emit(CombatCueKind.bossPhase, boss!.position, radius: 140);
       pickupNotice = '보스 ${bossPhase + 1}단계 · 공격 패턴 전환';
@@ -1250,6 +1310,7 @@ class GameEngine {
               s.velocity / speed * (speed + s.accel * dt).clamp(0.0, 900.0);
         }
       }
+      final from = s.position;
       s.position += s.velocity * dt;
       s.distanceTravelled += s.velocity.distance * dt;
       if (s.kind == 4) {
@@ -1269,7 +1330,12 @@ class GameEngine {
                   (plasmaHits.contains(e) || (_plasmaCooldown[e] ?? 0) > 0))) {
             continue;
           }
-          if ((e.position - s.position).distance < e.radius + s.radius) {
+          if (sweptHit(
+            from,
+            s.position,
+            e.position,
+            hurtRadius(e) + s.radius,
+          )) {
             final previousHp = e.hp;
             _hit(
               e,
@@ -1344,11 +1410,23 @@ class GameEngine {
           (1 + (passives['xp'] ?? 0) * .08) *
           squad.xpFactor;
       _checkLevel();
+      // v12.19 S4: the blast matches the drawn plane; heavier kills shake
+      // the screen, an elite's fall stops time for a beat and clears its
+      // bullets into gems (S5)
       visuals.emit(
         e.kind == 3 ? CombatCueKind.bossExplosion : CombatCueKind.explosion,
         e.position,
-        radius: e.kind == 3 ? 125 : e.radius * 2,
+        radius: e.kind == 3 ? 125 : hurtRadius(e) * (e.elite ? 3.4 : 2.4),
       );
+      if (e.kind == 3) {
+        shake = math.max(shake, .45);
+      } else if (e.elite) {
+        shake = math.max(shake, .3);
+        hitStop = .08;
+        _cancelHostileShots();
+      } else if (e.kind >= 2) {
+        shake = math.max(shake, .12);
+      }
       _enemyDeath(e);
       _burst(e.position, e.kind == 3 ? 2 : 0, e.kind == 3 ? 30 : 6);
       final wiped = screenMode && e.kind != 3 && waveWiped(e);
@@ -1459,6 +1537,37 @@ class GameEngine {
   /// Runs when a gem reaches the cat, when the magnet's gems land, when a
   /// boss scene ends and after a choice, so a bar left full by any of those
   /// opens the next draft at once instead of waiting for another gem.
+  /// v12.19 S5: every enemy bullet in the air bursts into a little gem
+  /// that flies to the cat. The gems are worth 12 experience in all at
+  /// most, however many bullets there were.
+  void _cancelHostileShots() {
+    final view = screenMode ? screenRect.inflate(24) : null;
+    final cancelled = [
+      for (final s in shots)
+        if (s.hostile && s.life > 0 && (view?.contains(s.position) ?? true))
+          s.position,
+    ];
+    shots.removeWhere((s) => s.hostile);
+    if (cancelled.isEmpty) return;
+    final motes = math.min(cancelled.length, 16);
+    final value = math.min(1.0, 12 / motes);
+    for (var i = 0; i < cancelled.length; i++) {
+      final at = cancelled[i];
+      sparks.add(Spark(at, Offset.zero, .35, 3));
+      if (i >= motes || absorbingCrystals.length >= GameEngine.crystalLimit) {
+        continue;
+      }
+      absorbingCrystals.add(
+        AbsorbingCrystal(
+          at,
+          .45 + (at - position).distance.clamp(0, 650) / 1200 + (i % 5) * .03,
+          (i.isEven ? 1 : -1) * (14 + i % 4 * 6).toDouble(),
+          value,
+        ),
+      );
+    }
+  }
+
   void _checkLevel() {
     if (xp >= xpNeeded &&
         !finished &&

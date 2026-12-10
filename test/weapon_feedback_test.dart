@@ -75,8 +75,10 @@ void main() {
     g.update(.3);
     expect(g.visuals.recoil('main'), peak);
     g.paused = false;
+    // v12.19: the main gun now fires a stream of rounds, so a running flight
+    // keeps kicking it; check that the kick itself settles between rounds.
     for (var i = 0; i < 7; i++) {
-      g.update(.025);
+      g.visuals.advance(.025);
     }
     expect(g.visuals.recoil('main'), ui.Offset.zero);
     final saved = jsonEncode(g.checkpoint());

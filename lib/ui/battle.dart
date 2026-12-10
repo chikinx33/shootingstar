@@ -270,7 +270,12 @@ class _BattleScreenState extends State<BattleScreen>
     if (!blocked) {
       sound.startMusic(boss: game.boss != null && !game.finished);
       final dev = p.developerMode ? widget.developerConfig : null;
-      if (dev == null) {
+      if (game.hitStop > 0) {
+        // v12.19 S4: an elite's fall or a boss phase break holds the
+        // field for a beat (the shake keeps easing out meanwhile)
+        game.hitStop = (game.hitStop - dt.clamp(0.0, .05)).clamp(0.0, 1.0);
+        game.shake = (game.shake - dt.clamp(0.0, .05)).clamp(0.0, 1.0);
+      } else if (dev == null) {
         final realStep = dt.clamp(0.0, .05);
         game.update(
           realStep * (slowMotion ? .05 : 1),
@@ -681,6 +686,9 @@ class _BattleScreenState extends State<BattleScreen>
                                                 reducedEffects:
                                                     p.reducedEffects,
                                                 hideHero: _intro,
+                                                showHitCore:
+                                                    _pointer != null ||
+                                                    _keys.isNotEmpty,
                                               ),
                                               size: Size.infinite,
                                             ),

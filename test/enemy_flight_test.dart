@@ -234,8 +234,9 @@ void main() {
       expect(e.aim, aim);
     }
     final isolated = arena();
+    // v12.19: the cat's hit core is radius 5, so the ram starts touching it
     final ram = Foe(
-      isolated.position - const Offset(0, 20),
+      isolated.position - const Offset(0, 12),
       10,
       0,
       11,

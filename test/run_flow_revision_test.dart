@@ -101,8 +101,10 @@ void main() {
       // v12.17: every kill also pays 1-10 XP at once, so the developed,
       // active flights (750+ kills) reach about one level more and their
       // first draft comes a few seconds sooner.
+      // v12.19: the stream gun clears more of each wave, so the developed
+      // flight can reach one level more (13).
       for (final row in active) {
-        expect(row['level'], inInclusiveRange(5, 12));
+        expect(row['level'], inInclusiveRange(5, 13));
         expect(row['firstDraft'], inInclusiveRange(12, 70));
         expect(row['drafts'], (row['level'] as int) - 1);
         expect(row['bossSeconds'], inInclusiveRange(8, 80));

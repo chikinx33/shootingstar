@@ -434,7 +434,9 @@ class ModuleSnapshot {
         : resolvePartStats(part, mountProfile('S1')).supportPower;
   }
 
-  double get hitRadius => const [12.0, 10.0, 14.0][hull];
+  /// v12.19 S2: the cat's hit core, a few units round inside the craft
+  /// (was 12 / 10 / 14 — nearly the whole stripped airframe).
+  double get hitRadius => const [5.0, 4.0, 6.0][hull];
   ModuleSnapshot withHull(int hull) =>
       ModuleSnapshot(hull, airframeLevel, parts);
   Map<String, dynamic> toJson() => {

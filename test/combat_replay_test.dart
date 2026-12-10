@@ -61,10 +61,13 @@ class Seen {
     armed |= g.shieldCounterPending;
     // The replay flies the modular demo aircraft, whose main gun fires
     // module bullets (kind 6) rather than the legacy pulse shots (kind 0).
+    // v12.19: a volley is split into 1-6 stream rounds sharing its damage.
     counterVolley |= g.shots.any(
       (s) =>
           (s.kind == 0 || s.kind == 6) &&
-          (s.damage - 17 * g.damageFactor * 1.5).abs() < .001,
+          [
+            for (var k = 1; k <= 6; k++) k,
+          ].any((k) => (s.damage * k - 17 * g.damageFactor * 1.5).abs() < .001),
     );
   }
 

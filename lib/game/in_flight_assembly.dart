@@ -109,6 +109,18 @@ extension InFlightAssembly on GameEngine {
       ? .7
       : 1;
 
+  /// v12.19 S3: the bare hull is drawn larger while parts are shed (up to
+  /// 1.35x with everything off), so the cat's craft never looks smaller
+  /// than the enemy planes; it settles to 1x as the parts merge back.
+  /// Presentation only: the hit core and muzzles do not change.
+  double get bareCraftScale {
+    if (!assembleInFlight) return 1;
+    final all = assemblyParts;
+    if (all.isEmpty) return 1;
+    final missing = all.where((id) => !attached.contains(id)).length;
+    return 1 + .35 * missing / all.length;
+  }
+
   /// Shed parts not yet back on the craft.
   List<String> get shedParts => [
     for (final id in assemblyParts)

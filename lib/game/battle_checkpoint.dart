@@ -295,6 +295,20 @@ extension BattleCheckpointWriter on GameEngine {
       ],
       'shots': shots.map(shotData).toList(),
       'deferred': _deferredShots.map(shotData).toList(),
+      // v12.19 S1: main-gun rounds still waiting in the stream
+      'mainStream': [
+        for (final r in _mainStream)
+          {
+            'wait': r.wait,
+            'clone': r.clone,
+            'offset': _point(r.offset),
+            'velocity': _point(r.velocity),
+            'damage': r.damage,
+            'radius': r.radius,
+            'pierce': r.pierce,
+            'life': r.life,
+          },
+      ],
       'crystals': crystals.map(_point).toList(),
       'crystalXp': crystals.map(ExperienceCrystal.valueOf).toList(),
       'supplies': [
@@ -701,6 +715,21 @@ abstract final class BattleCheckpoint {
 
     game.shots.addAll(_l(data['shots']).map(restoreShot));
     game._deferredShots.addAll(_l(data['deferred']).map(restoreShot));
+    game._mainStream.addAll(
+      _l(data['mainStream']).map((v) {
+        final m = v as Map;
+        return MainStreamShot(
+          wait: _d(m['wait']),
+          clone: _i(m['clone']),
+          offset: _o(m['offset']),
+          velocity: _o(m['velocity']),
+          damage: _d(m['damage']),
+          radius: _d(m['radius']),
+          pierce: _i(m['pierce']),
+          life: _d(m['life']),
+        );
+      }),
+    );
     // Older builds could save the short overflow between deaths and the next
     // supply update. Recover that bounded legacy state without losing XP.
     final points = _l(data['crystals'], 4096);

@@ -29,8 +29,15 @@ class BattlePainter extends CustomPainter {
 
   /// The sortie intro draws the cat's craft itself until it lands in place.
   final bool hideHero;
-  BattlePainter(this.game, {this.reducedEffects = false, this.hideHero = false})
-    : super(repaint: RasterAssets.revision);
+
+  /// v12.19 S2: shows the cat's small hit core while a finger steers.
+  final bool showHitCore;
+  BattlePainter(
+    this.game, {
+    this.reducedEffects = false,
+    this.hideHero = false,
+    this.showHitCore = false,
+  }) : super(repaint: RasterAssets.revision);
 
   static const _booms = [6, 9, 13, 20, 30, 42];
 
@@ -899,16 +906,19 @@ class BattlePainter extends CustomPainter {
         _ => PixelShots.cyan,
       };
       final size = math.max(17.0, shot.radius * 3.6);
-      if (!reducedEffects) {
-        PixelShots.beam(
-          canvas,
-          at,
-          at - shot.velocity / shot.velocity.distance * size * .9,
-          size * .2,
-          tint,
-          opacity: .45,
-        );
-      }
+      // v12.19 S1: the faster rounds leave a longer streak, so the stream
+      // reads as one bright line of fire
+      PixelShots.beam(
+        canvas,
+        at,
+        at -
+            shot.velocity /
+                shot.velocity.distance *
+                math.max(size * .9, shot.velocity.distance * .032),
+        size * .34,
+        tint,
+        opacity: reducedEffects ? .45 : .8,
+      );
       PixelShots.paint(canvas, PixelShape.oval, at, size, tint, angle: angle);
       return true;
     }
@@ -1110,11 +1120,25 @@ class BattlePainter extends CustomPainter {
                     GameEngine.worldHeight / 2,
                   ),
       );
+    // v12.19 S6: the busy daytime street sits a step back from the fight,
+    // so bullets and planes stand out against it
+    if (game.screenMode) {
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, 420, viewHeight),
+        Paint()..color = const Color(0x2A0B1026),
+      );
+    }
     if (!reducedEffects && game.hurtFlash > .4) {
       canvas.translate(
         math.sin(game.combatTime * 80) * 1.8,
         math.cos(game.combatTime * 65) * 1.2,
       );
+    }
+    // v12.19 S4: heavy kills, elites and boss phase breaks shake the field
+    if (!reducedEffects && game.shake > 0) {
+      final amp = math.min(6.0, game.shake * 16);
+      final t = game.atmosphereTime + game.shake;
+      canvas.translate(math.sin(t * 97) * amp, math.cos(t * 71) * amp * .7);
     }
     if (game.hazardVisible) {
       canvas.save();
@@ -1486,6 +1510,7 @@ class BattlePainter extends CustomPainter {
     }
     _crystalField(canvas, onScreen);
     ResolutionVfx.absorption(canvas, game, reducedEffects, crystal: _crystal);
+    _hostileBacking(canvas, onScreen);
     PixelShots.begin();
     for (final shot in game.shots) {
       if (game.unifiedModules && shot.weapon.startsWith('part:')) continue;
@@ -1722,14 +1747,7 @@ class BattlePainter extends CustomPainter {
       _shadow(
         canvas,
         e.position,
-        e.radius *
-            (e.kind == 3
-                ? 2.7
-                : !game.screenMode || e.elite
-                ? 2.7
-                : e.kind >= 2
-                ? 3.0
-                : 3.6),
+        e.radius * game.enemyArtScale(e),
         turn,
         name: e.kind == 3
             ? 'boss-${game.worldIndex.clamp(0, 9)}'
@@ -1738,6 +1756,17 @@ class BattlePainter extends CustomPainter {
       canvas.save();
       canvas.translate(e.position.dx, e.position.dy);
       canvas.rotate(turn);
+      // v12.19 S4: a hit flashes the plane white for a moment and pops it
+      // a little larger; bosses (hit by the whole stream) flash softer
+      final flash = (e.flash / .07).clamp(0.0, 1.0);
+      final flashBox = Rect.fromCircle(
+        center: Offset.zero,
+        radius: e.radius * (e.kind == 3 ? 4 : game.enemyArtScale(e)),
+      );
+      if (flash > 0) {
+        if (e.kind != 3) canvas.scale(1 + .07 * flash);
+        canvas.saveLayer(flashBox, Paint());
+      }
       if (e.kind == 3) {
         WorldArt.boss(canvas, e, game.worldIndex, game.combatTime);
       } else {
@@ -1749,12 +1778,18 @@ class BattlePainter extends CustomPainter {
           // house-stage formation planes are drawn well beyond their hitbox
           // so they read clearly (v12.4.2 user: small planes too small);
           // heavies a little less, the mid-boss keeps its own scale
-          scale: !game.screenMode || e.elite
-              ? 2.7
-              : e.kind >= 2
-              ? 3.0
-              : 3.6,
+          scale: game.enemyArtScale(e),
         );
+      }
+      if (flash > 0) {
+        canvas.drawRect(
+          flashBox,
+          Paint()
+            ..blendMode = BlendMode.srcATop
+            ..color = const Color(0xFFFFFFFF)
+                .withValues(alpha: (e.kind == 3 ? .3 : .8) * flash),
+        );
+        canvas.restore();
       }
       canvas.restore();
       if (e.kind != 3) _status(canvas, e);
@@ -1832,7 +1867,7 @@ class BattlePainter extends CustomPainter {
         }
         canvas.save();
         canvas.translate(clone.dx, clone.dy);
-        canvas.scale(AircraftGeometry.combatScale);
+        canvas.scale(AircraftGeometry.combatScale * game.bareCraftScale);
         ShipSpriteArt.paint(
           canvas,
           ShipSpriteArt.shipFor(game.shipIndex),
@@ -1868,6 +1903,8 @@ class BattlePainter extends CustomPainter {
     canvas.scale(k);
     // v12.16 a part merging back: the craft soars (grows) while it locks on
     if (game.mergingPart != null) canvas.scale(game.mergeScale);
+    // v12.19 S3: the bare hull reads larger while parts are still shed
+    canvas.scale(game.bareCraftScale);
     if (hideHero) {
       // the sortie intro is still flying the craft in
     } else if (game.moduleLoadout != null && ShipSpriteArt.ready) {
@@ -1904,6 +1941,7 @@ class BattlePainter extends CustomPainter {
       );
     }
     canvas.restore();
+    if (showHitCore && !hideHero && !game.resolvingBoss) _hitCore(canvas);
     if (game.moduleShield > 0) _fx(canvas, 8, hero, 70 * k, opacity: .3);
     if (game.invincibleActive) _invincibleBubble(canvas, hero);
     if (game.hurtFlash > 0) {
@@ -1973,6 +2011,62 @@ class BattlePainter extends CustomPainter {
     CombatVfx.over(canvas, game, reducedEffects);
     ResolutionVfx.flash(canvas, game, reducedEffects);
     canvas.restore();
+  }
+
+  /// v12.19 S6: a dark dot-grid backing under every enemy bullet, so the
+  /// pink and violet rounds stay readable over red roofs and flower beds.
+  void _hostileBacking(Canvas canvas, bool Function(Offset, double) onScreen) {
+    const d = PixelFx.dot;
+    final path = Path();
+    var any = false;
+    for (final s in game.shots) {
+      if (!s.hostile || s.kind == 23 || s.kind == 24) continue;
+      if (!onScreen(s.position, s.radius)) continue;
+      final big = s.weapon == 'enemy-big';
+      final r = ((big ? 13.0 : math.max(7.0, s.radius * 1.8)) + d) / d;
+      final n = r.ceilToDouble();
+      final cx = (s.position.dx / d).floorToDouble() * d;
+      final cy = (s.position.dy / d).floorToDouble() * d;
+      final half = (n * .62).ceilToDouble();
+      path.addRect(
+        Rect.fromLTRB(
+          cx - half * d,
+          cy - n * d,
+          cx + (half + 1) * d,
+          cy + (n + 1) * d,
+        ),
+      );
+      path.addRect(
+        Rect.fromLTRB(
+          cx - n * d,
+          cy - half * d,
+          cx + (n + 1) * d,
+          cy + (half + 1) * d,
+        ),
+      );
+      any = true;
+    }
+    if (any) {
+      canvas.drawPath(path, Paint()..color = const Color(0xB31A0B24));
+    }
+  }
+
+  /// v12.19 S2: the hit core on the dot grid — a dark plus with a bright
+  /// centre the size of [GameEngine.hitRadius], so the player sees exactly
+  /// what the enemy bullets must touch.
+  void _hitCore(Canvas canvas) {
+    const d = PixelFx.dot;
+    final c = Offset(
+      (game.position.dx / d).floorToDouble() * d,
+      (game.position.dy / d).floorToDouble() * d,
+    );
+    final dark = Paint()..color = const Color(0xE01A1030);
+    canvas.drawRect(Rect.fromLTWH(c.dx - d, c.dy - 2 * d, 3 * d, 5 * d), dark);
+    canvas.drawRect(Rect.fromLTWH(c.dx - 2 * d, c.dy - d, 5 * d, 3 * d), dark);
+    canvas.drawRect(
+      Rect.fromLTWH(c.dx - d, c.dy - d, 3 * d, 3 * d),
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
   }
 
   @override

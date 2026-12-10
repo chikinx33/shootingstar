@@ -133,9 +133,15 @@ void main() {
     );
     // v12.17: kills pay XP at once; silence the guns so this checks the
     // gems alone (kill XP has its own test below).
+    // v12.19: the base gun fires regardless of upgrades and its rounds now
+    // hit the whole drawn plane, so keep the sky empty of foes and rounds.
     final magnet = reload(copy)..upgrades.clear();
     final killsBefore = magnet.kills;
-    for (var i = 0; i < 200; i++) magnet.update(.01);
+    for (var i = 0; i < 200; i++) {
+      magnet.enemies.clear();
+      magnet.shots.clear();
+      magnet.update(.01);
+    }
     expect(magnet.kills, killsBefore);
     expect(magnet.xp, closeTo(44 * 1.16, 1e-8));
     final overflow = arena();
@@ -215,9 +221,9 @@ void main() {
   );
 
   test('three gem tiers are baked pixel loops in both sizes', () {
-    final atlas =
-        jsonDecode(File('assets/art/fx_v15/fx_atlas.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final atlas = jsonDecode(
+      File('assets/art/fx_v15/fx_atlas.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final effects = atlas['effects'] as Map<String, dynamic>;
     for (var grade = 0; grade < 3; grade++) {
       for (final name in ['gem-$grade', 'gem-$grade-big']) {

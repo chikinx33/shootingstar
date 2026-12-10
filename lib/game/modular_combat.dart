@@ -217,6 +217,7 @@ extension ModularCombat on GameEngine {
     _moduleTimers.updateAll((key, value) => value - dt);
     _extraTimers.updateAll((key, value) => value - dt);
     _gearTick();
+    _advanceMainStream(dt);
     if (_mounted(AircraftMount.main) &&
         _moduleReady('main', _moduleMainInterval))
       _fireModularMain();
@@ -408,42 +409,63 @@ extension ModularCombat on GameEngine {
         ? gUp('gun', 2, 1.4)
         : 1.0;
     final n = count.clamp(1, 12);
-    for (var i = 0; i < n; i++) {
-      final angle = (i - (n - 1) / 2) * spacing;
-      final speed = armament == 'revolver' ? 520.0 : 420.0;
-      _moduleBullet(
-        AircraftMount.main,
-        at + Offset((i - (n - 1) / 2) * 3, 0),
-        Offset(math.sin(angle), -math.cos(angle)) *
-            speed *
-            skillSpeed *
-            growthSpeed,
-        (13 + gun * 4) *
-            damageFactor *
-            mainDamage *
-            techDamage('gun') *
-            multiplier *
-            (precisionLinkActive ? 1.08 : 1),
-        kind: 6,
-        radius: radius,
-        pierce: pierce,
-        life: life * mainReachFactor,
-      );
-    }
-    // v12.16 구름's shadow clones fire the same volley beside the cat
-    for (final clone in clonePositions) {
+    // v12.19 S1 (user 2026-12-11: the shooting felt broken next to other
+    // shooters): one volley is split into [pulses] quick rounds spread over
+    // the volley's interval, so the gun reads as a stream; each round
+    // carries its share of the damage, and the volley-based rules (ammo,
+    // counters, gear procs) still count whole volleys. Rounds fly about
+    // three times faster with the same reach.
+    final interval = _moduleMainInterval;
+    final pulses = mainStreamPulses(armament, interval);
+    final speed = mainShotSpeed(armament);
+    final reach = mainShotBaseSpeed(armament) / speed;
+    final roundLife = life * mainReachFactor * reach;
+    final cloneReach = 420 / speed;
+    void volley(int clone, double wait) {
       for (var i = 0; i < n; i++) {
         final angle = (i - (n - 1) / 2) * spacing;
-        _moduleBullet(
-          AircraftMount.main,
-          at - position + clone + Offset((i - (n - 1) / 2) * 3, 0),
-          Offset(math.sin(angle), -math.cos(angle)) * 420 * skillSpeed,
-          (13 + gun * 4) * damageFactor * mainDamage * multiplier * .7,
-          kind: 6,
+        final round = MainStreamShot(
+          wait: wait,
+          clone: clone,
+          offset: at - position + Offset((i - (n - 1) / 2) * 3, 0),
+          velocity: clone < 0
+              ? Offset(math.sin(angle), -math.cos(angle)) *
+                    speed *
+                    skillSpeed *
+                    growthSpeed
+              : Offset(math.sin(angle), -math.cos(angle)) * speed * skillSpeed,
+          damage:
+              (clone < 0
+                  ? (13 + gun * 4) *
+                        damageFactor *
+                        mainDamage *
+                        techDamage('gun') *
+                        multiplier *
+                        (precisionLinkActive ? 1.08 : 1)
+                  : (13 + gun * 4) *
+                        damageFactor *
+                        mainDamage *
+                        multiplier *
+                        .7) /
+              pulses,
           radius: radius,
           pierce: pierce,
-          life: life * mainReachFactor,
+          life: clone < 0 ? roundLife : life * mainReachFactor * cloneReach,
         );
+        if (wait <= 0) {
+          _fireStreamRound(round);
+        } else {
+          _mainStream.add(round);
+        }
+      }
+    }
+
+    for (var p = 0; p < pulses; p++) {
+      final wait = interval * p / pulses;
+      volley(-1, wait);
+      // v12.16 구름's shadow clones fire the same volley beside the cat
+      for (var c = 0; c < clonePositions.length; c++) {
+        volley(c, wait);
       }
     }
     _gearPrimaryFired(
@@ -455,7 +477,8 @@ extension ModularCombat on GameEngine {
     }
     if (armament == 'revolver' && --revolverAmmo <= 0) {
       revolverAmmo = 6;
-      _moduleTimers['main'] = 1.4 * cooldownFactor;
+      // v12.19 S1: a short reload — 1.4 s of silence felt like a dead gun
+      _moduleTimers['main'] = .5 * cooldownFactor;
     }
     if (cycleLinkActive && ++_mainLinkVolleys % 8 == 0) {
       moduleShield = math.max(
@@ -668,6 +691,82 @@ extension ModularCombat on GameEngine {
       );
       foe.attackClock = 4.5;
       foe.tell = 0;
+    }
+  }
+}
+
+/// v12.19 S1: one queued round of a main-gun volley. [offset] is the muzzle
+/// relative to the cat (or to shadow clone [clone]), so a round fired a
+/// moment later still leaves the craft where it is now.
+class MainStreamShot {
+  MainStreamShot({
+    required this.wait,
+    required this.clone,
+    required this.offset,
+    required this.velocity,
+    required this.damage,
+    required this.radius,
+    required this.pierce,
+    required this.life,
+  });
+  double wait;
+  final int clone, pierce;
+  final Offset offset, velocity;
+  final double damage, radius, life;
+}
+
+extension MainStream on GameEngine {
+  /// Seconds between two rounds of the stream, per cat gun.
+  static const roundGap = {'pulse': .06, 'revolver': .2, 'shotgun': .2};
+
+  /// Rounds one volley is split into: about [roundGap] apart (max 6).
+  static int pulsesFor(String armament, double interval) =>
+      (interval / (roundGap[armament] ?? .06)).round().clamp(1, 6);
+  int mainStreamPulses(String armament, double interval) =>
+      pulsesFor(armament, interval);
+
+  /// v12.19 round speed (was 420 / 520 / 420 — under 1 s across the field
+  /// felt sluggish and slower than the enemy snipers).
+  static double speedFor(String armament) => switch (armament) {
+    'revolver' => 1500,
+    'shotgun' => 1000,
+    _ => 1250,
+  };
+  double mainShotSpeed(String armament) => speedFor(armament);
+
+  /// The pre-v12.19 speed; a round's life is scaled so its reach is kept.
+  double mainShotBaseSpeed(String armament) =>
+      armament == 'revolver' ? 520 : 420;
+
+  void _fireStreamRound(MainStreamShot round) {
+    final base = round.clone < 0
+        ? position
+        : round.clone < clonePositions.length
+        ? clonePositions[round.clone]
+        : null;
+    if (base == null) return;
+    _moduleBullet(
+      AircraftMount.main,
+      base + round.offset,
+      round.velocity,
+      round.damage,
+      kind: 6,
+      radius: round.radius,
+      pierce: round.pierce,
+      life: round.life,
+    );
+  }
+
+  /// Fires the queued rounds whose moment has come.
+  void _advanceMainStream(double dt) {
+    if (_mainStream.isEmpty) return;
+    for (final round in _mainStream) {
+      round.wait -= dt;
+    }
+    final due = _mainStream.where((r) => r.wait <= 0).toList();
+    _mainStream.removeWhere((r) => r.wait <= 0);
+    for (final round in due) {
+      _fireStreamRound(round);
     }
   }
 }
