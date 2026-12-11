@@ -200,7 +200,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
     padding: const EdgeInsets.only(bottom: 8),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xE614284A),
+        color: GameColors.nightGlass,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: active ? GameColors.goldDeep : GameColors.night,

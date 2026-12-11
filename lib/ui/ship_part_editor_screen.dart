@@ -516,7 +516,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
         constraints: const BoxConstraints(minWidth: 52, minHeight: 32),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
-          color: const Color(0xCC0E1726),
+          color: GameColors.nightGlass,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -548,8 +548,8 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
         onPressed: audible(onPressed),
         style: IconButton.styleFrom(
           minimumSize: const Size(48, 48),
-          backgroundColor: const Color(0xCC0E1726),
-          foregroundColor: Colors.white,
+          backgroundColor: GameColors.nightGlass,
+          foregroundColor: GameColors.text,
         ),
         icon: Icon(icon, size: 26),
       );

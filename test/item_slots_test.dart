@@ -5,7 +5,6 @@ import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
-import 'package:shootingstar/ui/content_hub.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/evolution_codex.dart';
 import 'package:shootingstar/ui/module_workshop.dart';
@@ -50,17 +49,12 @@ void main() {
 
         // v12.8.1 the supply tab is a shelf of big crate cards, v12.10 the
         // weapon tab is the airframe slot screen and v12.15 the exchange is
-        // product cards, so none is a slot grid; the shop and pets still are.
-        Future<void> shopTab() async {
-          await tester.tap(find.text('상점'));
-          await tester.pumpAndSettle();
-        }
+        // product cards, so none is a slot grid. v13: the shop is a starter
+        // card over two-column product cards and the chicks a fixed 3 x 3.
 
         for (final (child, prepare) in <(Widget, Future<void> Function()?)>[
-          (SupplyShop(profile: p), shopTab),
           (ModuleWorkshop(profile: p), null),
           (ShipHangar(profile: p), null),
-          (ContentHub(profile: p, initialPage: 2, showNavigation: false), null),
           (const EvolutionCodex(), null),
           (ModuleWorkshop(profile: p, embedded: true), null),
           (HangarPresets(profile: p), null),

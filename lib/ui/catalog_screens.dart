@@ -53,7 +53,8 @@ class CatalogTabs extends StatelessWidget {
         textDirection: Directionality.of(context),
         textScaler: scaler,
       )..layout();
-      final width = painter.width + (tight ? 28 : 52);
+      // four or more pages share one row with tighter caps (v13 정비)
+      final width = painter.width + (tight || labels.length >= 4 ? 28 : 52);
       if (width > requiredWidth) requiredWidth = width;
       painter.dispose();
     }
@@ -108,8 +109,12 @@ class CatalogHeader extends StatelessWidget {
     this.localizeStatus = true,
     this.mascot,
     this.facts,
+    this.showTitle = true,
   });
   final bool localizeStatus;
+
+  /// v13 L4: inside a hub that already names the page, only the plate shows.
+  final bool showTitle;
 
   /// v12.14: labelled values shown on the plate instead of [status]
   /// ("Lv.3 · 350 XP · 12일 남음" → 등급 Lv.3 / XP 350 / 남은 기간 12일).
@@ -129,24 +134,30 @@ class CatalogHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
         child: Column(
           children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  child: Center(
-                    child: mascot != null
-                        ? MascotImage(mascot!, size: 60)
-                        : RasterIcon(icon, size: 40),
+            if (showTitle)
+              Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    child: Center(
+                      child: mascot != null
+                          ? MascotImage(mascot!, size: 60)
+                          : RasterIcon(icon, size: 40),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: RibbonTitle(title, width: 320, height: 56, size: 22),
+                  Expanded(
+                    child: Center(
+                      child: RibbonTitle(
+                        title,
+                        width: 320,
+                        height: 56,
+                        size: 22,
+                      ),
+                    ),
                   ),
-                ),
-                SizedBox(width: 64, child: Center(child: action)),
-              ],
-            ),
+                  SizedBox(width: 64, child: Center(child: action)),
+                ],
+              ),
             if (facts != null)
               UiKitFrame(
                 'plate',
@@ -174,7 +185,7 @@ class CatalogHeader extends StatelessWidget {
                             TextSpan(
                               text: tr(f.value),
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: GameColors.text,
                                 fontSize: GameType.body,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -480,8 +491,13 @@ class _SupplyShopState extends State<SupplyShop> {
 }
 
 class SeasonMailbox extends StatefulWidget {
-  const SeasonMailbox({super.key, required this.profile});
+  const SeasonMailbox({
+    super.key,
+    required this.profile,
+    this.showTitle = true,
+  });
   final Profile profile;
+  final bool showTitle;
   @override
   State<SeasonMailbox> createState() => _SeasonMailboxState();
 }
@@ -503,6 +519,7 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
         children: [
           CatalogHeader(
             title: tab == 1 ? '보상 우편' : '항성 원정',
+            showTitle: widget.showTitle,
             status: '',
             facts: tab == 1
                 ? [
@@ -597,7 +614,7 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                   '$tier',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: reached ? GameColors.goldShadow : Colors.white,
+                    color: reached ? GameColors.goldShadow : GameColors.text,
                     fontSize: GameType.subheading,
                     fontWeight: FontWeight.w900,
                     shadows: const [],
@@ -800,7 +817,7 @@ class GameTab extends StatelessWidget {
                 tr(label),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: selected ? Colors.white : GameColors.textSoft,
+                  color: selected ? GameColors.text : GameColors.textSoft,
                   fontFamily: 'NotoSansKR',
                   fontSize: GameType.label,
                   fontWeight: FontWeight.w900,
@@ -939,7 +956,7 @@ class SupplyShelfCard extends StatelessWidget {
                                   fontWeight: FontWeight.w900,
                                   color: canOpen
                                       ? GameColors.goldShadow
-                                      : Colors.white,
+                                      : GameColors.text,
                                 ),
                               ),
                             ),
@@ -967,7 +984,7 @@ class _ContentStrip extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0x990B1830),
+        color: GameColors.night,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(

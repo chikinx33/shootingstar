@@ -7,7 +7,6 @@ import 'audio_feedback.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../data/profile.dart';
@@ -22,6 +21,7 @@ import 'cat_gear_screen.dart';
 import 'game_decor.dart';
 import 'game_layout.dart';
 import 'game_theme.dart';
+import 'module_workshop.dart';
 
 class ContentHub extends StatefulWidget {
   const ContentHub({
@@ -94,13 +94,14 @@ class _ContentHubState extends State<ContentHub> {
       children: [
         // v12.21 lobby template: header row, then the three pages
         if (widget.showNavigation) ...[
-          const LobbyPageHeader(title: '성장', mascot: Mascot.hangar),
+          const LobbyPageHeader(title: '정비', mascot: Mascot.hangar),
+          // v13 L1: 정비 holds equipment, weapons, chicks and the airframe
           CatalogTabs(
-            labels: const ['장비', '무기', '병아리'],
-            selected: page,
+            labels: const ['장비', '무기', '병아리', '기체'],
+            selected: page == 5 ? 3 : page,
             onSelected: (i) {
               p.refreshContentClock(DateTime.now());
-              setState(() => page = i);
+              setState(() => page = i == 3 ? 5 : i);
             },
           ),
         ],
@@ -112,6 +113,8 @@ class _ContentHubState extends State<ContentHub> {
               ? petsPage()
               : page == 3
               ? SupplyShop(profile: p)
+              : page == 5
+              ? ModuleWorkshop(profile: p, embedded: true, slots: false)
               : SeasonMailbox(profile: p),
         ),
       ],
@@ -130,97 +133,146 @@ class _ContentHubState extends State<ContentHub> {
       0,
       petNames.length - 1,
     );
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GameTag(
-                message('출전 {0}/{1}', [
-                  p.deployedChicks.length,
-                  maxDeployedChicks,
-                ]),
-                tone: GameTone.good,
+    // the grid gives way on short phones so the detail page keeps its room
+    return LayoutBuilder(
+      builder: (context, page) {
+        final tileHeight = ((page.maxHeight - 400) / 3).clamp(52.0, 72.0);
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GameTag(
+                    message('출전 {0}/{1}', [
+                      p.deployedChicks.length,
+                      maxDeployedChicks,
+                    ]),
+                    tone: GameTone.good,
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-          // three kit slots on screen, the rest a swipe away
-          child: LayoutBuilder(
-            builder: (context, box) {
-              const gap = 6.0;
-              final w = (box.maxWidth - gap * 2) / 3;
-              // the web test build swipes with a mouse as well as a finger
-              return ScrollConfiguration(
-                behavior: ScrollConfiguration.of(context)
-                    .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-                child: SingleChildScrollView(
-                  key: const Key('pet-slots'),
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              // v13 L8: all nine chicks at once, 3 x 3, no paging
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  const gap = 6.0;
+                  final w = (box.maxWidth - gap * 2) / 3;
+                  return Wrap(
+                    key: const Key('pet-slots'),
+                    spacing: gap,
+                    runSpacing: gap,
                     children: [
                       for (var k = 0; k < petNames.length; k++)
-                        Padding(
-                          padding: EdgeInsets.only(left: k == 0 ? 0 : gap),
-                          child: SizedBox(
-                            width: w,
-                            child: GameItemSlot(
-                              key: ValueKey('pet-slot-$k'),
-                              title: petNames[k],
-                              image: Opacity(
-                                opacity: p.chickOwned(k) ? 1 : .45,
-                                child: GameIconImage(
-                                  'assets/art/pets_v14/pet_$k.webp',
-                                  size: 56,
-                                ),
-                              ),
-                              status: !p.chickOwned(k)
-                                  ? '미구조'
-                                  : p.deployedChicks.contains(k)
-                                  ? message('출전 {0}', [
-                                      p.deployedChicks.indexOf(k) + 1,
-                                    ])
-                                  : 'Lv.${p.petLevels[k]}',
-                              selected: p.deployedChicks.contains(k),
-                              rarity: p.petRanks[k],
-                              onTap: audible(
-                                () => setState(() => petPick = k),
-                                cue: 'select',
-                              ),
-                            ),
-                          ),
+                        SizedBox(
+                          width: w,
+                          height: tileHeight,
+                          child: _petTile(k, i, tileHeight),
                         ),
                     ],
+                  );
+                },
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Align(
+                  child: UiKitFrame(
+                    'panel',
+                    key: const Key('pet-detail'),
+                    corner: 18,
+                    child: GamePages(
+                      key: ValueKey('pet-detail-$i'),
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                      children: petDetail(i),
+                    ),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// One chick: picture on its grade colour, state below; the one being
+  /// looked at has a coral ring.
+  Widget _petTile(int k, int picked, double height) {
+    final owned = p.chickOwned(k);
+    final status = !owned
+        ? '미구조'
+        : p.deployedChicks.contains(k)
+        ? message('출전 {0}', [p.deployedChicks.indexOf(k) + 1])
+        : 'Lv.${p.petLevels[k]}';
+    return Semantics(
+      key: ValueKey('pet-slot-$k'),
+      button: true,
+      selected: k == picked,
+      label: '${tr(petNames[k])} $status',
+      excludeSemantics: true,
+      onTap: audible(() => setState(() => petPick = k), cue: 'select'),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: audible(() => setState(() => petPick = k), cue: 'select'),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: k == picked ? GameColors.coral : Colors.transparent,
+              width: 3,
+            ),
           ),
-        ),
-        Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Align(
-              child: UiKitFrame(
-                'panel',
-                key: const Key('pet-detail'),
-                corner: 18,
-                child: GamePages(
-                  key: ValueKey('pet-detail-$i'),
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                  children: petDetail(i),
-                ),
+            padding: const EdgeInsets.all(2),
+            child: StickerBox(
+              radius: 13,
+              color: owned
+                  ? UiKit.fillOf('slot_r${p.petRanks[k].clamp(0, 5)}')
+                  : GameColors.steel,
+              child: Stack(
+                children: [
+                  Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Opacity(
+                          opacity: owned ? 1 : .45,
+                          child: GameIconImage(
+                            'assets/art/pets_v14/pet_$k.webp',
+                            size: (height - 30).clamp(22.0, 46.0),
+                          ),
+                        ),
+                        Text(
+                          tr(status),
+                          maxLines: 1,
+                          textAlign: TextAlign.center,
+                          style: GameType.style(GameType.micro),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (p.deployedChicks.contains(k))
+                    const Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Icon(
+                        Icons.check_circle,
+                        size: 18,
+                        color: GameColors.good,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -283,7 +335,7 @@ class _ContentHubState extends State<ContentHub> {
                   icon: GameIcons.gene,
                   color: p.petShards[i] >= shards
                       ? GameColors.good
-                      : Colors.white,
+                      : GameColors.text,
                 ),
               ]
             : [
@@ -297,7 +349,7 @@ class _ContentHubState extends State<ContentHub> {
       ),
       const SizedBox(height: 12),
       if (rescued) ...[
-        // deployment on one line, growth on the next
+        // v13: deployment and growth share one row of four
         GameActionStrip(
           children: [
             // v12.17: one 출전 card toggle (up to six cards)
@@ -311,11 +363,6 @@ class _ContentHubState extends State<ContentHub> {
                   ? () => act(() => p.toggleDeployChick(i))
                   : null,
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        GameActionStrip(
-          children: [
             GameActionTile(
               key: const Key('pet-feed'),
               label: '펫 육성',

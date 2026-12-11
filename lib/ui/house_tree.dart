@@ -196,7 +196,7 @@ class HouseNode extends StatelessWidget {
                           child: Icon(
                             cleared ? Icons.check : Icons.lock,
                             size: 18,
-                            color: Colors.white,
+                            color: GameColors.text,
                           ),
                         ),
                       ),

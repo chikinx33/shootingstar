@@ -168,7 +168,7 @@ class _FlightLayerState extends State<_FlightLayer>
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xF0173046),
+                          color: GameColors.nightGlass,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: GameColors.cheese,
@@ -235,7 +235,7 @@ class _FlightLayerState extends State<_FlightLayer>
                             horizontal: 8,
                             vertical: 4,
                           ),
-                          color: const Color(0xE00B1D2D),
+                          color: GameColors.nightGlass,
                           child: Text(
                             message("{0}{1}", [
                               widget.spending ? '−' : '+',

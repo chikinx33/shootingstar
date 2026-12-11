@@ -7,7 +7,8 @@ import 'ad_offer.dart';
 import 'audio_feedback.dart';
 import 'catalog_screens.dart' show RewardChips, RewardGroup;
 import 'components.dart';
-import 'item_slots.dart';
+import 'game_layout.dart';
+import 'game_theme.dart';
 import 'reward_popup.dart';
 import 'supporter_screen.dart';
 
@@ -85,37 +86,148 @@ class ShopProductList extends StatelessWidget {
     );
   }
 
+  /// v13 L5 (user 2026-12-11): the starter pack is one big peach card on
+  /// top while it can be bought; the rest are two-column sticker cards of
+  /// one size, each ending in the same price pill.
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     final p = profile, store = p.commerce;
     return AnimatedBuilder(
       animation: Listenable.merge([p, ?store]),
-      builder: (context, _) => GameSlotList(
-        listKey: const ValueKey('supply-items-2'),
-        children: [
+      builder: (context, _) {
+        final hero = !p.shop.owns(ShopItem.starter);
+        const fills = [
+          GameColors.ink,
+          GameColors.mint,
+          GameColors.butter,
+          GameColors.lavender,
+          GameColors.skyPale,
+        ];
+        final cards = <Widget>[
           for (final item in ShopItem.values)
-            GameItemSlot(
-              key: ValueKey('shop-${item.name}'),
-              title: shopProducts[item]!.title,
-              image: _badged(item),
-              status: _status(item),
-              selected:
-                  (item == ShopItem.growthFund && p.fundAttention > 0) ||
-                  (item == ShopItem.monthly && p.monthlyReady),
-              semanticLabel: '${shopProducts[item]!.title} 상세',
-              onTap: audible(() => _open(context, item)),
-            ),
+            if (!(hero && item == ShopItem.starter))
+              _card(
+                key: ValueKey('shop-${item.name}'),
+                title: shopProducts[item]!.title,
+                image: _badged(item),
+                status: _status(item),
+                attention:
+                    (item == ShopItem.growthFund && p.fundAttention > 0) ||
+                    (item == ShopItem.monthly && p.monthlyReady),
+                semantic: '${shopProducts[item]!.title} 상세',
+                onTap: audible(() => _open(context, item))!,
+              ),
           if (store != null && store.offerVisible(AdOffer.supplyBox))
-            GameItemSlot(
+            _card(
               key: const ValueKey('shop-ad-box'),
               title: adOfferNames[AdOffer.supplyBox]!,
               image: Image.asset(ShopArt.ad, width: 72, height: 72),
               status: message('오늘 {0}회 남음', [p.shop.left(AdOffer.supplyBox)]),
-              semanticLabel: '광고 보급 상자 상세',
-              onTap: audible(() => _adBox(context)),
+              semantic: '광고 보급 상자 상세',
+              onTap: audible(() => _adBox(context))!,
             ),
-        ],
+        ];
+        return ListView(
+          key: const ValueKey('supply-items-2'),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          children: [
+            if (hero) _hero(context),
+            if (hero) const SizedBox(height: 12),
+            for (var i = 0; i < cards.length; i += 2)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _tinted(cards[i], fills[(i + 1) % fills.length]),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: i + 1 < cards.length
+                            ? _tinted(
+                                cards[i + 1],
+                                fills[(i + 2) % fills.length],
+                              )
+                            : const SizedBox(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The card colour is decided by its place in the grid.
+  Widget _tinted(Widget card, Color color) =>
+      card is _ShopCard ? card.withColor(color) : card;
+
+  Widget _card({
+    required Key key,
+    required String title,
+    required Widget image,
+    required String status,
+    required String semantic,
+    required VoidCallback onTap,
+    bool attention = false,
+  }) => _ShopCard(
+    key: key,
+    title: title,
+    image: image,
+    status: status,
+    semantic: semantic,
+    onTap: onTap,
+    attention: attention,
+  );
+
+  /// The starter pack: picture, contents and price on one peach card.
+  Widget _hero(BuildContext context) {
+    const item = ShopItem.starter;
+    return Semantics(
+      key: const ValueKey('shop-starter'),
+      button: true,
+      label: tr('${shopProducts[item]!.title} 상세'),
+      excludeSemantics: true,
+      onTap: audible(() => _open(context, item)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: audible(() => _open(context, item)),
+        child: StickerBox(
+          color: GameColors.peach,
+          radius: 20,
+          padding: const EdgeInsets.fromLTRB(10, 12, 12, 12),
+          child: Row(
+            children: [
+              Image.asset(ShopArt.starter, width: 112, height: 112),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  children: [
+                    const GameTag('1회 한정', tone: GameTone.danger),
+                    const SizedBox(height: 4),
+                    Text(
+                      tr(shopProducts[item]!.title),
+                      textAlign: TextAlign.center,
+                      style: GameType.style(GameType.heading),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: RewardChips.of(starterReward, size: 44),
+                    ),
+                    const SizedBox(height: 8),
+                    _PricePill(_status(item), primary: true),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -310,4 +422,89 @@ class _ProductDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One product of the shop grid: picture, name, price pill.
+class _ShopCard extends StatelessWidget {
+  const _ShopCard({
+    super.key,
+    required this.title,
+    required this.image,
+    required this.status,
+    required this.semantic,
+    required this.onTap,
+    this.attention = false,
+    this.color = GameColors.ink,
+  });
+  final String title, status, semantic;
+  final Widget image;
+  final VoidCallback onTap;
+  final bool attention;
+  final Color color;
+
+  _ShopCard withColor(Color c) => _ShopCard(
+    key: key,
+    title: title,
+    image: image,
+    status: status,
+    semantic: semantic,
+    onTap: onTap,
+    attention: attention,
+    color: c,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    AppLanguage.watch(context);
+    return Semantics(
+      button: true,
+      label: tr(semantic),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: StickerBox(
+          color: color,
+          radius: 18,
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+          child: Column(
+            children: [
+              image,
+              const SizedBox(height: 4),
+              Text(
+                tr(title),
+                textAlign: TextAlign.center,
+                style: GameType.style(GameType.body),
+              ),
+              const Spacer(),
+              const SizedBox(height: 6),
+              _PricePill(status, primary: attention),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The price (or state) as a pill: coral when it is the thing to press.
+class _PricePill extends StatelessWidget {
+  const _PricePill(this.text, {this.primary = false});
+  final String text;
+  final bool primary;
+  @override
+  Widget build(BuildContext context) => StickerBox(
+    color: primary ? GameColors.coral : GameColors.ink,
+    drop: primary,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    child: Center(
+      child: Text(
+        tr(text),
+        maxLines: 1,
+        textAlign: TextAlign.center,
+        style: GameType.style(GameType.compact, weight: FontWeight.w900),
+      ),
+    ),
+  );
 }

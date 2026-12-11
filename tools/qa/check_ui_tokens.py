@@ -48,7 +48,8 @@ for path in files:
 
 lobby = {
     'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '함대 보급'",
-    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '성장'",
+    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '정비'",
+    'lib/ui/fleet_activity_screen.dart': "LobbyPageHeader(title: '임무'",
     'lib/ui/survival_meta.dart': 'LobbyPageHeader(',
     'lib/ui/module_workshop.dart': 'LobbyPage(',
 }

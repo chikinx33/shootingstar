@@ -31,10 +31,14 @@ class SurvivalMeta extends StatelessWidget {
     required this.section,
     required this.onChallenge,
     this.onDailyChallenge,
+    this.onSeason,
   });
   final Profile profile;
   final int section;
   final VoidCallback? onDailyChallenge;
+
+  /// v13: the season lives in 임무; the lobby opens that page instead.
+  final VoidCallback? onSeason;
   final void Function(int) onChallenge;
   @override
   Widget build(BuildContext context) {
@@ -84,24 +88,26 @@ class SurvivalMeta extends StatelessWidget {
                               label: '시즌',
                               description: '시즌 · 일일 임무 · 순찰',
                               icon: Icons.card_giftcard,
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => Scaffold(
-                                    appBar: GameAppBar(
-                                      title: Text(
-                                        tr('시즌 원정'),
-                                        textAlign: TextAlign.center,
+                              onTap:
+                                  onSeason ??
+                                  () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => Scaffold(
+                                        appBar: GameAppBar(
+                                          title: Text(
+                                            tr('시즌 원정'),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                        body: ContentHub(
+                                          profile: profile,
+                                          initialPage: 4,
+                                          showNavigation: false,
+                                        ),
                                       ),
                                     ),
-                                    body: ContentHub(
-                                      profile: profile,
-                                      initialPage: 4,
-                                      showNavigation: false,
-                                    ),
                                   ),
-                                ),
-                              ),
                             ),
                             _ChallengeShortcut(
                               id: 'guild',
@@ -197,28 +203,38 @@ class _ChallengeShortcut extends StatelessWidget {
         label: tr(description),
         excludeSemantics: true,
         onTap: action,
-        child: InkWell(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: action,
-          borderRadius: BorderRadius.circular(10),
+          // v13 L7: each way into a challenge is its own pastel sticker
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                LobbyIcon(icon, size: 52),
-                const SizedBox(height: 6),
-                Text(
-                  tr(label),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontSize: GameUi.navigationLabel,
-                    fontWeight: FontWeight.w900,
-                    height: 1.2,
-                    color: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: StickerBox(
+              radius: 18,
+              color: switch (id) {
+                'daily' => GameColors.butter,
+                'season' => GameColors.lavender,
+                _ => GameColors.mint,
+              },
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  LobbyIcon(icon, size: 52),
+                  const SizedBox(height: 6),
+                  Text(
+                    tr(label),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: GameUi.navigationLabel,
+                      fontWeight: FontWeight.w900,
+                      height: 1.2,
+                      color: GameColors.text,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

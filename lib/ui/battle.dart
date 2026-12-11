@@ -978,14 +978,15 @@ class _BattleScreenState extends State<BattleScreen>
       child: Container(
         key: const Key('battle-coach-hint'),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: RasterDecoration(
-          color: ink.withValues(alpha: .8),
+        decoration: BoxDecoration(
+          color: GameColors.butter,
           borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: GameColors.outline, width: GameSticker.line),
         ),
         child: Text(
           tr(text),
           style: const TextStyle(
-            color: GameColors.goldSoft,
+            color: GameColors.text,
             fontWeight: FontWeight.bold,
             fontSize: GameType.compact,
           ),
@@ -1002,14 +1003,18 @@ class _BattleScreenState extends State<BattleScreen>
         child: Container(
           key: const Key('battle-wave-banner'),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: RasterDecoration(
-            color: ink.withValues(alpha: .8),
+          decoration: BoxDecoration(
+            color: game.bossIncoming ? GameColors.peach : GameColors.ink,
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
           ),
           child: Text(
             tr(game.waveLabel),
             style: TextStyle(
-              color: game.bossIncoming ? GameColors.cheese : cyan,
+              color: game.bossIncoming ? GameColors.danger : GameColors.text,
               fontWeight: FontWeight.bold,
               fontSize: GameType.caption,
             ),

@@ -28,8 +28,15 @@ const trophyArt = {
 };
 
 class GuardianQuestScreen extends StatelessWidget {
-  const GuardianQuestScreen({super.key, required this.profile});
+  const GuardianQuestScreen({
+    super.key,
+    required this.profile,
+    this.embedded = false,
+  });
   final Profile profile;
+
+  /// Inside the 임무 tab (v13 L1): the list without its own title bar.
+  final bool embedded;
 
   void _notify(BuildContext context, String? line) {
     if (line == null) return;
@@ -168,60 +175,61 @@ class GuardianQuestScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return Scaffold(
-      appBar: GameAppBar(
-        title: Text(tr('수호묘 임무·업적'), textAlign: TextAlign.center),
-      ),
-      body: AnimatedBuilder(
-        animation: profile,
-        builder: (context, _) {
-          final p = profile;
-          final stats = [...GuardianStat.values]
-            ..sort((a, b) {
-              final r = (p.achievementReady(b) ? 1 : 0).compareTo(
-                p.achievementReady(a) ? 1 : 0,
-              );
-              return r != 0 ? r : a.index.compareTo(b.index);
-            });
-          // v12.15: achievements are a quest list — trophy, name with its
-          // tier tag and gauge, reward slots, a small claim button.
-          return Column(
-            children: [
-              _story(context),
-              Expanded(
-                child: ListView(
-                  key: const ValueKey('achievements'),
-                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
-                  children: [
-                    for (final stat in stats)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: QuestRow(
-                          key: ValueKey('achievement-${stat.name}'),
-                          icon: trophyArt[stat]!,
-                          iconSize: 52,
-                          name: guardianStatNames[stat]!,
-                          tag: message('{0}단계', [
-                            p.quests.nextAchievement(stat).tier,
-                          ]),
-                          progress: p.guardianStat(stat),
-                          target: p.quests.nextAchievement(stat).target,
-                          rewards: rewards(
-                            p.quests.nextAchievement(stat).reward,
-                          ),
-                          claimed: false,
-                          claimLabel: '${guardianStatNames[stat]} 업적 보상 받기',
-                          onClaim: () =>
-                              _notify(context, p.claimAchievement(stat)),
-                        ),
+    final body = AnimatedBuilder(
+      animation: profile,
+      builder: (context, _) {
+        final p = profile;
+        final stats = [...GuardianStat.values]
+          ..sort((a, b) {
+            final r = (p.achievementReady(b) ? 1 : 0).compareTo(
+              p.achievementReady(a) ? 1 : 0,
+            );
+            return r != 0 ? r : a.index.compareTo(b.index);
+          });
+        // v12.15: achievements are a quest list — trophy, name with its
+        // tier tag and gauge, reward slots, a small claim button.
+        return Column(
+          children: [
+            _story(context),
+            Expanded(
+              child: ListView(
+                key: const ValueKey('achievements'),
+                padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+                children: [
+                  for (final stat in stats)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: QuestRow(
+                        key: ValueKey('achievement-${stat.name}'),
+                        icon: trophyArt[stat]!,
+                        iconSize: 52,
+                        name: guardianStatNames[stat]!,
+                        tag: message('{0}단계', [
+                          p.quests.nextAchievement(stat).tier,
+                        ]),
+                        progress: p.guardianStat(stat),
+                        target: p.quests.nextAchievement(stat).target,
+                        rewards: rewards(p.quests.nextAchievement(stat).reward),
+                        claimed: false,
+                        claimLabel: '${guardianStatNames[stat]} 업적 보상 받기',
+                        onClaim: () =>
+                            _notify(context, p.claimAchievement(stat)),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      },
     );
+    return embedded
+        ? body
+        : Scaffold(
+            appBar: GameAppBar(
+              title: Text(tr('수호묘 임무·업적'), textAlign: TextAlign.center),
+            ),
+            body: body,
+          );
   }
 }

@@ -407,9 +407,14 @@ class ModuleWorkshop extends StatelessWidget {
     required this.profile,
     this.embedded = false,
     this.title,
+    this.slots = true,
   });
   final Profile profile;
   final bool embedded;
+
+  /// False in 정비 > 기체 (v13): the weapon slots already sit in 정비 > 무기
+  /// (no duplicate UI), so the page keeps only the airframe.
+  final bool slots;
 
   /// v12.21: a lobby tab shows this as its [LobbyPage] ribbon.
   final String? title;
@@ -426,7 +431,7 @@ class ModuleWorkshop extends StatelessWidget {
               children: [
                 // v12.8: the mechanic cat beside the craft on its pedestal;
                 // v12.21 a lobby tab already shows it in its header row
-                if (title == null)
+                if (title == null && !embedded)
                   const MascotImage(Mascot.hangar, size: 76)
                 else
                   const SizedBox(width: 76),
@@ -523,27 +528,29 @@ class ModuleWorkshop extends StatelessWidget {
               ],
             ),
           ),
-          Expanded(
-            child: GameSlotList(
-              listKey: const Key('unified-module-slots'),
-              children: [
-                for (final mount in moduleProfiles)
-                  GameItemSlot(
-                    title: '${mount.id} · ${mount.name}',
-                    semanticLabel: '${mount.id} 모듈 편집',
-                    status: profile.moduleLoadout.parts[mount.id] == null
-                        ? '빈 모듈'
-                        : 'Lv.${profile.moduleLoadout.parts[mount.id]!.level}',
-                    image: profile.moduleLoadout.parts[mount.id] == null
-                        ? const Icon(Icons.add, size: 48)
-                        : partIllustration(
-                            profile.moduleLoadout.parts[mount.id]!.definition,
-                          ),
-                    onTap: () => showModulePicker(context, profile, mount.id),
-                  ),
-              ],
+          if (!slots) const Spacer(),
+          if (slots)
+            Expanded(
+              child: GameSlotList(
+                listKey: const Key('unified-module-slots'),
+                children: [
+                  for (final mount in moduleProfiles)
+                    GameItemSlot(
+                      title: '${mount.id} · ${mount.name}',
+                      semanticLabel: '${mount.id} 모듈 편집',
+                      status: profile.moduleLoadout.parts[mount.id] == null
+                          ? '빈 모듈'
+                          : 'Lv.${profile.moduleLoadout.parts[mount.id]!.level}',
+                      image: profile.moduleLoadout.parts[mount.id] == null
+                          ? const Icon(Icons.add, size: 48)
+                          : partIllustration(
+                              profile.moduleLoadout.parts[mount.id]!.definition,
+                            ),
+                      onTap: () => showModulePicker(context, profile, mount.id),
+                    ),
+                ],
+              ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.all(8),
             // the mounts are the slots above; only the owned count is new

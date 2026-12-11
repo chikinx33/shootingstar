@@ -350,7 +350,7 @@ class BattleLoadoutDetails extends StatelessWidget {
                     tr('·'),
                     style: TextStyle(
                       fontSize: GameType.caption,
-                      color: Color(0xFF6F8B9E),
+                      color: GameColors.textDim,
                     ),
 
                     textAlign: TextAlign.center,
@@ -375,12 +375,6 @@ class BattleLoadoutDetails extends StatelessWidget {
                           height: 1,
                           fontWeight: FontWeight.w900,
                           color: accent,
-                          shadows: [
-                            Shadow(
-                              color: GameColors.outline,
-                              offset: Offset(0, 1),
-                            ),
-                          ],
                         ),
 
                         textAlign: TextAlign.center,
@@ -404,7 +398,7 @@ class BattleHudStatus extends StatelessWidget {
     AppLanguage.watch(context);
     if (game.boss == null) return const SizedBox.shrink();
     return ColoredBox(
-      color: const Color(0xE6192C40),
+      color: GameColors.nightGlass,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(

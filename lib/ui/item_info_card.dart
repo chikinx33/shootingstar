@@ -55,7 +55,7 @@ class StatLine extends StatelessWidget {
     required this.label,
     required this.value,
     this.was,
-    this.color = Colors.white,
+    this.color = GameColors.text,
     this.icon,
   });
   final String label, value;
@@ -196,7 +196,7 @@ class CostLabel extends StatelessWidget {
     final color = gain
         ? GameColors.good
         : affordable
-        ? Colors.white
+        ? GameColors.text
         : GameColors.danger;
     Widget amount(String image, int value) => Row(
       mainAxisSize: MainAxisSize.min,
@@ -246,7 +246,7 @@ class ItemHero extends StatelessWidget {
     required this.image,
     required this.name,
     this.rarity = 0,
-    this.nameColor = Colors.white,
+    this.nameColor = GameColors.text,
     this.chips = const [],
     this.size = 76,
   });
@@ -340,7 +340,7 @@ class ItemInfoCard extends StatelessWidget {
     required this.name,
     this.image,
     this.rarity = 0,
-    this.nameColor = Colors.white,
+    this.nameColor = GameColors.text,
     this.chips = const [],
     this.tags = const [],
     this.stats = const [],
@@ -391,7 +391,7 @@ class ItemInfoCard extends StatelessWidget {
           fontSize: GameUi.caption,
           height: 1.25,
           fontWeight: FontWeight.w800,
-          color: step.active ? const Color(0xFF9FE6B0) : GameColors.muted,
+          color: step.active ? GameColors.good : GameColors.muted,
         ),
       ),
     );
@@ -486,7 +486,7 @@ class ItemInfoCard extends StatelessWidget {
                         height: 1.25,
                         fontWeight: FontWeight.w800,
                         color: step.active
-                            ? const Color(0xFF9FE6B0)
+                            ? GameColors.good
                             : GameColors.muted,
                       ),
                     ),

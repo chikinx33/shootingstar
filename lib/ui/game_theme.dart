@@ -1,77 +1,108 @@
 import 'package:flutter/material.dart';
 
-/// v12.21 visual identity (user 2026-12-11: "establish the game's visual
-/// identity, systematise every UI and keep it consistent").
+/// v13 visual identity — **"스티커 플랫" (sticker flat)**, chosen by the
+/// user on 2026-12-11 from generated mockups (.local/ui_mockups_v13).
 ///
-/// Concept — **"다락방 비밀 기지의 밤"**: while the humans sleep, the guardian
-/// cats run a secret base in the attic. Every screen is a night-sky navy
-/// board framed in guardian gold, warmed by the cats' cream and cheese tones.
-/// Battle effects stay retro pixel dots (v12.18).
+/// Simple bold-line pastel pictures, and UI pieces that look like die-cut
+/// stickers on them: flat pastel fills, the same thick dark-brown outline
+/// as the art, and a solid (unblurred) offset shadow. Text is dark brown on
+/// cream. Only one coral main action per screen. The heavy metal/gold
+/// raster frames of v12 are gone (user: "frames are too thick").
+///
+/// Token names are kept from v12.21 so screens did not have to change:
+/// "night/ink/panel" are now the paper surfaces, "gold/sky/good/..." are
+/// the accent tones (deep enough to read as text on cream), and the
+/// sticker fills live under "Sticker fills". Battle effects stay retro
+/// pixel dots (v12.18).
 ///
 /// This file is the single source of colours, type sizes, spacing and
 /// radii for lib/ui. Screens use these names instead of raw literals
 /// (`tools/qa/check_ui_tokens.py` keeps new literals out). See
 /// docs/UI_DESIGN_SYSTEM.md "시각 정체성".
 abstract final class GameColors {
-  // ── Night (surfaces, darkest first) ──────────────────────────────────
-  /// Deepest night: bars, scrims, the bottom navigation.
-  static const night = Color(0xFF0B1830);
+  // ── Paper (surfaces) ─────────────────────────────────────────────────
+  /// Bars, insets, empty tracks: warm deep paper.
+  static const night = Color(0xFFF3E2C7);
 
-  /// Dark board fill: overlays, insets, input fields.
-  static const ink = Color(0xFF14263B);
+  /// Light paper: overlays, input fields, popup bodies.
+  static const ink = Color(0xFFFFF8EC);
 
-  /// Raised board: panels and cards.
-  static const panel = Color(0xFF293F56);
+  /// Card paper: panels and cards.
+  static const panel = Color(0xFFFFF4E0);
 
-  /// Steel: empty slots, inactive tabs, tracks.
-  static const steel = Color(0xFF3C5872);
+  /// Empty slots, inactive tabs, disabled things.
+  static const steel = Color(0xFFE8D6BC);
 
-  /// Selected navigation / highlighted row.
-  static const raised = Color(0xFF2A465F);
+  /// Selected row / highlighted card.
+  static const raised = Color(0xFFFFE9A8);
 
-  /// Hard outline of kit pieces and lettering.
-  static const outline = Color(0xFF111722);
+  /// The bold sticker outline and the text colour (dark brown).
+  static const outline = Color(0xFF4A2E22);
 
-  /// Translucent night scrim over pictures (80%).
-  static const scrim = Color(0xCC0B1830);
+  /// Dark-brown veil over pictures (dialog backdrops).
+  static const scrim = Color(0x994A2E22);
 
-  /// Night glass under popups and HUD plates (90%).
-  static const nightGlass = Color(0xE60B1830);
+  /// Paper under popups and HUD plates (95%).
+  static const nightGlass = Color(0xF2FFF4E0);
 
-  // ── Guardian gold (titles, key facts, the main action) ───────────────
-  static const gold = Color(0xFFFFD447);
-  static const goldSoft = Color(0xFFFFE07A);
-  static const goldLight = Color(0xFFFFF6C2);
-  static const goldDeep = Color(0xFFFFB627);
+  // ── Accent tones (read as text on cream; also accent fills) ──────────
+  /// Key facts, levels, the "best" highlight: deep honey.
+  static const gold = Color(0xFFD9850B);
+  static const goldSoft = Color(0xFFFFD966);
+  static const goldLight = Color(0xFFFFF0B8);
+  static const goldDeep = Color(0xFFF2A01C);
 
-  /// Dark brown outline under gold lettering.
-  static const goldShadow = Color(0xFF3A1A06);
+  /// Outline/shadow under coloured lettering (= outline).
+  static const goldShadow = Color(0xFF4A2E22);
 
-  // ── Cat warmth (speech, the cats' own things) ────────────────────────
-  static const cream = Color(0xFFFFF3D6);
-  static const cheese = Color(0xFFFFC56B);
-  static const ember = Color(0xFFFF8A5C);
+  // ── Cat warmth ───────────────────────────────────────────────────────
+  static const cream = Color(0xFFFFF4E0);
+  static const cheese = Color(0xFFFFB86B);
+  static const ember = Color(0xFFF2734F);
 
   // ── Meaning tones (GameTone) ─────────────────────────────────────────
   /// Neutral rules and numbers.
-  static const sky = Color(0xFF73D8FF);
+  static const sky = Color(0xFF2F86C7);
 
   /// Threats, costs that hurt, warnings.
-  static const danger = Color(0xFFFF7A6B);
+  static const danger = Color(0xFFE0473F);
 
   /// Rewards, unlocks, bonuses.
-  static const good = Color(0xFF7DE08A);
+  static const good = Color(0xFF2E9E5B);
 
   /// Rare / ultimate things.
-  static const arcane = Color(0xFFD9A8FF);
+  static const arcane = Color(0xFF8A5CD6);
 
   /// Hints and secondary notes.
-  static const muted = Color(0xFFB4C2D6);
+  static const muted = Color(0xFF8A6A55);
 
-  // ── Text ─────────────────────────────────────────────────────────────
-  static const text = Color(0xFFF8FAFF);
-  static const textSoft = Color(0xFFC6D3E2);
-  static const textDim = Color(0xFF8A98AE);
+  // ── Text (dark brown on paper) ───────────────────────────────────────
+  static const text = Color(0xFF4A2E22);
+  static const textSoft = Color(0xFF7A5A46);
+  static const textDim = Color(0xFFA88C76);
+
+  /// Text placed straight on a coloured or dark picture (rare).
+  static const textOnDark = Color(0xFFFFFFFF);
+
+  // ── Sticker fills (pastel) ───────────────────────────────────────────
+  /// The one main action per screen.
+  static const coral = Color(0xFFFF8066);
+  static const butter = Color(0xFFFFD966);
+  static const mint = Color(0xFF9BE3BC);
+  static const peach = Color(0xFFFFC7A6);
+  static const lavender = Color(0xFFCBB8F5);
+  static const skyPale = Color(0xFFA8D8F7);
+  static const blush = Color(0xFFFFB3C1);
+
+  /// Solid offset shadow under stickers.
+  static const stickerShadow = Color(0xFF4A2E22);
+}
+
+/// Sticker geometry: outline width and the solid drop under a sticker.
+abstract final class GameSticker {
+  static const line = 2.5;
+  static const lineSmall = 2.0;
+  static const drop = 3.0;
 }
 
 /// The type scale (logical px). Nothing else is used for `fontSize`.
@@ -142,7 +173,7 @@ abstract final class GameSpace {
   static const xl = 24.0;
 }
 
-/// Corner radii of code-drawn shapes (kit pieces carry their own).
+/// Corner radii of sticker shapes.
 abstract final class GameRadius {
   static const s = 8.0;
   static const m = 12.0;

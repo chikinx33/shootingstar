@@ -169,7 +169,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('weekly-chests')), findsOneWidget);
     expect(tabWithText('Weekly'), findsOneWidget);
-    for (final label in ['Check-in', 'Missions', 'House', 'Patrol']) {
+    for (final label in [
+      'Check-in',
+      'Daily',
+      'Feats',
+      'Season',
+      'Patrol',
+      'House',
+    ]) {
       final textFinder = find.descendant(
         of: find.byType(FleetActivityTabs),
         matching: find.text(label),

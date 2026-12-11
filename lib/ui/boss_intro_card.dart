@@ -99,7 +99,7 @@ class _BossIntroCardState extends State<BossIntroCard>
                 GameLettering(
                   bossNames[w],
                   size: 24,
-                  colors: const [GameColors.text, Color(0xFFFF5FA8)],
+                  colors: const [GameColors.textOnDark, Color(0xFFFF5FA8)],
                 ),
                 const SizedBox(height: 6),
                 GameQuote(bossTaunts[w]),
@@ -201,7 +201,7 @@ class _VacuumKingTransmissionState extends State<VacuumKingTransmission>
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: GameType.compact,
-                          color: Colors.white,
+                          color: GameColors.textOnDark,
                         ),
                       ),
                     ],

@@ -46,10 +46,10 @@ void main() {
           size.width,
         );
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('성장'));
+        await tester.tap(find.text('정비'));
         await tester.pumpAndSettle();
         // v12.10: growth is one gear/weapon screen plus inline chick pets.
-        for (final label in ['장비', '무기', '병아리']) {
+        for (final label in ['장비', '무기', '병아리', '기체']) {
           final chip = tabWithText(label).first;
           expect(tester.getRect(chip).right, lessThanOrEqualTo(size.width));
           // Larger readable navigation may occupy more height than the old 230px cap.

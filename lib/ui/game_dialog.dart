@@ -57,13 +57,7 @@ class GameDialog extends StatelessWidget {
                               fontSize: GameType.title,
                               height: 1.25,
                               fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              shadows: [
-                                Shadow(
-                                  color: GameColors.ink,
-                                  offset: Offset(0, 2),
-                                ),
-                              ],
+                              color: GameColors.text,
                             ),
 
                             textAlign: TextAlign.center,

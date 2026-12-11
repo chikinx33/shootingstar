@@ -36,9 +36,8 @@ const panel = ArcadeStyle.panel;
 // Retain the shared accent's public name for existing screens and save flows.
 const cyan = ArcadeStyle.gold;
 const muted = ArcadeStyle.muted;
-const toonTextShadows = [
-  Shadow(color: Color(0x66111722), offset: Offset(0, 1)),
-];
+// v13 sticker flat: dark-brown text on paper needs no text shadow.
+const toonTextShadows = <Shadow>[];
 
 class ShootingstarApp extends StatelessWidget {
   const ShootingstarApp({super.key, required this.profile});
@@ -66,55 +65,62 @@ class ShootingstarApp extends StatelessWidget {
       theme: ThemeData(
         visualDensity: VisualDensity.standard,
         materialTapTargetSize: MaterialTapTargetSize.padded,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         scaffoldBackgroundColor: Colors.transparent,
-        colorScheme: const ColorScheme.dark(
-          primary: cyan,
-          onPrimary: ArcadeStyle.outline,
+        colorScheme: const ColorScheme.light(
+          primary: GameColors.coral,
+          onPrimary: GameColors.outline,
           secondary: GameColors.sky,
           surface: panel,
           onSurface: GameColors.text,
           outline: GameColors.textDim,
         ),
         fontFamily: 'NotoSansKR',
-        iconTheme: const IconThemeData(size: 28, color: Colors.white),
-        // v12.9: input fields are framed game slots, not bare underlines
+        iconTheme: const IconThemeData(size: 28, color: GameColors.text),
+        // v13: input fields are paper stickers with the bold brown line
         inputDecorationTheme: InputDecorationTheme(
           floatingLabelAlignment: FloatingLabelAlignment.center,
           filled: true,
-          fillColor: GameColors.night,
+          fillColor: GameColors.ink,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 14,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF7FA6D6), width: 2.5),
+            borderSide: const BorderSide(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF7FA6D6), width: 2.5),
+            borderSide: const BorderSide(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: GameColors.goldDeep, width: 3),
+            borderSide: const BorderSide(color: GameColors.coral, width: 3),
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: GameColors.danger, width: 3),
           ),
           labelStyle: const TextStyle(
-            color: Color(0xFFDCE6F2),
+            color: GameColors.textSoft,
             fontWeight: FontWeight.w800,
           ),
           floatingLabelStyle: const TextStyle(
-            color: GameColors.gold,
+            color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
+            foregroundColor: GameColors.text,
             textStyle: const TextStyle(
               fontSize: GameType.compact,
               fontWeight: FontWeight.w800,
@@ -126,112 +132,104 @@ class ShootingstarApp extends StatelessWidget {
           closeButtonIconBuilder: (_) => const RasterIcon(Icons.close),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: ink,
+          backgroundColor: Colors.transparent,
+          foregroundColor: GameColors.text,
           surfaceTintColor: Colors.transparent,
           centerTitle: true,
           titleTextStyle: TextStyle(
             fontFamily: 'NotoSansKR',
-            color: Colors.white,
+            color: GameColors.text,
             fontSize: GameType.subheading,
             fontWeight: FontWeight.w900,
           ),
         ),
-        // v12.9: toasts are small gold-rimmed game plates
+        // v13: toasts are small paper stickers
         snackBarTheme: SnackBarThemeData(
           backgroundColor: GameColors.ink,
-          elevation: 6,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: GameColors.goldDeep, width: 3),
+            side: const BorderSide(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
           ),
           contentTextStyle: const TextStyle(
             fontFamily: 'NotoSansKR',
-            color: Colors.white,
+            color: GameColors.text,
             fontSize: GameType.body,
             fontWeight: FontWeight.w800,
           ),
         ),
-        // v12.9: menus read as game panels (navy, gold rim), not system lists
         popupMenuTheme: PopupMenuThemeData(
           color: GameColors.ink,
           surfaceTintColor: Colors.transparent,
-          elevation: 6,
+          elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: GameColors.goldDeep, width: 3),
+            side: const BorderSide(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
           ),
           textStyle: const TextStyle(
             fontFamily: 'NotoSansKR',
-            color: Colors.white,
+            color: GameColors.text,
             fontSize: GameType.body,
             fontWeight: FontWeight.w900,
           ),
         ),
         navigationBarTheme: const NavigationBarThemeData(
           backgroundColor: GameColors.panel,
-          indicatorColor: Color(0xFF566786),
+          indicatorColor: GameColors.butter,
           surfaceTintColor: Colors.transparent,
         ),
         textTheme: const TextTheme(
           headlineSmall: TextStyle(
-            color: Colors.white,
+            color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
           titleLarge: TextStyle(
-            color: Colors.white,
+            color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
           titleMedium: TextStyle(
-            color: Colors.white,
+            color: GameColors.text,
             fontWeight: FontWeight.w800,
           ),
-          bodyLarge: TextStyle(
-            color: Colors.white,
-            height: 1.4,
-            shadows: toonTextShadows,
-          ),
+          bodyLarge: TextStyle(color: GameColors.text, height: 1.4),
           bodyMedium: TextStyle(
-            color: Colors.white,
+            color: GameColors.text,
             fontSize: GameUi.body,
             height: 1.4,
-            shadows: toonTextShadows,
           ),
           bodySmall: TextStyle(
             fontSize: GameUi.caption,
-            color: muted,
+            color: GameColors.textSoft,
             height: 1.4,
-            shadows: toonTextShadows,
           ),
           labelLarge: TextStyle(fontWeight: FontWeight.w800),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style:
               FilledButton.styleFrom(
-                foregroundColor: ArcadeStyle.outline,
-                backgroundColor: cyan,
-                disabledForegroundColor: GameColors.muted,
+                foregroundColor: GameColors.text,
+                backgroundColor: GameColors.coral,
+                disabledForegroundColor: GameColors.textDim,
                 disabledBackgroundColor: GameColors.steel,
                 minimumSize: const Size(48, GameUi.buttonHeight),
-                elevation: 3,
-                shadowColor: ArcadeStyle.outline,
+                elevation: 0,
                 surfaceTintColor: Colors.transparent,
-                side: const BorderSide(color: ArcadeStyle.outline, width: 2.5),
+                side: BorderSide.none,
                 textStyle: const TextStyle(
                   fontFamily: 'NotoSansKR',
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                   fontSize: GameUi.buttonLabel,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ).copyWith(
-                elevation: WidgetStateProperty.resolveWith(
-                  (states) =>
-                      states.contains(WidgetState.pressed) ||
-                          states.contains(WidgetState.disabled)
-                      ? 0
-                      : 3,
-                ),
                 backgroundBuilder: (context, states, child) =>
                     _generatedButton(states, child, 2),
               ),
@@ -239,29 +237,21 @@ class ShootingstarApp extends StatelessWidget {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style:
               OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: const Color(0xFF526783),
-                disabledForegroundColor: GameColors.muted,
-                disabledBackgroundColor: GameColors.raised,
+                foregroundColor: GameColors.text,
+                backgroundColor: GameColors.ink,
+                disabledForegroundColor: GameColors.textDim,
+                disabledBackgroundColor: GameColors.steel,
                 minimumSize: const Size(48, GameUi.buttonHeight),
                 textStyle: const TextStyle(
                   fontFamily: 'NotoSansKR',
                   fontSize: GameUi.buttonLabel,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w900,
                 ),
-                side: const BorderSide(color: ArcadeStyle.outline, width: 2),
+                side: BorderSide.none,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
               ).copyWith(
-                side: WidgetStateProperty.resolveWith(
-                  (states) => BorderSide(
-                    color: states.contains(WidgetState.focused)
-                        ? cyan
-                        : ArcadeStyle.outline,
-                    width: 2,
-                  ),
-                ),
                 backgroundBuilder: (context, states, child) =>
                     _generatedButton(states, child, 3),
               ),
@@ -276,22 +266,24 @@ class ShootingstarApp extends StatelessWidget {
         iconButtonTheme: IconButtonThemeData(
           style: IconButton.styleFrom(
             minimumSize: const Size(48, 48),
-            foregroundColor: Colors.white,
+            foregroundColor: GameColors.text,
             disabledForegroundColor: GameColors.textDim,
           ),
         ),
-        dividerTheme: const DividerThemeData(color: Color(0xFF6A7C97)),
+        dividerTheme: const DividerThemeData(color: GameColors.steel),
         chipTheme: ChipThemeData(
-          backgroundColor: panel,
-          selectedColor: cyan,
+          backgroundColor: GameColors.ink,
+          selectedColor: GameColors.butter,
           side: const BorderSide(color: ArcadeStyle.outline, width: 2),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(GameRadius.pill),
+          ),
           labelStyle: const TextStyle(
-            color: Colors.white,
+            color: GameColors.text,
             fontWeight: FontWeight.w800,
           ),
           secondaryLabelStyle: const TextStyle(
-            color: ArcadeStyle.outline,
+            color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -302,9 +294,15 @@ class ShootingstarApp extends StatelessWidget {
             fontFamily: 'NotoSansKR',
             fontSize: GameType.subheading,
             fontWeight: FontWeight.w900,
-            color: Colors.white,
+            color: GameColors.text,
           ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: const BorderSide(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
+          ),
         ),
       ),
       home: DeveloperSessionHost(profile: profile),

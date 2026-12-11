@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../main.dart';
 import 'game_ui.dart';
 import 'reward_flight.dart';
+import 'game_layout.dart';
 import 'game_theme.dart';
 
 /// Original Flutter art informed by the supplied reference's hierarchy:
@@ -23,83 +24,39 @@ class FlightNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
+    // v13: a paper bar under a bold line; the open tab is a butter
+    // sticker lifted out of the bar.
     return Container(
-      color: GameColors.ink,
-      foregroundDecoration: const BoxDecoration(
-        border: Border.symmetric(
-          horizontal: BorderSide(color: GameColors.outline, width: 3),
+      decoration: const BoxDecoration(
+        color: GameColors.panel,
+        border: Border(
+          top: BorderSide(color: GameColors.outline, width: GameSticker.line),
         ),
       ),
+      // the buttons run to the screen edge: no padding under them
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
       child: SizedBox(
         height:
-            88 +
+            82 +
             24 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0, 1),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final entry in const [
-              (5, '보급', 'supply'),
-              (2, '성장', 'growth'),
-              (0, '출격', 'launch'),
-              (3, '도전', 'challenge'),
-              (4, '연구', 'research'),
-            ])
+            for (final entry in entries)
               Expanded(
-                // The reference prefab expands the battle slot to 344 vs 184.
                 flex: entry.$1 == 0 ? 12 : 10,
                 child: Semantics(
-                  selected:
-                      selected == entry.$1 || (selected == 1 && entry.$1 == 2),
+                  selected: selected == entry.$1,
                   button: true,
                   child: InkWell(
                     onTap: audible(() => onSelect(entry.$1)),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      margin: const EdgeInsets.fromLTRB(1, 0, 1, 0),
-                      decoration: BoxDecoration(
-                        color:
-                            selected == entry.$1 ||
-                                (selected == 1 && entry.$1 == 2)
-                            ? GameColors.raised
-                            : GameColors.ink,
-                        borderRadius: BorderRadius.zero,
-                        border: selected == entry.$1
-                            ? const Border(
-                                top: BorderSide(
-                                  color: GameColors.cheese,
-                                  width: 3,
-                                ),
-                              )
-                            : null,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          MenuArtIcon(
-                            entry.$3,
-                            size: entry.$1 == 0 ? 54 : GameUi.navigationIcon,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            AppLanguage.instance.english && entry.$1 == 4
-                                ? 'Lab'
-                                : AppLanguage.instance.english && entry.$1 == 3
-                                ? 'Trials'
-                                : tr(entry.$2),
-                            style: TextStyle(
-                              fontSize: GameUi.navigationLabel,
-                              fontWeight: FontWeight.w900,
-                              color:
-                                  selected == entry.$1 ||
-                                      (selected == 1 && entry.$1 == 2)
-                                  ? GameColors.cheese
-                                  : GameColors.muted,
-                              height: 1.2,
-                            ),
-
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: _NavCell(
+                        art: entry.$3,
+                        label: tr(entry.$2),
+                        selected: selected == entry.$1,
+                        big: entry.$1 == 0,
                       ),
                     ),
                   ),
@@ -109,6 +66,49 @@ class FlightNavigation extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// (tab, label, menu art) in bar order (L1, user 2026-12-11).
+  static const entries = [
+    (5, '보급', 'supply'),
+    (2, '정비', 'hangar'),
+    (0, '출격', 'launch'),
+    (3, '도전', 'challenge'),
+    (6, '임무', 'mission'),
+  ];
+}
+
+class _NavCell extends StatelessWidget {
+  const _NavCell({
+    required this.art,
+    required this.label,
+    required this.selected,
+    required this.big,
+  });
+  final String art, label;
+  final bool selected, big;
+  @override
+  Widget build(BuildContext context) {
+    final column = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        MenuArtIcon(art, size: big ? 50 : 42),
+        Text(
+          label,
+          maxLines: 1,
+          style: GameType.style(
+            GameUi.navigationLabel,
+            weight: FontWeight.w900,
+            color: selected ? GameColors.text : GameColors.textSoft,
+            height: 1.15,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+    return selected
+        ? StickerBox(color: GameColors.butter, radius: 16, child: column)
+        : column;
   }
 }
 
@@ -178,14 +178,10 @@ class ResourceCounter extends StatelessWidget {
           child: InkWell(
             onTap: audible(onTap),
             borderRadius: BorderRadius.circular(10),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              decoration: BoxDecoration(
-                color: GameColors.night,
-                border: Border.all(color: GameColors.steel),
-                borderRadius: BorderRadius.circular(10),
-              ),
+            child: StickerBox(
+              color: GameColors.ink,
+              drop: false,
+              padding: const EdgeInsets.fromLTRB(4, 5, 8, 5),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -256,7 +252,7 @@ class BridgeAction extends StatelessWidget {
         child: TextButton(
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-            foregroundColor: Colors.white,
+            foregroundColor: GameColors.text,
             backgroundColor: Colors.transparent,
             side: BorderSide.none,
             shape: RoundedRectangleBorder(
@@ -264,35 +260,25 @@ class BridgeAction extends StatelessWidget {
             ),
           ),
           onPressed: audible(onTap),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // Fill the existing shortcut area without squeezing the label.
-              Flexible(child: MenuArtIcon(art, size: 56)),
-              const SizedBox(height: 2),
-              Text(
-                tr(displayLabel ?? label),
-                style: TextStyle(
-                  fontSize: compact ? 13 : 14,
-                  height: 1.1,
-                  fontWeight: FontWeight.w800,
-                  shadows: [
-                    Shadow(
-                      color: GameColors.outline,
-                      offset: Offset(1, 1),
-                      blurRadius: 2,
-                    ),
-                    Shadow(
-                      color: GameColors.outline,
-                      offset: Offset(-1, -1),
-                      blurRadius: 2,
-                    ),
-                  ],
+          child: StickerBox(
+            radius: 16,
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 2),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(child: MenuArtIcon(art, size: 44)),
+                Text(
+                  tr(displayLabel ?? label),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: compact ? 12 : 13,
+                    height: 1.1,
+                    fontWeight: FontWeight.w900,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-
-                textAlign: TextAlign.center,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

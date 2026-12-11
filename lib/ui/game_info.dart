@@ -29,7 +29,8 @@ enum GameTone {
   final Color color;
 }
 
-/// Dark inset that groups one piece of information inside a panel.
+/// Paper inset that groups one piece of information inside a panel, tinted
+/// with its tone (v13 sticker flat).
 class GameInset extends StatelessWidget {
   const GameInset({
     super.key,
@@ -43,10 +44,10 @@ class GameInset extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: GameColors.scrim,
+      color: Color.lerp(GameColors.ink, tone?.color ?? GameColors.sky, .1),
       borderRadius: BorderRadius.circular(14),
       border: Border.all(
-        color: (tone?.color ?? const Color(0xFF5B7AA6)).withValues(alpha: .55),
+        color: (tone?.color ?? GameColors.textDim).withValues(alpha: .6),
         width: 2,
       ),
     ),
@@ -136,7 +137,7 @@ class GameFactRow extends StatelessWidget {
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: GameColors.text,
                           fontSize: GameType.subheading,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
@@ -184,7 +185,7 @@ class GameInfoBlock extends StatelessWidget {
               tr(lead!),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Colors.white,
+                color: GameColors.text,
                 fontSize: GameType.label,
                 height: 1.3,
                 fontWeight: FontWeight.w900,
@@ -296,7 +297,7 @@ class GameRewardChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: GameColors.ink,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: const Color(0xFF7FA6D6), width: 1.5),
+        border: Border.all(color: GameColors.outline, width: 1.5),
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(image == null ? 12 : 4, 2, 12, 2),
@@ -331,7 +332,7 @@ class GameRewardChip extends StatelessWidget {
                 '$amount',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: GameColors.text,
                   fontSize: GameType.label,
                   height: 1.3,
                   fontWeight: FontWeight.w900,

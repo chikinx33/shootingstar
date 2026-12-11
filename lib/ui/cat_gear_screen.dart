@@ -319,7 +319,7 @@ class _CatGearScreenState extends State<CatGearScreen>
               fontSize: GameUi.caption,
               height: 1.25,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF9FE6B0),
+              color: GameColors.good,
             ),
           ),
         ],

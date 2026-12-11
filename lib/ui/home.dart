@@ -6,8 +6,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'game_decor.dart';
-
 import 'prologue_screen.dart';
 
 import '../art/game_backdrop.dart';
@@ -24,11 +22,9 @@ import 'daily_challenge_screen.dart';
 import '../data/daily_challenge.dart';
 import 'account_screen.dart';
 import 'settings_screen.dart';
-import 'guild_screen.dart';
 import 'survival_meta.dart';
 import 'fleet_activity_screen.dart';
 import 'content_hub.dart';
-import 'module_workshop.dart';
 import 'campaign_selector.dart';
 import '../data/guild_client.dart';
 import 'game_theme.dart';
@@ -42,6 +38,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
+
+  /// The 임무 tab's page (출석 0, 임무 1, 집 2, 순찰 3, 업적 4, 시즌 5).
+  int missionPage = 1;
   bool _launching = false;
   Profile get p => widget.profile;
   @override
@@ -257,15 +256,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     launch: tab == 0,
                     child: switch (tab) {
                       0 => _bridge(),
-                      1 => _hangar(),
                       2 => ContentHub(
                         key: const ValueKey('growth'),
                         profile: p,
-                      ),
-                      4 => ModuleWorkshop(
-                        profile: p,
-                        embedded: true,
-                        title: '기체 연구',
                       ),
                       5 => ContentHub(
                         key: const ValueKey('supply'),
@@ -273,10 +266,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         initialPage: 3,
                         showNavigation: false,
                       ),
+                      6 => FleetActivityScreen(
+                        key: ValueKey('missions-$missionPage'),
+                        profile: p,
+                        embedded: true,
+                        initialPage: missionPage,
+                      ),
                       _ => SurvivalMeta(
                         profile: p,
                         section: tab,
                         onDailyChallenge: _openDailyChallenge,
+                        onSeason: _openSeason,
                         onChallenge: (i) {
                           p.selectStage(i);
                           _launch(challenge: true);
@@ -297,7 +297,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 FlightNavigation(
                   selected: tab,
-                  onSelect: (i) => setState(() => tab = i),
+                  onSelect: (i) => setState(() {
+                    if (i == 6) missionPage = 1;
+                    tab = i;
+                  }),
                 ),
               ],
             ),
@@ -310,8 +313,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// One row (user 2026-10-25): the selected cat's face opens the account,
   /// the three currencies as picture + amount, then settings. No title; the
   /// pilot level sits before the cat's name in the lobby.
-  Widget _header() => ColoredBox(
-    color: const Color(0xCC15263B),
+  Widget _header() => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: GameColors.nightGlass,
+      border: Border(
+        bottom: BorderSide(color: GameColors.outline, width: GameSticker.line),
+      ),
+    ),
     child: Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
       child: Row(
@@ -339,8 +347,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     color: GameColors.cheese,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFFFFE3A8),
-                      width: 2,
+                      color: GameColors.outline,
+                      width: GameSticker.line,
                     ),
                   ),
                   child: ClipRRect(
@@ -385,7 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: tr('설정'),
             onPressed: audible(() => _settings(context)),
-            icon: const Icon(Icons.settings, color: Colors.white, size: 30),
+            icon: const Icon(Icons.settings, color: GameColors.text, size: 30),
           ),
         ],
       ),
@@ -398,12 +406,13 @@ class _HomeScreenState extends State<HomeScreen> {
     useSafeArea: true,
     builder: (sheet) => CampaignSelector(profile: p),
   );
-  void _openActivity(int page) => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => FleetActivityScreen(profile: p, initialPage: page),
-    ),
-  );
+
+  /// L1 (user 2026-12-11): missions, patrol, season and achievements live
+  /// in the 임무 tab; lobby shortcuts open its page.
+  void _openActivity(int page) => setState(() {
+    missionPage = page;
+    tab = 6;
+  });
 
   void _openDailyChallenge() => Navigator.push(
     context,
@@ -416,17 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  void _openSeason() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => Scaffold(
-        appBar: GameAppBar(
-          title: Text(tr('시즌 원정'), textAlign: TextAlign.center),
-        ),
-        body: ContentHub(profile: p, initialPage: 4, showNavigation: false),
-      ),
-    ),
-  );
+  void _openSeason() => _openActivity(5);
 
   Widget _bridge() => FixedLobby(
     profile: p,
@@ -436,13 +435,7 @@ class _HomeScreenState extends State<HomeScreen> {
     onGuide: () => showGuide(context, () {}),
     onActivity: _openActivity,
     onSeason: _openSeason,
-    onHangar: () => setState(() => tab = 1),
-    onGuild: () => Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => GuildScreen(profile: p)),
-    ),
   );
-  Widget _hangar() => ModuleWorkshop(profile: p, embedded: true, title: '격납고');
 
   Future<void> _settings(BuildContext context) =>
       showFlightSettings(context, p);

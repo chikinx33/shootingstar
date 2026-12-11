@@ -130,7 +130,7 @@ class GameItemSlot extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: selected ? const Color(0xFF665126) : Colors.transparent,
+              color: selected ? GameColors.raised : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: selected ? GameColors.gold : Colors.transparent,
@@ -182,7 +182,7 @@ class GameItemSlot extends StatelessWidget {
                       name.copyWith(
                         fontSize: GameType.caption,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFFDCE6F2),
+                        color: GameColors.textSoft,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -292,7 +292,7 @@ class GameActionTile extends StatelessWidget {
                             fontSize: GameType.compact,
                             height: 1.15,
                             fontWeight: FontWeight.w900,
-                            color: primary ? GameColors.ink : Colors.white,
+                            color: GameColors.text,
                             shadows: [
                               Shadow(
                                 color: primary

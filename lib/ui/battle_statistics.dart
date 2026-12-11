@@ -534,7 +534,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: i == 0 ? GameColors.gold : Colors.white,
+                    color: i == 0 ? GameColors.gold : GameColors.text,
                     fontSize: GameType.body,
                     fontWeight: FontWeight.w900,
                   ),
@@ -557,7 +557,7 @@ class BattleStatisticsDialog extends StatelessWidget {
         if (snapshot.parts.isNotEmpty) ...[gap(10), _partsRow()],
         gap(10),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(child: _mainGun()),
             if (snapshot.ultimateKind >= 0) ...[
@@ -808,7 +808,7 @@ class BattleStatisticsDialog extends StatelessWidget {
             '${snapshot.ultimateCharge.floor()}%',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: full ? GameTone.gold.color : Colors.white,
+              color: full ? GameTone.gold.color : GameColors.text,
               fontSize: GameType.caption,
               fontWeight: FontWeight.w900,
             ),

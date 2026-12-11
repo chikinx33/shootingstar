@@ -7,6 +7,7 @@ import '../ui/audio_feedback.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../ui/game_theme.dart';
 
 import 'pixel_fx.dart';
 import 'ship_sprite_art.dart';
@@ -214,7 +215,7 @@ class RasterIcon extends StatelessWidget {
     }
     final theme = IconTheme.of(context);
 
-    final foreground = color ?? theme.color ?? Colors.white;
+    final foreground = color ?? theme.color ?? GameColors.text;
     final stroke = (extent / 22).clamp(.75, 1.5);
     return Semantics(
       label: tr(semanticLabel),

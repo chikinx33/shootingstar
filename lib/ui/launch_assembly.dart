@@ -432,7 +432,7 @@ class _Resolve extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: GameType.compact,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: GameColors.text,
                     ),
                   ),
                 ],

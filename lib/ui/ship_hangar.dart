@@ -140,7 +140,7 @@ class _ShipHangarState extends State<ShipHangar> {
                             BlendMode.dst,
                           )
                         : const ColorFilter.mode(
-                            Color(0xCC101828),
+                            GameColors.scrim,
                             BlendMode.srcATop,
                           ),
                     child: Image.asset(
@@ -225,7 +225,7 @@ class _ShipHangarState extends State<ShipHangar> {
                               style: const TextStyle(
                                 fontSize: GameType.compact,
                                 fontWeight: FontWeight.w900,
-                                color: Color(0xFF8FF0C8),
+                                color: GameColors.good,
                               ),
                             ),
                             if (!compact)

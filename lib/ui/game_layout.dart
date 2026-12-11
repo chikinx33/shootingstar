@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../art/ui_kit.dart';
 import '../l10n/app_language.dart';
 import 'catalog_screens.dart';
 import 'game_decor.dart';
@@ -109,4 +110,52 @@ class LobbyPageHeader extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// v13 "스티커 플랫": a die-cut sticker behind [child] — flat [color], the
+/// bold dark-brown outline and a solid drop (see [UiKit.sticker]). Short
+/// shapes become pills unless [radius] is given.
+class StickerBox extends StatelessWidget {
+  const StickerBox({
+    super.key,
+    required this.child,
+    this.color = GameColors.panel,
+    this.radius,
+    this.drop = true,
+    this.padding = EdgeInsets.zero,
+  });
+  final Widget child;
+  final Color color;
+  final double? radius;
+  final bool drop;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _StickerPainter(color, radius, drop),
+    child: Padding(
+      padding: padding + EdgeInsets.only(bottom: drop ? GameSticker.drop : 0),
+      child: child,
+    ),
+  );
+}
+
+class _StickerPainter extends CustomPainter {
+  const _StickerPainter(this.color, this.radius, this.drop);
+  final Color color;
+  final double? radius;
+  final bool drop;
+  @override
+  bool hitTest(Offset position) => false;
+  @override
+  void paint(Canvas canvas, Size size) => UiKit.sticker(
+    canvas,
+    Offset.zero & size,
+    color,
+    radius: radius,
+    drop: drop,
+  );
+  @override
+  bool shouldRepaint(_StickerPainter old) =>
+      old.color != color || old.radius != radius || old.drop != drop;
 }

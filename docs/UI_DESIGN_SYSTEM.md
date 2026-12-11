@@ -2,17 +2,32 @@
 
 Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`를 읽는다.** 이 문서에는 지금 적용되는 규칙만 둔다. 같은 주제에서 위에 적힌(새) 지시가 아래 공통 규격보다 우선한다. 단순히 클릭 영역만 크게 만들거나 그림을 붙이는 것으로 규격을 충족하지 않는다. 실제로 칠해진 버튼 면적, 글자, 그림, 정보의 비중을 검토한다.
 
+## 스티커 플랫 (v13, 2026-12-11 사용자 결정, 최우선 — 아래 v12.21의 색·판 모양보다 우선)
+
+사용자 지시: 「창·슬롯 프레임이 너무 두꺼워 싫다, 컬러 컨셉 새로」 → 생성형 시안 3종 중 **1 스티커 플랫** 선택(시안 `.local/ui_mockups_v13/lobby_P1.png`, 화면별 `screen_*.png`).
+
+- **배경**: 굵은 갈색 선·단순한 파스텔 면의 다락방(`lobby_v11/home.jpg`, `ui_v13/menu_bg.webp`). 질감·빛 번짐·그러데이션 없음.
+- **판·버튼·슬롯·탭 = 스티커**: 파스텔 단색 면 + 진갈색(`GameColors.outline`) 선 `GameSticker.line` 2.5px + 오른쪽 아래로 밀린 단색 그림자 `GameSticker.drop` 3px. 높이 72 이하는 알약, 그 이상은 모서리 18. 그리는 곳은 `UiKit.sticker`/`StickerBox` 하나뿐이고, 옛 늘림 그림 판(panel·plate·slot·tab·btn·ribbon·track webp)은 지웠다.
+- **색**: 바탕 크림(`night`·`panel`·`ink`), 글자는 진갈색(`text`·`textSoft`·`textDim`), 흰 글자·글자 그림자 금지(어두운 전투 보스 카드만 `textOnDark`). 파스텔 면 `butter`(선택된 탭)·`mint`·`skyPale`·`lavender`·`peach`·`blush`. 화면마다 **누를 곳 하나만 코랄(`coral`)**: 로비 출격, 상점의 살 것, 팝업 확인.
+- **배치**:
+  - 하단 5탭 보급·정비·출격·도전·임무(가운데 출격). 고른 탭은 버터색 스티커.
+  - 로비: 위 재화 알약, 왼쪽 세로 바로가기(임무·순찰·시즌), 가운데 고양이와 이름 알약, 아래 스테이지 알약(누르면 챕터) → [훈련 | 코랄 출격 | 가이드].
+  - 정비: 장비·무기·병아리·기체 한 줄 탭. 병아리 9마리는 3×3 한 화면, 고른 칸은 코랄 테.
+  - 보급>상점: 살 수 있는 첫 꾸러미는 맨 위 큰 복숭아색 카드, 나머지는 2열 파스텔 카드에 같은 가격 알약.
+  - 임무: 출석·일일·업적·시즌·순찰·집 그림 탭 6개. 허브가 이미 제목을 보이므로 시즌 쪽은 리본 제목 없이 정보 판만(`CatalogHeader.showTitle`). 도전의 시즌 바로가기는 임무>시즌으로 간다.
+  - 전투: 위 크림 띠 HUD, 안내·웨이브 알림은 스티커 알약(진갈색 글자).
+
 ## 시각 정체성과 디자인 시스템 (v12.21, 2026-12-11 사용자 지시, 최우선)
 
 사용자 지시: 「비주얼 정체성을 제대로 확립해서 모든 UI를 전면 개편, 컨셉/테마/템플릿/시스템화하여 일관성 있게 적용·유지, 직관성/편의성/효율성 고려」.
 
-- **컨셉 「다락방 비밀 기지의 밤」**: 집사들이 잠든 밤, 수호묘들이 다락방에 차린 비밀 기지. 모든 화면은 밤하늘 남색 판에 수호 금색 테두리, 고양이의 크림·치즈색이 온기를 더한다. 전투 효과만 레트로 도트(v12.18).
+- **컨셉 「다락방 비밀 기지」**: 수호묘들이 다락방에 차린 비밀 기지. 판 모양과 색은 위 v13 스티커 플랫을 따른다(남색 판·금색 테두리는 v13에서 폐지). 전투 효과만 레트로 도트(v12.18).
 - **토큰 한 곳**: 색·글자 크기·간격·모서리는 `lib/ui/game_theme.dart`의 이름만 쓴다.
   - 색 `GameColors`: 밤(`night`·`ink`·`panel`·`steel`·`raised`·`outline`·`scrim`·`nightGlass`) / 수호 금(`gold`·`goldSoft`·`goldLight`·`goldDeep`·`goldShadow`) / 고양이 온기(`cream`·`cheese`·`ember`) / 뜻(`sky` 규칙·수치, `danger` 위협·비용, `good` 보상·해금, `arcane` 희귀·궁극, `muted` 힌트) / 글자(`text`·`textSoft`·`textDim`). `GameTone`·`ArcadeStyle`도 이 값을 가리킨다.
   - 글자 `GameType`: 12 `micro` · 14 `caption` · 15 `compact` · 16 `body` · 18 `label` · 20 `subheading` · 22 `heading` · 24 `display` · 28 `title` · 40 `hero`. 이 밖의 크기는 쓰지 않는다.
   - 간격 `GameSpace` 4·8·12·16·24, 모서리 `GameRadius` 8·12·16·20·pill.
 - **화면 틀(템플릿)**:
-  - 로비 탭(출격 제외)은 `LobbyPage`/`LobbyPageHeader`(`lib/ui/game_layout.dart`): 맨 위 한 줄 [마스코트 | 리본 제목 | 도움말 ?] → 하위 탭(있으면 `CatalogTabs`) → 본문. 보급 `함대 보급`·성장 `성장`·도전 `도전`·연구 `기체 연구`·격납고 `격납고`. 머리 줄에 마스코트가 있으면 본문에 같은 마스코트를 또 두지 않는다.
+  - 로비 탭(출격 제외)은 `LobbyPage`/`LobbyPageHeader`(`lib/ui/game_layout.dart`): 맨 위 한 줄 [마스코트 | 리본 제목 | 도움말 ?] → 하위 탭(있으면 `CatalogTabs`) → 본문. 보급 `함대 보급`·정비 `정비`·도전 `도전`·임무 `임무`. 머리 줄에 마스코트가 있으면 본문에 같은 마스코트를 또 두지 않는다.
   - 밀려 들어오는 화면은 `GameAppBar` 제목 바 + `menu_bg` 배경, 팝업은 `GameDialog`, 버튼은 `GameActionButton`. 생 Material 버튼·대화창(`FilledButton`·`TextButton`·`AlertDialog` 등)을 새로 쓰지 않는다.
 - **유지 장치**: `tools/qa/check_ui_tokens.py`(UI 계약 검사에서 자동 실행)가 숫자 `fontSize`, 늘어난 생 `Color(0x..)`·Material 버튼/대화창, 로비 틀 이탈을 막는다. 남은 생 색은 그림 전용 색조라 파일별 상한(`tools/qa/ui_token_baseline.json`)만큼만 허용하고, 줄인 뒤에는 `--update`로 상한을 낮춘다.
 

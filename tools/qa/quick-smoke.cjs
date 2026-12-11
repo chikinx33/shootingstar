@@ -153,7 +153,7 @@ async function reviewModulePlay(browser){
         if(await sortieTab.count())await tap(sortieTab.last());
       }
       // The loading HTML has a version; wait for the actual lobby controls.
-      if(await p.getByRole('button',{name:'성장',exact:true}).count()
+      if(await p.getByRole('button',{name:'정비',exact:true}).count()
         && await p.getByRole('button',{name:/ · 출격$/}).count())break;
       await p.waitForTimeout(200);
     }
@@ -232,7 +232,7 @@ async function reviewModulePlay(browser){
       await p.screenshot({path:path.join(out,'aircraft-complete-320.png')});
     }
     if(process.env.QA_SMOKE_INVENTORY==='1'){
-      await tap(p.getByRole('button',{name:'성장',exact:true}));
+      await tap(p.getByRole('button',{name:'정비',exact:true}));
       await p.getByRole('checkbox',{name:'보관',exact:true}).waitFor();
       await tap(p.getByRole('checkbox',{name:'보관',exact:true}));
       await p.getByText(/인벤토리 .*\/240/).waitFor();

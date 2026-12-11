@@ -7,6 +7,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'catalog_screens.dart';
+import 'guardian_quest_screen.dart';
+import 'game_layout.dart';
+
 import 'game_decor.dart';
 
 import '../data/content.dart';
@@ -14,7 +18,6 @@ import '../data/content_systems.dart';
 import '../data/fleet_journal.dart';
 import '../data/profile.dart';
 import '../data/shop_ledger.dart';
-import '../main.dart';
 import 'components.dart';
 import 'info_dialog.dart';
 import '../data/houses.dart';
@@ -30,16 +33,20 @@ class FleetActivityScreen extends StatefulWidget {
     super.key,
     required this.profile,
     this.initialPage = 0,
+    this.embedded = false,
   });
   final Profile profile;
   final int initialPage;
+
+  /// The lobby's 임무 tab (v13 L1): a [LobbyPageHeader] instead of a bar.
+  final bool embedded;
   @override
   State<FleetActivityScreen> createState() => _FleetActivityScreenState();
 }
 
 class _FleetActivityScreenState extends State<FleetActivityScreen> {
   Profile get p => widget.profile;
-  late int page = widget.initialPage.clamp(0, 3);
+  late int page = widget.initialPage.clamp(0, 5);
   late int chapter = p.selectedStage;
   int missionCategory = 0, chestPeriod = 0, patrolCategory = 0;
   Timer? timer;
@@ -92,41 +99,48 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return Scaffold(
-      appBar: GameAppBar(
-        title: Text(tr('함대 활동'), textAlign: TextAlign.center),
-        actions: [InfoAction(label: '활동 규칙', onPressed: _rules)],
-      ),
-      body: Column(
-        children: [
-          FleetActivityTabs(
-            selected: page,
-            onSelected: (i) => setState(() => page = i),
+    final body = Column(
+      children: [
+        if (widget.embedded)
+          LobbyPageHeader(title: '임무', mascot: Mascot.supply, help: _rules),
+        FleetActivityTabs(
+          selected: page,
+          onSelected: (i) => setState(() => page = i),
+        ),
+        if (page == 1)
+          CatalogTabs(
+            labels: const ['일일', '주간'],
+            selected: missionCategory,
+            tight: true,
+            onSelected: (i) => setState(() => missionCategory = i),
           ),
-          if (page == 1)
-            CatalogTabs(
-              labels: const ['일일', '주간'],
-              selected: missionCategory,
-              tight: true,
-              onSelected: (i) => setState(() => missionCategory = i),
-            ),
-          Expanded(
-            child: KeyedSubtree(
-              key: ValueKey('$page/$missionCategory/$chapter'),
-              child: switch (page) {
-                0 => ListView(
-                  padding: const EdgeInsets.all(12),
-                  children: signIn(),
-                ),
-                1 => missions(),
-                2 => houses(),
-                _ => patrol(),
-              },
-            ),
+        Expanded(
+          child: KeyedSubtree(
+            key: ValueKey('$page/$missionCategory/$chapter'),
+            child: switch (page) {
+              0 => ListView(
+                padding: const EdgeInsets.all(12),
+                children: signIn(),
+              ),
+              1 => missions(),
+              2 => houses(),
+              4 => GuardianQuestScreen(profile: p, embedded: true),
+              5 => SeasonMailbox(profile: p, showTitle: false),
+              _ => patrol(),
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
+    return widget.embedded
+        ? body
+        : Scaffold(
+            appBar: GameAppBar(
+              title: Text(tr('임무'), textAlign: TextAlign.center),
+              actions: [InfoAction(label: '활동 규칙', onPressed: _rules)],
+            ),
+            body: body,
+          );
   }
 
   /// Reset times and payout rules live here, not as sentences on the page.
@@ -217,7 +231,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                 [3, 4, 5],
               ]) ...[
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     for (final i in row) ...[
                       if (i != row.first) const SizedBox(width: gapX),
@@ -448,7 +462,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
         ),
         gap(12),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             for (var i = 0; i < 3; i++) ...[
               if (i > 0) const SizedBox(width: 8),
@@ -668,7 +682,7 @@ class QuestRow extends StatelessWidget {
     final ready = !claimed && progress >= target;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xE614284A),
+        color: GameColors.nightGlass,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: ready ? GameColors.goldDeep : GameColors.night,
@@ -783,62 +797,72 @@ class FleetActivityTabs extends StatelessWidget {
   });
   final int selected;
   final ValueChanged<int> onSelected;
+
+  /// (accessible name, label, icon, page) in bar order (v13 L1): every
+  /// mission-like screen is one page of the 임무 tab.
   static const entries = [
-    ('출석', '출석', Icons.storefront),
-    ('임무', '임무', Icons.assignment_turned_in),
-    ('집 보상', '집', Icons.emoji_events),
-    ('순찰', '순찰', Icons.explore),
+    ('출석', '출석', Icons.calendar_month, 0),
+    ('일일·주간 임무', '일일', Icons.assignment_turned_in, 1),
+    ('업적', '업적', Icons.workspace_premium, 4),
+    ('시즌', '시즌', Icons.event_repeat, 5),
+    ('순찰', '순찰', Icons.explore, 3),
+    ('집 보상', '집', Icons.emoji_events, 2),
   ];
 
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return ColoredBox(
-      color: const Color(0x6614263A),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          key: const Key('activity-icon-tabs'),
-          children: [
-            for (var i = 0; i < entries.length; i++)
-              Expanded(
+    // v13 L3: picture + label stickers; the open page is butter.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+      child: Row(
+        key: const Key('activity-icon-tabs'),
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          for (final (name, label, icon, target) in entries)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
                 child: Semantics(
-                  key: ValueKey('activity-tab-$i'),
+                  key: ValueKey('activity-tab-$target'),
                   button: true,
-                  selected: selected == i,
-                  label: tr(entries[i].$1),
+                  selected: selected == target,
+                  label: tr(name),
                   excludeSemantics: true,
-                  onTap: audible(() => onSelected(i)),
-                  child: InkWell(
-                    onTap: audible(() => onSelected(i)),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 2,
-                        vertical: 4,
-                      ),
+                  onTap: audible(() => onSelected(target)),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: audible(() => onSelected(target)),
+                    child: StickerBox(
+                      radius: 14,
+                      color: selected == target
+                          ? GameColors.butter
+                          : GameColors.ink,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          LobbyIcon(entries[i].$3, size: 44),
-                          const SizedBox(height: 3),
-                          Text(
-                            tr(entries[i].$2),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: 'NotoSansKR',
-                              fontSize: GameUi.navigationLabel,
-                              height: 1.2,
-                              fontWeight: FontWeight.w900,
-                              color: selected == i ? cyan : Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
+                          LobbyIcon(icon, size: 34),
+                          // a long translation shrinks instead of wrapping;
+                          // a fixed line height keeps every tab equally tall
                           SizedBox(
-                            width: 36,
-                            height: 3,
-                            child: ColoredBox(
-                              color: selected == i ? cyan : Colors.transparent,
+                            height:
+                                MediaQuery.textScalerOf(context)
+                                    .scale(GameType.micro) *
+                                1.2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                tr(label),
+                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontFamily: 'NotoSansKR',
+                                  fontSize: GameType.micro,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -847,8 +871,8 @@ class FleetActivityTabs extends StatelessWidget {
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

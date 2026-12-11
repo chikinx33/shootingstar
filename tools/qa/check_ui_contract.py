@@ -112,9 +112,11 @@ item_lists = {
     'fleet_activity_screen.dart': 4, # attendance board, quest rows, house rewards, patrol rows
     'guardian_quest_screen.dart': 1, # achievement rows
     'game_pages.dart': 1,        # GameItemList: damage/build/challenge entries
+    'shop_screen.dart': 1,       # v13 L5: starter card + two-column product cards
 }
 # v12.17: audited horizontal carousels of repeated item slots (one row).
-item_carousels = {'content_hub.dart': 1}  # the chick collection slots
+# v13 L8: the chicks are a fixed 3 x 3 grid now, no carousel remains.
+item_carousels = {}
 for path in (ROOT / 'lib/ui').glob('*.dart'):
     source = path.read_text(encoding='utf-8')
     carousels = [b for _, b in calls(source, 'SingleChildScrollView')

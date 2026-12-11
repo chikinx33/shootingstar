@@ -73,7 +73,7 @@ class GameCompactChoice extends StatelessWidget {
                           fontSize: GameUi.compactLabel,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
-                          color: selected ? GameColors.goldSoft : Colors.white,
+                          color: selected ? GameColors.goldSoft : GameColors.text,
                         ),
                       ),
                       if (caption != null) ...[

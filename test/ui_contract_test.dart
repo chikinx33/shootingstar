@@ -44,7 +44,7 @@ void main() {
         lessThan(size.height - 88),
       );
       expect(tester.takeException(), isNull);
-      for (final label in ['성장', '연구', '보급']) {
+      for (final label in ['정비', '임무', '보급', '도전']) {
         await tester.tap(find.text(label).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: label);

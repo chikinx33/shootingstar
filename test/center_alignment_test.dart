@@ -127,8 +127,8 @@ void main() {
             tester.getCenter(find.byKey(const Key('lobby-cat-name'))).dx,
             closeTo(width / 2, .6),
           );
-          expect(find.byTooltip('격납고'), findsNothing);
-          expect(find.text('격납고'), findsOneWidget);
+          expect(find.byTooltip('정비'), findsNothing);
+          expect(find.text('정비'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
           p.dispose();

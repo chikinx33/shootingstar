@@ -86,7 +86,7 @@ class _StarCannonButtonState extends State<StarCannonButton>
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: const Color(0xCC1B2A3F),
+            color: GameColors.nightGlass,
             border: Border.all(color: ink, width: ready ? 3 : 1.5),
             boxShadow: ready
                 ? const [BoxShadow(color: Color(0xAAFFC94D), blurRadius: 12)]

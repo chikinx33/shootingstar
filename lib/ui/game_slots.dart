@@ -150,7 +150,7 @@ class AmountBadge extends StatelessWidget {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: style.copyWith(color: Colors.white),
+              style: style.copyWith(color: GameColors.text),
             ),
           ],
         ),
@@ -224,7 +224,7 @@ class GameDayCard extends StatelessWidget {
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: today ? GameColors.goldShadow : Colors.white,
+                  color: today ? GameColors.goldShadow : GameColors.text,
                   fontSize: GameUi.caption + 1,
                   height: 1.3,
                   fontWeight: FontWeight.w900,

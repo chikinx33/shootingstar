@@ -77,9 +77,8 @@ class GameLettering extends StatelessWidget {
   }
 }
 
-/// A title on the wide red ribbon: the tails keep their shape, the band
-/// stretches to [width] (or the available width), and the text is centred
-/// inside the measured red band so it never touches the gold edges.
+/// A screen title on a cream sticker pill (v13): dark-brown lettering,
+/// the band stretches to [width] (or the available width).
 class RibbonTitle extends StatelessWidget {
   const RibbonTitle(
     this.text, {
@@ -95,8 +94,6 @@ class RibbonTitle extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final w = math.min(width, box.maxWidth.isFinite ? box.maxWidth : width);
-      final band = UiKit.ribbonBand;
-      final k = height / band.height;
       return SizedBox(
         width: w,
         height: height,
@@ -104,18 +101,24 @@ class RibbonTitle extends StatelessWidget {
           painter: const _RibbonPainter(),
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              72 * k,
-              band.top * k,
-              72 * k,
-              (band.height - band.bottom) * k,
+              height * .5,
+              0,
+              height * .5,
+              GameSticker.drop,
             ),
             child: Center(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: GameLettering(
-                  text,
-                  size: size,
-                  colors: const [Colors.white, GameColors.goldLight],
+                child: Text(
+                  tr(text),
+                  maxLines: 1,
+                  style: GameType.style(
+                    size,
+                    weight: FontWeight.w900,
+                    height: 1.1,
+                  ),
+
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
@@ -333,23 +336,13 @@ class GameAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Center(child: KitRound(child: action)),
           ),
       ],
-      // a soft shade keeps the title readable over any background
-      flexibleSpace: const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xAA0B1426), Color(0x000B1426)],
-          ),
-        ),
-      ),
       bottom: bottom,
     );
   }
 }
 
 /// Every close control (v12.12, user 2026-10-26): the same gold-rimmed
-/// navy plate as the title bar's back button, with a white X.
+/// cream sticker as the title bar's back button, with a brown X.
 class KitCloseButton extends StatelessWidget {
   const KitCloseButton({
     super.key,
@@ -365,17 +358,12 @@ class KitCloseButton extends StatelessWidget {
       tooltip: tr(tooltip),
       style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
       onPressed: onPressed,
-      icon: const Icon(
-        Icons.close_rounded,
-        size: 28,
-        color: Colors.white,
-        shadows: [Shadow(color: GameColors.ink, offset: Offset(0, 2))],
-      ),
+      icon: const Icon(Icons.close_rounded, size: 28, color: GameColors.text),
     ),
   );
 }
 
-/// A round navy kit plate (gold rim) behind a 48px icon control.
+/// A round cream sticker behind a 48px icon control.
 class KitRound extends StatelessWidget {
   const KitRound({super.key, required this.child, this.size = 46});
   final Widget child;
@@ -407,7 +395,7 @@ class _RoundPlatePainter extends CustomPainter {
   bool shouldRepaint(_RoundPlatePainter old) => false;
 }
 
-/// A kit progress track filled with a yellow pill up to [value] (0..1),
+/// A sticker progress track filled with a butter pill up to [value] (0..1),
 /// growing in when it first appears.
 class KitGauge extends StatelessWidget {
   const KitGauge(this.value, {super.key, this.height = 16});
@@ -431,13 +419,15 @@ class _GaugePainter extends CustomPainter {
   final double value;
   @override
   void paint(Canvas canvas, Size size) {
-    UiKit.paint(canvas, 'track', Offset.zero & size);
+    UiKit.sticker(canvas, Offset.zero & size, GameColors.night, drop: false);
     if (value <= 0) return;
-    final inner = size.height - 4;
-    UiKit.paint(
+    final inner = size.height - 6;
+    UiKit.sticker(
       canvas,
-      'btn_yellow',
-      Rect.fromLTWH(2, 2, math.max(inner, (size.width - 4) * value), inner),
+      Rect.fromLTWH(3, 3, math.max(inner, (size.width - 6) * value), inner),
+      GameColors.butter,
+      drop: false,
+      line: GameColors.outline.withValues(alpha: 0),
     );
   }
 

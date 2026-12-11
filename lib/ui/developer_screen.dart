@@ -215,7 +215,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
         fontFamily: 'NotoSansKR',
         fontSize: GameType.label,
         fontWeight: FontWeight.w800,
-        color: Colors.white,
+        color: GameColors.text,
       ),
       items: [
         for (final e in entries)
@@ -813,7 +813,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
                 ToonTile('worlds', p.selectedStage ~/ 10, size: 56),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5),
-                  color: const Color(0xCC142139),
+                  color: GameColors.nightGlass,
                   child: Text(
                     message("{0}-{1}", [p.selectedStage ~/ 10 + 1, i + 1]),
                     style: const TextStyle(

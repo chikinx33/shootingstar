@@ -100,7 +100,7 @@ class GameActionButton extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               backgroundColor: Colors.transparent,
-              foregroundColor: Colors.white,
+              foregroundColor: GameColors.text,
               disabledBackgroundColor: Colors.transparent,
               elevation: 0,
               side: BorderSide.none,
@@ -121,7 +121,8 @@ class GameActionButton extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 8 : 18,
+                      // a picture takes room, so its sides are a little tighter
+                      horizontal: compact ? 8 : (image == null ? 18 : 14),
                       vertical: compact ? 6 : (image == null ? 14 : 4),
                     ),
                     child: Row(
@@ -164,20 +165,7 @@ class GameActionButton extends StatelessWidget {
                                     : GameUi.secondaryLabel,
                                 height: 1.25,
                                 fontWeight: FontWeight.w900,
-                                color: primary ? GameColors.ink : Colors.white,
-                                shadows: primary
-                                    ? const [
-                                        Shadow(
-                                          color: Color(0x88FFFFFF),
-                                          offset: Offset(0, 1),
-                                        ),
-                                      ]
-                                    : const [
-                                        Shadow(
-                                          color: GameColors.ink,
-                                          offset: Offset(0, 2),
-                                        ),
-                                      ],
+                                color: GameColors.text,
                               ),
                             ),
                           ),

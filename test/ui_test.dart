@@ -44,14 +44,13 @@ void main() {
     expect(find.text(AppVersion.label), findsOneWidget);
     await tapUi(tester, find.byTooltip('닫기').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('격납고'));
+    // v13: 정비 > 기체 is the embedded workshop without the weapon bays
+    // (those live in 정비 > 무기); its 기체 선택 opens the ship hangar.
+    await tester.tap(find.bySemanticsLabel('정비'));
     await tester.pumpAndSettle();
-    // The hangar tab is the embedded module workshop (weapon bays on the
-    // airframe); its 기체 선택 button opens the one-screen ship hangar.
+    await tapUi(tester, find.text('기체').last);
+    await tester.pumpAndSettle();
     expect(find.byType(ModuleWorkshop), findsOneWidget);
-    for (final m in ['W1', 'W2', 'W3', 'S1']) {
-      expect(find.bySemanticsLabel('$m 모듈 편집'), findsOneWidget, reason: m);
-    }
     await tapUi(tester, find.text('기체 선택'));
     await tester.pumpAndSettle();
     expect(find.byType(ShipHangar), findsOneWidget);

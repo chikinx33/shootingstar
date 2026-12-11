@@ -349,7 +349,7 @@ Widget _price(PetBondCost cost, int credits, int food, int shards) {
         style: TextStyle(
           fontSize: GameType.body,
           fontWeight: FontWeight.w900,
-          color: have >= need ? Colors.white : GameColors.danger,
+          color: have >= need ? GameColors.text : GameColors.danger,
         ),
       ),
     ],
@@ -397,7 +397,7 @@ class _TierTable extends StatelessWidget {
         tr(text),
         textAlign: TextAlign.center,
         style: TextStyle(
-          color: color ?? Colors.white,
+          color: color ?? GameColors.text,
           fontSize: bold ? GameUi.body : GameUi.caption,
           height: 1.3,
           fontWeight: bold ? FontWeight.w900 : FontWeight.w800,

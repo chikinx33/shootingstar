@@ -83,11 +83,12 @@ void main() {
       }
 
       void checkIconRow() {
+        // v13: six picture tabs in display order (출석·일일·업적·시즌·순찰·집)
         final boxes = [
-          for (var i = 0; i < 4; i++)
-            t.getRect(find.byKey(ValueKey('activity-tab-$i'))),
+          for (final page in const [0, 1, 4, 5, 3, 2])
+            t.getRect(find.byKey(ValueKey('activity-tab-$page'))),
         ];
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < boxes.length; i++) {
           expect(boxes[i].top, boxes.first.top);
           expect(boxes[i].height, greaterThanOrEqualTo(48));
           expect(boxes[i].width, greaterThanOrEqualTo(48));
@@ -100,7 +101,7 @@ void main() {
             of: find.byType(FleetActivityTabs),
             matching: find.byType(LobbyIcon),
           ),
-          findsNWidgets(4),
+          findsNWidgets(6),
         );
       }
 
@@ -162,7 +163,14 @@ void main() {
       AppLanguage.instance.select('en');
       await t.pumpAndSettle();
       checkIconRow();
-      for (final label in ['Check-in', 'Missions', 'House', 'Patrol']) {
+      for (final label in [
+        'Check-in',
+        'Daily',
+        'Feats',
+        'Season',
+        'Patrol',
+        'House',
+      ]) {
         final f = find.descendant(
           of: find.byType(FleetActivityTabs),
           matching: find.text(label),
