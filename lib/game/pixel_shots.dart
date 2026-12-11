@@ -6,9 +6,10 @@ import '../art/pixel_fx.dart';
 import '../art/pixel_ink.dart';
 
 /// v12.18 (user 2026-11-04: bullets are pixel dots too, replacing the v12
-/// glow shots): every bullet is a baked pixel sprite of its shape, ramp and
-/// size from the `fx_v15` sheets; beams, rings, discs and lightning are drawn
-/// on the same dot grid by [PixelInk].
+/// glow shots): every bullet is a baked sprite of its shape, ramp and size
+/// from the `fx_v15` sheets; beams, rings, discs and lightning are drawn by
+/// [PixelInk] in the same ramps. v13.1: the sprites are smooth, so the
+/// nearest bake is scaled to the exact length.
 enum PixelShape { bean, diamond, oval, orb, crescent, star }
 
 abstract final class PixelShots {
@@ -23,12 +24,12 @@ abstract final class PixelShots {
 
   /// Baked lengths in dots, in step with `SHAPE_SIZES` in the catalog.
   static const sizes = <PixelShape, List<int>>{
-    PixelShape.bean: [4, 5, 6, 7, 8, 10, 12],
-    PixelShape.oval: [4, 5, 6, 7, 8, 10, 12],
-    PixelShape.orb: [4, 5, 6, 7, 8, 10, 12],
-    PixelShape.diamond: [4, 5, 6, 7, 8, 10, 12],
-    PixelShape.star: [4, 5, 6, 8, 10],
-    PixelShape.crescent: [10, 14, 20, 28],
+    PixelShape.bean: [5, 8, 12],
+    PixelShape.oval: [5, 8, 12],
+    PixelShape.orb: [5, 8, 12],
+    PixelShape.diamond: [5, 8, 12],
+    PixelShape.star: [5, 8],
+    PixelShape.crescent: [12, 24],
   };
 
   /// Between [begin] and [end] bullets queue up and are drawn in two atlas
@@ -44,10 +45,9 @@ abstract final class PixelShots {
   /// The sheet name and extra scale that draw [shape] [size] world units long.
   static (String, double) sprite(PixelShape shape, double size, Color color) {
     final want = size / PixelFx.dot, list = sizes[shape]!;
-    final s = PixelFx.nearest(list, want);
-    // beyond the biggest bake the dots grow rather than the shape blurring
-    final scale = want > list.last ? (want / list.last).roundToDouble() : 1.0;
-    return ('${shape.name}-${PixelFx.tone(color)}-$s', scale);
+    // the first bake at least about as big, so it is drawn shrunk, not blown up
+    final s = list.firstWhere((s) => s >= want * .9, orElse: () => list.last);
+    return ('${shape.name}-${PixelFx.tone(color)}-$s', want / s);
   }
 
   /// Draws [shape] centred at [at], [size] world units long, pointing along

@@ -21,7 +21,7 @@ Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`�
 
 사용자 지시: 「비주얼 정체성을 제대로 확립해서 모든 UI를 전면 개편, 컨셉/테마/템플릿/시스템화하여 일관성 있게 적용·유지, 직관성/편의성/효율성 고려」.
 
-- **컨셉 「다락방 비밀 기지」**: 수호묘들이 다락방에 차린 비밀 기지. 판 모양과 색은 위 v13 스티커 플랫을 따른다(남색 판·금색 테두리는 v13에서 폐지). 전투 효과만 레트로 도트(v12.18).
+- **컨셉 「다락방 비밀 기지」**: 수호묘들이 다락방에 차린 비밀 기지. 판 모양과 색은 위 v13 스티커 플랫을 따른다(남색 판·금색 테두리는 v13에서 폐지). 전투 효과는 도트 설계를 고해상도로 매끈하게 그린 것(v13.1).
 - **토큰 한 곳**: 색·글자 크기·간격·모서리는 `lib/ui/game_theme.dart`의 이름만 쓴다.
   - 색 `GameColors`: 밤(`night`·`ink`·`panel`·`steel`·`raised`·`outline`·`scrim`·`nightGlass`) / 수호 금(`gold`·`goldSoft`·`goldLight`·`goldDeep`·`goldShadow`) / 고양이 온기(`cream`·`cheese`·`ember`) / 뜻(`sky` 규칙·수치, `danger` 위협·비용, `good` 보상·해금, `arcane` 희귀·궁극, `muted` 힌트) / 글자(`text`·`textSoft`·`textDim`). `GameTone`·`ArcadeStyle`도 이 값을 가리킨다.
   - 글자 `GameType`: 12 `micro` · 14 `caption` · 15 `compact` · 16 `body` · 18 `label` · 20 `subheading` · 22 `heading` · 24 `display` · 28 `title` · 40 `hero`. 이 밖의 크기는 쓰지 않는다.

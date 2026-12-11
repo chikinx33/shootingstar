@@ -22,6 +22,9 @@ export class Painter {
   reset() {
     const f = this.frame;
     this.w = f.w; this.h = f.h; this.ox = f.ox | 0; this.oy = f.oy | 0; this.C = f.color; this.L = f.light;
+    // Shootingstar v13.1: frame pixels per effect dot. 1 is the original pixel look; above 1 every shape is
+    // sampled finer (smooth edges), cells become round dots and translucency blends instead of dithering.
+    this.S = f.S || 1;
     this.tx = 0; this.ty = 0; this.fx = 1; this.cs = 1; this.sn = 0;
     this.fade = 1; this.lightK = 1; this.layer = "front";
     return this;
@@ -34,10 +37,18 @@ export class Painter {
   }
 
   // ---- transforms: local (effect) space <-> screen (frame) space
-  toX(x, y) { return this.tx + x * this.fx * this.cs - y * this.sn; }
-  toY(x, y) { return this.ty + x * this.fx * this.sn + y * this.cs; }
-  fromX(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return (dx * this.cs + dy * this.sn) * this.fx; }
-  fromY(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return -dx * this.sn + dy * this.cs; }
+  toX(x, y) { return this.tx + (x * this.fx * this.cs - y * this.sn) * this.S; }
+  toY(x, y) { return this.ty + (x * this.fx * this.sn + y * this.cs) * this.S; }
+  fromX(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return ((dx * this.cs + dy * this.sn) * this.fx) / this.S; }
+  fromY(sx, sy) { const dx = sx - this.tx, dy = sy - this.ty; return (-dx * this.sn + dy * this.cs) / this.S; }
+  /** Fine frames: visit the frame pixels of the round dot standing for local cell (x, y). */
+  cellDot(x, y, fn) {
+    const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, R = 0.72;
+    this.each(cx - R, cy - R, cx + R, cy + R, (lx, ly, sx, sy) => {
+      const dx = lx - cx, dy = ly - cy;
+      if (dx * dx + dy * dy <= R * R) fn(sx, sy);
+    });
+  }
   // the screen pixel of the local pixel cell holding (x, y): mirrors and rotations land on whole cells
   cellX(x, y) { return Math.floor(this.toX(Math.floor(x) + 0.5, Math.floor(y) + 0.5)); }
   cellY(x, y) { return Math.floor(this.toY(Math.floor(x) + 0.5, Math.floor(y) + 0.5)); }
@@ -45,6 +56,7 @@ export class Painter {
   // ---- raw writes, screen space, whole pixels. Color 0 means "nothing": it never erases what's there.
   put(sx, sy, c, a = 1) {
     if (!c) return;
+    if (this.S > 1 && a * this.fade < 0.999) return this.blendPx(sx, sy, c, a);
     a *= this.fade;
     if (a < 1 && a <= BAYER[((sy & 3) << 2) | (sx & 3)]) return;
     const x = sx - this.ox, y = sy - this.oy;
@@ -76,7 +88,10 @@ export class Painter {
     this.C[i] = (((oa * 255) & 255) << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0);
   }
   /** Translucent pixel at a local point. */
-  blend(x, y, c, a) { this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a); }
+  blend(x, y, c, a) {
+    if (this.S > 1) return this.cellDot(x, y, (sx, sy) => this.blendPx(sx, sy, c, a));
+    this.blendPx(this.cellX(x, y), this.cellY(x, y), c, a);
+  }
   /** A translucent disc: puffs of smoke, vapour, dust. c and a may be functions of (d: 0 center..1 rim, angle). */
   disc(cx, cy, r, c, a) {
     if (r < 0.5) return this.blend(cx, cy, call(c, 0, 0), call(a, 0, 0));
@@ -89,17 +104,32 @@ export class Painter {
   }
   /** Read back the color under a local point (0 if empty). */
   get(x, y) {
+    if (this.S > 1) {
+      const gx = Math.floor(this.toX(Math.floor(x) + 0.5, Math.floor(y) + 0.5)) - this.ox;
+      const gy = Math.floor(this.toY(Math.floor(x) + 0.5, Math.floor(y) + 0.5)) - this.oy;
+      return gx < 0 || gy < 0 || gx >= this.w || gy >= this.h ? 0 : this.C[gy * this.w + gx];
+    }
     const sx = this.cellX(x, y) - this.ox, sy = this.cellY(x, y) - this.oy;
     return sx < 0 || sy < 0 || sx >= this.w || sy >= this.h ? 0 : this.C[sy * this.w + sx];
   }
 
   // ---- pixels
   /** One opaque pixel. */
-  px(x, y, c) { this.put(this.cellX(x, y), this.cellY(x, y), c, 1); }
+  px(x, y, c) {
+    if (this.S > 1) return c && this.cellDot(x, y, (sx, sy) => this.put(sx, sy, c, 1));
+    this.put(this.cellX(x, y), this.cellY(x, y), c, 1);
+  }
   /** One pixel at alpha a (0..1), faded by ordered dither. */
-  dot(x, y, c, a = 1) { if (a > 0) this.put(this.cellX(x, y), this.cellY(x, y), c, a); }
+  dot(x, y, c, a = 1) {
+    if (!(a > 0)) return;
+    if (this.S > 1) return c && this.cellDot(x, y, (sx, sy) => this.put(sx, sy, c, a));
+    this.put(this.cellX(x, y), this.cellY(x, y), c, a);
+  }
   /** Add light to one pixel. */
-  light(x, y, c, k = 1) { this.add(this.cellX(x, y), this.cellY(x, y), c, k); }
+  light(x, y, c, k = 1) {
+    if (this.S > 1) return this.cellDot(x, y, (sx, sy) => this.add(sx, sy, c, k));
+    this.add(this.cellX(x, y), this.cellY(x, y), c, k);
+  }
 
   /**
    * Visit every screen pixel whose center falls in the local box [x0, x1] x [y0, y1], with that center in
@@ -137,6 +167,11 @@ export class Painter {
   // ---- shapes. Colors (c) and alphas (a) can be numbers or functions of the shape's own coordinates.
   /** 1 px line. c and a may be functions of u (0 at the start, 1 at the end). */
   line(x0, y0, x1, y1, c, a = 1) {
+    if (this.S > 1) {
+      // a smooth one-dot stroke through the same cell centres
+      const f = (v) => Math.floor(v) + 0.5;
+      return this.beam(f(x0), f(y0), f(x1), f(y1), 1.15, (u) => call(c, u), (u) => call(a, u));
+    }
     let sx = this.cellX(x0, y0), sy = this.cellY(x0, y0);
     const ex = this.cellX(x1, y1), ey = this.cellY(x1, y1);
     const dx = Math.abs(ex - sx), dy = -Math.abs(ey - sy), stepx = sx < ex ? 1 : -1, stepy = sy < ey ? 1 : -1;
@@ -222,7 +257,7 @@ export class Painter {
   }
   /** Filled rectangle. */
   rect(x, y, w, h, c, a = 1) {
-    if (this.sn === 0) {
+    if (this.sn === 0 && this.S === 1) {
       const X0 = Math.round(x), Y0 = Math.round(y), X1 = Math.round(x + w), Y1 = Math.round(y + h);
       for (let yy = Y0; yy < Y1; yy++) for (let xx = X0; xx < X1; xx++) this.put(this.cellX(xx, yy), this.cellY(xx, yy), c, a);
       return;
@@ -254,6 +289,7 @@ export class Painter {
   /** Radial glow into the light buffer: k at the center, falling to 0 at radius r. */
   glow(x, y, r, c, k = 0.5) {
     if (r < 1 || k <= 0.004) return;
+    r *= this.S;
     const cx = this.toX(x, y), cy = this.toY(x, y);
     const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r), y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
     for (let sy = y0; sy <= y1; sy++) {
@@ -269,6 +305,7 @@ export class Painter {
   /** Glow around a segment (a soft beam of light). */
   glowLine(x0, y0, x1, y1, r, c, k = 0.5) {
     if (r < 1 || k <= 0.004) return;
+    r *= this.S;
     const ax = this.toX(x0, y0), ay = this.toY(x0, y0), bx = this.toX(x1, y1), by = this.toY(x1, y1);
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
     const X0 = Math.floor(Math.min(ax, bx) - r), X1 = Math.ceil(Math.max(ax, bx) + r);
@@ -285,6 +322,7 @@ export class Painter {
   /** Glow hugging a circle of radius R (a shockwave's light), falling off over width r. */
   glowRing(x, y, R, r, c, k = 0.5) {
     if (r < 1 || k <= 0.004) return;
+    (R *= this.S), (r *= this.S);
     const cx = this.toX(x, y), cy = this.toY(x, y), E = R + r;
     for (let sy = Math.floor(cy - E); sy <= Math.ceil(cy + E); sy++)
       for (let sx = Math.floor(cx - E); sx <= Math.ceil(cx + E); sx++) {
@@ -316,7 +354,7 @@ export class Painter {
         }
         if (!c) continue;
         const col = opts.flip ? W - 1 - q : q, row = opts.flipY ? s.length - 1 - r : r;
-        if (k === 1) this.dot(x + col, y + row, c, a);
+        if (k === 1 && this.S === 1) this.dot(x + col, y + row, c, a);
         else this.rect(x + col * k, y + row * k, k, k, c, a);
       }
   }

@@ -194,15 +194,9 @@ abstract final class CombatVfx {
         case CombatCueKind.explosion:
         case CombatCueKind.bossExplosion:
           final big = v.kind == CombatCueKind.bossExplosion;
-          final r = PixelFx.nearest(const [
-            6,
-            9,
-            13,
-            20,
-            30,
-            42,
-          ], v.radius / PixelFx.dot / 1.3);
-          PixelFx.draw(c, 'boom-fire-$r', at, progress: t);
+          final want = v.radius / PixelFx.dot / 1.3;
+          final r = PixelFx.nearest(const [9, 20, 42], want);
+          PixelFx.draw(c, 'boom-fire-$r', at, progress: t, scale: want / r);
           if (big) PixelFx.draw(c, 'boom-plasma-20', at, progress: t * 1.2);
         case CombatCueKind.area:
           ring(c, at, v.radius * (.7 + .3 * t), col, fade * .45, width: 3);

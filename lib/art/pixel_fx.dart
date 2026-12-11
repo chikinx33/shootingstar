@@ -10,10 +10,15 @@ import 'package:flutter/services.dart';
 /// game's animated effects, baked by `tools/pixelfx_fx` into one atlas pair.
 /// The colour sheet is drawn normally; the light sheet holds the glow and is
 /// added with [BlendMode.plus], so it still shows on the bright daytime
-/// streets. Every sheet pixel is one dot of [dot] world units, drawn with
-/// nearest filtering so the dots stay square.
+/// streets.
+///
+/// v13.1 (user 2026-12-11: bullets and gems looked like small pictures blown
+/// up and broken): the sheets are baked several texels per dot with smooth
+/// edges, each clip records the world units one texel covers
+/// ([PixelClip.unit]), and they are drawn filtered at any scale.
 abstract final class PixelFx {
-  /// World units per dot (chosen 2026-11-04 from the 2/3/4 scale mock-up).
+  /// World units per effect dot (chosen 2026-11-04 from the 2/3/4 scale
+  /// mock-up): the design grid effect sizes are counted in.
   static const double dot = 3;
   static const root = 'assets/art/fx_v15/';
 
@@ -188,6 +193,7 @@ class PixelClip {
   PixelClip._(Map<String, dynamic> j)
     : fps = (j['fps'] as num).toDouble(),
       loop = j['loop'] as bool,
+      unit = (j['unit'] as num?)?.toDouble() ?? PixelFx.dot,
       w = (j['size'] as List)[0] as int,
       h = (j['size'] as List)[1] as int,
       px = (j['pivot'] as List)[0] as int,
@@ -197,6 +203,9 @@ class PixelClip {
           Offset(((f as List)[0] as int).toDouble(), (f[1] as int).toDouble()),
       ];
   final double fps;
+
+  /// World units one sheet texel covers.
+  final double unit;
   final bool loop;
   final int w, h, px, py;
   final List<Offset> frames;
@@ -218,9 +227,9 @@ class PixelBatch {
   var _faded = false;
   int get length => _colors.length;
 
-  static final _colorPaint = Paint()..filterQuality = FilterQuality.none;
+  static final _colorPaint = Paint()..filterQuality = FilterQuality.medium;
   static final _lightPaint = Paint()
-    ..filterQuality = FilterQuality.none
+    ..filterQuality = FilterQuality.medium
     ..blendMode = BlendMode.plus;
 
   void add(
@@ -237,11 +246,10 @@ class PixelBatch {
     if (clip == null) return;
     final i = clip.frameAt(time, progress);
     if (i < 0) return;
-    final s = PixelFx.dot * scale, f = clip.frames[i];
+    final s = clip.unit * scale, f = clip.frames[i];
     final sc = math.cos(rotation) * s, ss = math.sin(rotation) * s;
-    // RSTransform with the pivot as anchor, snapped to the dot grid
-    final tx = (at.dx / PixelFx.dot).roundToDouble() * PixelFx.dot;
-    final ty = (at.dy / PixelFx.dot).roundToDouble() * PixelFx.dot;
+    // RSTransform with the pivot as anchor
+    final tx = at.dx, ty = at.dy;
     _xf.addAll([
       sc,
       ss,

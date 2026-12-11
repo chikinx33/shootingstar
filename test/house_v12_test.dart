@@ -361,7 +361,7 @@ void main() {
       fly(g, 8, until: () => g.enemies.any((e) => e.kind == 0));
       final small = g.enemies.firstWhere((e) => e.kind == 0);
       expect(small.radius, greaterThanOrEqualTo(11 * 1.3));
-      expect(ControlPreferences.followLift, greaterThanOrEqualTo(100));
+      expect(ControlPreferences.followLift, inInclusiveRange(64, 84));
     });
 
     test('some formations come from behind', () async {

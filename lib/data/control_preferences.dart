@@ -21,9 +21,10 @@ class ControlPreferences {
   double get threshold => const [0.0, 5.0, 10.0][deadZone];
 
   /// Finger offset above which the cat settles in follow mode, so the
-  /// thumb never hides the airframe (420-wide view units, about 1.6 cm on a
-  /// phone; v12.4.2 user: 56 still left the cat under the thumb).
-  static const followLift = 104.0;
+  /// thumb never hides the airframe (420-wide view units, about 1.1 cm on a
+  /// phone; v12.4.2 user: 56 still left the cat under the thumb, v13.1 user:
+  /// 104 left it so far up that steering felt loose).
+  static const followLift = 72.0;
 
   /// Drag steering: view units the cat moves per view unit of finger slide.
   double get dragScale => const [.9, 1.15, 1.4][sensitivity];

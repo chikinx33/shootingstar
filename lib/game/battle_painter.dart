@@ -39,7 +39,7 @@ class BattlePainter extends CustomPainter {
     this.showHitCore = false,
   }) : super(repaint: RasterAssets.revision);
 
-  static const _booms = [6, 9, 13, 20, 30, 42];
+  static const _booms = [9, 20, 42];
 
   /// v12.18 (user 2026-11-04: every effect is retro pixel art now): the old
   /// effect cells on the pixel sheets. 0-2 and 15 explode, 3/4/7/14 spark,
@@ -56,13 +56,15 @@ class BattlePainter extends CustomPainter {
   }) {
     switch (index) {
       case 0 || 1 || 2 || 15:
-        final r = PixelFx.nearest(_booms, diameter / 2 / PixelFx.dot / 1.3);
+        final want = diameter / 2 / PixelFx.dot / 1.3;
+        final r = PixelFx.nearest(_booms, want);
         PixelFx.draw(
           canvas,
           'boom-fire-$r',
           at,
           progress: progress,
           opacity: opacity,
+          scale: want / r,
         );
       case 3 || 4 || 7 || 14:
         PixelFx.draw(
@@ -2013,8 +2015,9 @@ class BattlePainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// v12.19 S6: a dark dot-grid backing under every enemy bullet, so the
-  /// pink and violet rounds stay readable over red roofs and flower beds.
+  /// v12.19 S6: a dark backing under every enemy bullet, so the pink and
+  /// violet rounds stay readable over red roofs and flower beds (a smooth
+  /// round shadow since v13.1).
   void _hostileBacking(Canvas canvas, bool Function(Offset, double) onScreen) {
     const d = PixelFx.dot;
     final path = Path();
@@ -2023,50 +2026,22 @@ class BattlePainter extends CustomPainter {
       if (!s.hostile || s.kind == 23 || s.kind == 24) continue;
       if (!onScreen(s.position, s.radius)) continue;
       final big = s.weapon == 'enemy-big';
-      final r = ((big ? 13.0 : math.max(7.0, s.radius * 1.8)) + d) / d;
-      final n = r.ceilToDouble();
-      final cx = (s.position.dx / d).floorToDouble() * d;
-      final cy = (s.position.dy / d).floorToDouble() * d;
-      final half = (n * .62).ceilToDouble();
-      path.addRect(
-        Rect.fromLTRB(
-          cx - half * d,
-          cy - n * d,
-          cx + (half + 1) * d,
-          cy + (n + 1) * d,
-        ),
-      );
-      path.addRect(
-        Rect.fromLTRB(
-          cx - n * d,
-          cy - half * d,
-          cx + (n + 1) * d,
-          cy + (half + 1) * d,
-        ),
-      );
+      final r = (big ? 13.0 : math.max(7.0, s.radius * 1.8)) + d;
+      path.addOval(Rect.fromCircle(center: s.position, radius: r));
       any = true;
     }
     if (any) {
-      canvas.drawPath(path, Paint()..color = const Color(0xB31A0B24));
+      canvas.drawPath(path, Paint()..color = const Color(0x991A0B24));
     }
   }
 
-  /// v12.19 S2: the hit core on the dot grid — a dark plus with a bright
-  /// centre the size of [GameEngine.hitRadius], so the player sees exactly
-  /// what the enemy bullets must touch.
+  /// v12.19 S2: the hit core — a dark ring with a bright centre the size of
+  /// [GameEngine.hitRadius], so the player sees exactly what the enemy
+  /// bullets must touch (smooth since v13.1).
   void _hitCore(Canvas canvas) {
-    const d = PixelFx.dot;
-    final c = Offset(
-      (game.position.dx / d).floorToDouble() * d,
-      (game.position.dy / d).floorToDouble() * d,
-    );
-    final dark = Paint()..color = const Color(0xE01A1030);
-    canvas.drawRect(Rect.fromLTWH(c.dx - d, c.dy - 2 * d, 3 * d, 5 * d), dark);
-    canvas.drawRect(Rect.fromLTWH(c.dx - 2 * d, c.dy - d, 5 * d, 3 * d), dark);
-    canvas.drawRect(
-      Rect.fromLTWH(c.dx - d, c.dy - d, 3 * d, 3 * d),
-      Paint()..color = const Color(0xFFFFFFFF),
-    );
+    final c = game.position, r = game.hitRadius;
+    canvas.drawCircle(c, r + 2.5, Paint()..color = const Color(0xE01A1030));
+    canvas.drawCircle(c, r * .85, Paint()..color = const Color(0xFFFFFFFF));
   }
 
   @override

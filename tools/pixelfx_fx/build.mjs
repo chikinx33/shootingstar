@@ -2,6 +2,10 @@
 // BlendMode.plus, so glow still shows on the bright daytime stages). Frames are trimmed to what any frame of the
 // effect draws, then shelf-packed.
 //
+// v13.1 (user 2026-12-11: the dot bullets and gems looked like small pictures blown up and broken): every effect
+// is sampled `res` texels per dot (catalog RES, or the entry's own `res`) at twice that and box-filtered down, so
+// edges are smooth; each clip records `unit`, the world units one texel covers.
+//
 //   node tools/pixelfx_fx/build.mjs                 every entry in catalog.mjs -> assets/concept/fx_v15 + assets/art/fx_v15
 //   node tools/pixelfx_fx/build.mjs --preview a,b   contact sheets of some entries in .local/pixelfx-preview
 //
@@ -12,11 +16,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createFrame, clearFrame, createFx } from "./core/index.js";
 import { encodePNG } from "./png.mjs";
-import { CATALOG, UI_STILLS } from "./catalog.mjs";
+import { CATALOG, UI_STILLS, DOT, RES } from "./catalog.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
-const ATLAS_W = 2048, GAP = 1;
+const ATLAS_W = 4096, GAP = 2, SUPER = 2;
 
 const args = process.argv.slice(2);
 const previewAt = args.indexOf("--preview");
@@ -32,6 +36,26 @@ function split(frame) {
     if (a) (light[j] = (r * 255) / a), (light[j + 1] = (g * 255) / a), (light[j + 2] = (b * 255) / a), (light[j + 3] = a);
   }
   return { color, light };
+}
+
+/** A frame shrunk q times by averaging q x q blocks (colour weighted by its alpha): the anti-aliasing pass. */
+function shrink(f, q) {
+  if (q === 1) return f;
+  const w = f.w / q, h = f.h / q, out = createFrame(w, h), n = q * q;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0, a = 0, lr = 0, lg = 0, lb = 0;
+      for (let dy = 0; dy < q; dy++)
+        for (let dx = 0; dx < q; dx++) {
+          const i = (y * q + dy) * f.w + x * q + dx, c = f.color[i], l = f.light[i], ca = c >>> 24;
+          r += (c & 255) * ca; g += ((c >>> 8) & 255) * ca; b += ((c >>> 16) & 255) * ca; a += ca;
+          lr += l & 255; lg += (l >>> 8) & 255; lb += (l >>> 16) & 255;
+        }
+      const j = y * w + x;
+      if (a) out.color[j] = (Math.round(a / n) << 24) | (Math.round(b / a) << 16) | (Math.round(g / a) << 8) | Math.round(r / a);
+      if (lr || lg || lb) out.light[j] = (255 << 24) | (Math.round(lb / n) << 16) | (Math.round(lg / n) << 8) | Math.round(lr / n);
+    }
+  return out;
 }
 
 /** Light cut off by the canvas edge shows as a box in the game: ease it out over the last few pixels. */
@@ -50,16 +74,19 @@ function edgeFade(f, E = 6) {
 async function render(entry) {
   const mod = await import(pathToFileURL(join(HERE, "fx", entry.fx + ".js")).href);
   const meta = { fps: 24, loop: false, duration: 1, ...mod.meta };
-  const fps = entry.fps ?? meta.fps, [W, H] = entry.size ?? meta.size, [OX, OY] = entry.origin ?? meta.origin;
+  const fps = entry.fps ?? meta.fps, [W0, H0] = entry.size ?? meta.size, [OX0, OY0] = entry.origin ?? meta.origin;
+  const S = entry.res ?? RES, K = S * SUPER;
+  const W = W0 * S, H = H0 * S, OX = OX0 * S, OY = OY0 * S;
   const n = entry.ui ? 1 : Math.max(1, Math.round(meta.duration * fps));
-  const inst = createFx(mod, { x: OX, y: OY, ...(entry.options ?? {}) });
-  const frame = createFrame(W, H), frames = [];
+  const inst = createFx(mod, { x: OX0 * K, y: OY0 * K, ...(entry.options ?? {}) });
+  const frame = createFrame(W0 * K, H0 * K), frames = [];
+  frame.S = K;
   for (let i = 0; i < n; i++) {
     if (i > 0) inst.update(1 / fps);
     clearFrame(frame);
     inst.draw(frame);
-    edgeFade(frame);
-    frames.push(split(frame));
+    edgeFade(frame, 6 * K);
+    frames.push(split(shrink(frame, SUPER)));
   }
   // trim to the union of what every frame draws, color or light
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -77,7 +104,7 @@ async function render(entry) {
     for (let y = 0; y < h; y++) out.set(src.subarray(((y + y0) * W + x0) * 4, ((y + y0) * W + x1 + 1) * 4), y * w * 4);
     return out;
   };
-  return { entry, fps, loop: !!meta.loop, w, h, px: OX - x0, py: OY - y0, frames: frames.map((f) => ({ color: crop(f.color), light: crop(f.light) })) };
+  return { entry, fps, loop: !!meta.loop, unit: DOT / S, w, h, px: OX - x0, py: OY - y0, frames: frames.map((f) => ({ color: crop(f.color), light: crop(f.light) })) };
 }
 
 function pack(effects) {
@@ -100,10 +127,10 @@ function pack(effects) {
       color.set(c.f.color.subarray(s, s + c.e.w * 4), d);
       light.set(c.f.light.subarray(s, s + c.e.w * 4), d);
     }
-  const json = { version: 1, size: [ATLAS_W, H], effects: {} };
+  const json = { version: 2, size: [ATLAS_W, H], effects: {} };
   for (const e of effects) {
     const mine = cells.filter((c) => c.e === e).sort((a, b) => a.i - b.i);
-    json.effects[e.entry.name] = { fps: e.fps, loop: e.loop, size: [e.w, e.h], pivot: [e.px, e.py], frames: mine.map((c) => [c.x, c.y]) };
+    json.effects[e.entry.name] = { fps: e.fps, loop: e.loop, unit: e.unit, size: [e.w, e.h], pivot: [e.px, e.py], frames: mine.map((c) => [c.x, c.y]) };
   }
   return { W: ATLAS_W, H, color, light, json };
 }
@@ -164,7 +191,7 @@ if (only) {
   const a = pack(effects.filter((e) => !e.entry.ui));
   for (const e of effects.filter((e) => e.entry.ui)) {
     const file = e.entry.name.replace("ui-", "ui_") + ".png";
-    copyFileSync(save(join(ROOT, "assets", "concept", "fx_v15", file), still(e)), save(join(ROOT, "assets", "art", "fx_v15", file), Buffer.alloc(0)));
+    copyFileSync(save(join(ROOT, "assets", "concept", "fx_v15", file), still(e, 1)), save(join(ROOT, "assets", "art", "fx_v15", file), Buffer.alloc(0)));
   }
   const concept = join(ROOT, "assets", "concept", "fx_v15"), art = join(ROOT, "assets", "art", "fx_v15");
   save(join(concept, "fx_color.png"), encodePNG(a.W, a.H, a.color));

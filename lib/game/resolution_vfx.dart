@@ -59,11 +59,13 @@ abstract final class ResolutionVfx {
           Offset(math.cos(angle), math.sin(angle)) *
               foe.radius *
               (.2 + (n % 4) * .23);
+      final size = const [9.0, 13.0, 20.0, 13.0][n % 4];
       PixelFx.draw(
         c,
-        'boom-fire-${const [9, 13, 20, 13][n % 4]}',
+        size > 9 ? 'boom-fire-20' : 'boom-fire-9',
         at,
         progress: phase,
+        scale: size / (size > 9 ? 20 : 9),
       );
     }
     if (t < BossResolution.breakupAt) {
