@@ -717,7 +717,9 @@ class MainStreamShot {
 
 extension MainStream on GameEngine {
   /// Seconds between two rounds of the stream, per cat gun.
-  static const roundGap = {'pulse': .06, 'revolver': .2, 'shotgun': .2};
+  /// v13.1.5 (user 2026-12-18: own bullets far too many and too fast):
+  /// pulse .06 -> .16 s; each round still carries its share of the volley.
+  static const roundGap = {'pulse': .16, 'revolver': .2, 'shotgun': .2};
 
   /// Rounds one volley is split into: about [roundGap] apart (max 6).
   static int pulsesFor(String armament, double interval) =>
@@ -727,10 +729,12 @@ extension MainStream on GameEngine {
 
   /// v12.19 round speed (was 420 / 520 / 420 — under 1 s across the field
   /// felt sluggish and slower than the enemy snipers).
+  /// v13.1.5 (user 2026-12-18): 1250 crossed the screen in 0.6 s and read
+  /// as far too fast; about 1 s across now (reach is kept by the life).
   static double speedFor(String armament) => switch (armament) {
-    'revolver' => 1500,
-    'shotgun' => 1000,
-    _ => 1250,
+    'revolver' => 900,
+    'shotgun' => 650,
+    _ => 760,
   };
   double mainShotSpeed(String armament) => speedFor(armament);
 

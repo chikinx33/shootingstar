@@ -106,7 +106,9 @@ void main() {
       for (final row in active) {
         // v13.1.3: the eased early houses let it live a level longer (14).
         expect(row['level'], inInclusiveRange(5, 14));
-        expect(row['firstDraft'], inInclusiveRange(12, 70));
+        // v13.1.5: fewer, heavier main-gun rounds waste less on overkill,
+        // so the first draft can come a little sooner (about 10 s).
+        expect(row['firstDraft'], inInclusiveRange(9, 70));
         expect(row['drafts'], (row['level'] as int) - 1);
         expect(row['bossSeconds'], inInclusiveRange(8, 80));
         expect(row['peakCrystals'], lessThan(100));
