@@ -16,6 +16,35 @@ GameEngine arena(int stage, int loop, {double reduction = 0}) => GameEngine(
 )..upgrades.clear();
 
 void main() {
+  test('house shots carry base damage even at elevated threat', () {
+    final g = arena(0, 3);
+    expect(g.threat, greaterThan(1));
+    final scout = Foe(g.houseBossHome, 100, 0, 10, 0)
+      ..path = WavePath((_) => const Offset(210, 120), 5);
+    g.followPath(scout, 1);
+    expect(g.shots.single.damage, 7);
+    g.shots.clear();
+
+    final elite = Foe(g.houseBossHome, 100, 0, 20, 2)..pathTime = 3;
+    g.eliteAttack(elite, 2);
+    expect(g.shots.first.damage, 9);
+    g.shots.clear();
+
+    final boss = Foe(g.houseBossHome, 100, 0, 40, 3);
+    g.enemies.add(boss);
+    g.updateHouseBoss(2);
+    expect(g.shots.first.damage, 12);
+    expect(g.shots.last.damage, closeTo(12 * .4, .00001));
+    g.shots.clear();
+
+    final turret = Foe(g.houseBossHome, 100, 0, 20, 2)
+      ..anchor = boss
+      ..partKind = 1
+      ..attackClock = 0;
+    g.followAnchor(turret, .01);
+    expect(g.shots.first.damage, 13.5);
+  });
+
   test('boss contact, environment and ordnance share one bounded threat factor', () {
     for (final stage in [0, 49, 99]) {
       for (final loop in [0, 3, 9999]) {

@@ -451,7 +451,7 @@ extension HouseWaves on GameEngine {
       set,
       dt,
       tempo: (e.hp < e.maxHp * .5 ? .8 : 1) * (gentleOpening ? 1.3 : 1),
-      damage: 9 * threat,
+      damage: 9,
       limit: 140,
     );
   }
@@ -507,7 +507,7 @@ extension HouseWaves on GameEngine {
       stage.sector + worldIndex * 2 >= 5,
     );
     if (pattern != null) {
-      runDanmaku(e, pattern, dt, damage: 7 * threat, limit: hostileShotLimit);
+      runDanmaku(e, pattern, dt, damage: 7, limit: hostileShotLimit);
       return;
     }
     e.attackClock -= dt;

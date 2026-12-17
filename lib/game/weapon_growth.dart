@@ -214,10 +214,15 @@ extension WeaponGrowth on GameEngine {
 
   List<UpgradeChoice> growthChoices() {
     final out = <UpgradeChoice>[];
+    // Filter the target before comparing bays or prefixing the card id.
+    final weapons = [
+      for (final id in growthWeapons)
+        if (!id.startsWith('part:') || partAttached(id.substring(5))) id,
+    ];
     // v12.9 (user 2026-10-25: the same card twice in one draft): when one
     // part sits in two bays, only the less grown bay is offered.
     final offered = <String, String>{};
-    for (final id in growthWeapons) {
+    for (final id in weapons) {
       final key = planKey(id);
       if (key == null || ult(id) || dropOnlyGrowth(id)) continue;
       if (enh(id) >= 3 && evo(id) >= 3) continue; // its ultimate always shows
@@ -226,7 +231,7 @@ extension WeaponGrowth on GameEngine {
         offered[key] = id;
       }
     }
-    for (final id in growthWeapons) {
+    for (final id in weapons) {
       final key = planKey(id);
       if (key == null || ult(id) || dropOnlyGrowth(id)) continue;
       final ready = enh(id) >= 3 && evo(id) >= 3;

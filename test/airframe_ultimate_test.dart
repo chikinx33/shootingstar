@@ -129,6 +129,54 @@ void main() {
     },
   );
 
+  test('shed weapons cannot grow or hide an attached copy', () {
+    final g = craft(
+      0,
+      parts: {
+        'W1': OwnedModulePart('front', 'gun_vulcan', 1),
+        'W3': OwnedModulePart('rear', 'gun_vulcan', 1),
+      },
+    )..startDisassembled();
+    g.growthEnhance['part:W1'] = 1;
+    g.growthEnhance['part:W3'] = 2;
+    Iterable<String> cards() =>
+        g.growthChoices().map((c) => c.id).where((id) => id.contains('|part:'));
+    expect(cards(), isEmpty);
+    g.attached.add('W3');
+    expect(cards(), unorderedEquals(['enh|part:W3', 'evo|part:W3']));
+    g.growthEnhance['part:W1'] = 3;
+    g.growthEvolve['part:W1'] = 3;
+    expect(cards(), isNot(contains('ult|part:W1')));
+    g.attached.add('W1');
+    expect(cards(), contains('ult|part:W1'));
+  });
+
+  test('a merge keeps the guaranteed ultimate and three distinct cards', () {
+    final g =
+        craft(
+            0,
+            parts: {
+              'W1': OwnedModulePart('front', 'gun_vulcan', 1),
+              'W3': OwnedModulePart('rear', 'gun_vulcan', 1),
+            },
+          )
+          ..startDisassembled()
+          ..firstFlight = true;
+    for (final mount in ['W1', 'W3']) {
+      g.attached.add(mount);
+      g.growthEnhance['part:$mount'] = 3;
+      g.growthEvolve['part:$mount'] = 3;
+    }
+    g.crystals.add(ExperienceCrystal.at(g.position, g.xpNeeded));
+    g.update(.01);
+    expect(g.choices.first.growth, 'merge');
+    do {
+      expect(g.choices.where((c) => c.growth == 'ult'), hasLength(1));
+      expect(g.choices.map((c) => c.title).toSet(), hasLength(3));
+      expect(g.choices.map((c) => c.id).toSet(), hasLength(3));
+    } while (g.rerollChoices());
+  });
+
   test('without wings gems are only taken by touch; magnet skill waits', () {
     final g = craft(0)..xpNeeded = 1e9;
     g.startDisassembled();

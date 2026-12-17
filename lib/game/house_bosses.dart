@@ -159,7 +159,7 @@ extension HouseBosses on GameEngine {
       Shot(
         at,
         _direction(angle) * speed,
-        13.5 * threat,
+        13.5,
         kind,
         weapon: 'boss-volley',
         life: 6,
@@ -189,6 +189,6 @@ extension HouseBosses on GameEngine {
     // each phase several parts firing on their own cycles.
     final set = BossPatterns.forStage(stageIndex);
     final phase = houseBossPhase(b, set);
-    runDanmaku(b, set.phases[phase].emits, dt, damage: 12 * threat, limit: 200);
+    runDanmaku(b, set.phases[phase].emits, dt, damage: 12, limit: 200);
   }
 }

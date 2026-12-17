@@ -206,10 +206,14 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
           return;
         }
         profile.applyPurchase(item, hash, DateTime.now());
-        await profile.save();
-        status = '${shopProducts[item]!.title} 지급 완료';
       }
-      // Finish only after the save holds the reward.
+      // A redelivered token may only be in memory after a failed write.
+      await profile.save();
+      if (profile.saveError != null) {
+        status = '구매 보상을 저장하지 못했습니다. 다음 실행 때 다시 지급합니다.';
+        return;
+      }
+      status = '${shopProducts[item]!.title} 지급 완료';
       await platform.complete(purchase, consume: consumable);
     } catch (_) {
       status = '구매 확인을 마치지 못했습니다. 다음 실행 때 다시 확인합니다.';

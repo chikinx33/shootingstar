@@ -691,11 +691,7 @@ extension ShipModuleCombat on GameEngine {
   void _offerModuleChoices({Set<String> exclude = const {}}) {
     // v12: weapon cards are enhance / evolve / ultimate steps
     // (weapon_growth.dart); passives stay as they were.
-    // weapons still shed in flight cannot grow yet (v12.16)
-    final growth = [
-      for (final c in growthChoices())
-        if (!c.id.startsWith('part:') || partAttached(c.id.substring(5))) c,
-    ];
+    final growth = growthChoices();
     final pool = <UpgradeChoice>[...growth];
     // v12.17: no movement-speed skill; the magnet skill only once the
     // wings (the gem intake) are on the craft
@@ -710,35 +706,43 @@ extension ShipModuleCombat on GameEngine {
         const UpgradeChoice('repair', '응급 수리', '최대 체력의 30% 회복', 'repair'),
       );
     pool.shuffle(random);
-    final fresh = pool.where((c) => !exclude.contains(c.id)).toList();
-    // three different names: one weapon never fills two cards of a draft
+    final fresh = pool.where((c) => !exclude.contains(c.id));
+    // Reserve the merge and ready ultimates before filling the other slots.
+    final merge = rollMergeChoice();
     final picks = <UpgradeChoice>[];
-    for (final c in fresh.isNotEmpty ? fresh : pool) {
+    for (final c in [
+      if (merge != null && !exclude.contains(merge.id)) merge,
+      ...growth.where((c) => c.growth == 'ult'),
+      ...fresh,
+      if (exclude.isNotEmpty) ...pool,
+    ]) {
       if (picks.length == 3) break;
       if (picks.every((p) => p.title != c.title)) picks.add(c);
     }
-    // a finished weapon's ultimate always shows up
-    for (final ultimate in growth.where((c) => c.growth == 'ult')) {
-      if (picks.contains(ultimate)) continue;
-      picks[picks.length - 1] = ultimate;
-      break;
-    }
     // at least one weapon card in every draw
+    // (never by replacing the reserved merge card)
     if (!picks.any((c) => c.growth.isNotEmpty)) {
+      final slot = picks.length < 3
+          ? picks.length
+          : picks.lastIndexWhere((p) => !p.id.startsWith('merge:'));
       final weapons = growth
           .where(
             (c) =>
                 !exclude.contains(c.id) &&
-                picks.skip(1).every((p) => p.title != c.title),
+                [
+                  for (var i = 0; i < picks.length; i++)
+                    if (i != slot) picks[i],
+                ].every((p) => p.title != c.title),
           )
           .toList();
-      if (weapons.isNotEmpty)
-        picks[0] = weapons[random.nextInt(weapons.length)];
-    }
-    // a random shed part always comes back as one of the cards
-    final merge = rollMergeChoice();
-    if (merge != null && !exclude.contains(merge.id) && picks.isNotEmpty) {
-      picks[0] = merge;
+      if (slot >= 0 && weapons.isNotEmpty) {
+        final weapon = weapons[random.nextInt(weapons.length)];
+        if (slot == picks.length) {
+          picks.add(weapon);
+        } else {
+          picks[slot] = weapon;
+        }
+      }
     }
     choices = picks;
     input = Offset.zero;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shootingstar/data/cloud_sync.dart';
 import 'package:shootingstar/data/online_api.dart';
 import 'package:shootingstar/data/profile.dart';
@@ -62,6 +63,21 @@ class FixturePlatform implements CommercePlatform {
   @override
   void dispose() {
     events.close();
+  }
+}
+
+class RetryStore extends InMemorySharedPreferencesStore {
+  RetryStore() : super.withData({});
+  bool reject = true;
+  int writes = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (key == 'flutter.${Profile.storageKey}') {
+      writes++;
+      if (reject) return false;
+    }
+    return super.setValue(valueType, key, value);
   }
 }
 
@@ -174,6 +190,48 @@ void main() {
       await flush();
       expect(p.shop.supporterOwned, isTrue);
       expect(platform.completed.last, ('purr_supporter_frame', false));
+    },
+  );
+
+  test(
+    'failed saves defer consumption and redelivery pays only once',
+    () async {
+      final (p, api, platform, store) = await setup();
+      final storage = RetryStore();
+      final original = SharedPreferencesStorePlatform.instance;
+      addTearDown(() => SharedPreferencesStorePlatform.instance = original);
+      SharedPreferencesStorePlatform.instance = storage;
+      final dust = p.blueprints;
+      final retry = bought(
+        ShopItem.monthly,
+        'retry',
+        StorePurchaseStatus.restored,
+      );
+      platform.events.add(
+        bought(ShopItem.monthly, 'retry', StorePurchaseStatus.purchased),
+      );
+      await flush();
+      expect(p.saveError, isNotNull);
+      expect(store.status, contains('저장하지 못했습니다'));
+      expect(platform.completed, isEmpty);
+      expect(p.blueprints, dust + 20);
+      final until = p.shop.monthlyUntil;
+      final attempts = storage.writes;
+
+      platform.events.add(retry);
+      await flush();
+      expect(storage.writes, greaterThan(attempts));
+      expect(platform.completed, isEmpty);
+
+      storage.reject = false;
+      platform.events.add(retry);
+      await flush();
+      expect(p.saveError, isNull);
+      expect(platform.completed.single, ('purr_monthly_snacks', true));
+      expect(api.verifies, 1);
+      expect(p.shop.tokens, hasLength(1));
+      expect(p.blueprints, dust + 20);
+      expect(p.shop.monthlyUntil, until);
     },
   );
 
