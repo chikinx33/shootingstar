@@ -62,7 +62,9 @@ def open_local_play(run_dir):
     flags = 0
     if os.name == 'nt':
         flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-    command = [sys.executable, str(ROOT / 'tools/play_web.py')]
+    # No system browser: the trial is shown in the Claude app's own browser pane
+    # (user 2026-12-18), opened by the agent with preview_start pc-trial.
+    command = [sys.executable, str(ROOT / 'tools/play_web.py'), '--no-browser']
     with log.open('w', encoding='utf-8') as output:
         try:
             subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -76,7 +78,7 @@ def open_local_play(run_dir):
         found = re.search(r'(?:Shootingstar(?: is already running)?): (http://127\.0\.0\.1:\d+)',
                           log.read_text(encoding='utf-8', errors='replace'))
         if found:
-            print(f'PC trial opened: {found[1]} (deployment continues)', flush=True)
+            print(f'PC trial ready: {found[1]} (open it in the app browser pane; deployment continues)', flush=True)
             return found[1]
         time.sleep(0.2)
     print(f'PC trial launcher did not report a URL; see {log}', flush=True)

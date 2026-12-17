@@ -24,7 +24,7 @@ switch ($Action) {
   'build-web' { Invoke-QuickWeb -ModeArgs @('--build-only') }
   'quick-web' { Invoke-QuickWeb }
   'deploy-web' { Invoke-QuickWeb -ModeArgs @('--deploy') }
-  'play' { python tools/play_web.py }
+  'play' { python tools/play_web.py --no-browser }
   'store-readiness' { python tools/google_play_readiness.py }
   'build-apk' { throw '사용자 지침: 게임 완성 전 APK 빌드 금지. 사용자의 명시적 변경 전에는 웹으로 검증하세요.' }
 }
