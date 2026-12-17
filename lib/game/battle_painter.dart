@@ -187,18 +187,43 @@ class BattlePainter extends CustomPainter {
     );
   }
 
-  void _gauge(Canvas canvas, Offset at, double width, double value) {
-    RasterAssets.panel(
-      canvas,
-      4,
-      Rect.fromLTWH(at.dx - width / 2, at.dy, width, 4),
-      border: 1,
+  /// A thin health bar: dark track, coloured fill, outline on top.
+  /// (v13.1.3 user 2026-12-18: the mid-boss bar showed nothing; the
+  /// 4 px sticker panels were all outline, so the fill never showed.)
+  void _gauge(
+    Canvas canvas,
+    Offset at,
+    double width,
+    double value, {
+    double height = 5,
+    Color fill = const Color(0xFFFF6B7A),
+  }) {
+    final track = RRect.fromRectAndRadius(
+      Rect.fromLTWH(at.dx - width / 2, at.dy, width, height),
+      Radius.circular(height / 2),
     );
-    RasterAssets.panel(
-      canvas,
-      2,
-      Rect.fromLTWH(at.dx - width / 2, at.dy, width * value.clamp(0, 1), 4),
-      border: 1,
+    canvas.drawRRect(track, Paint()..color = const Color(0xCC1B1530));
+    final v = value.clamp(0.0, 1.0);
+    if (v > 0) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            at.dx - width / 2,
+            at.dy,
+            math.max(width * v, height),
+            height,
+          ),
+          Radius.circular(height / 2),
+        ),
+        Paint()..color = fill,
+      );
+    }
+    canvas.drawRRect(
+      track,
+      Paint()
+        ..color = const Color(0xFF2A1F3D)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
     );
   }
 
@@ -1799,9 +1824,11 @@ class BattlePainter extends CustomPainter {
         // mid-boss: always-on wide health bar with its title
         _gauge(
           canvas,
-          e.position - Offset(0, e.radius + 12),
-          e.radius * 2.6,
+          e.position - Offset(0, e.radius + 14),
+          math.max(e.radius * 2.6, 72),
           e.hp / e.maxHp,
+          height: 8,
+          fill: const Color(0xFFFF4F6A),
         );
         final title = TextPainter(
           text: TextSpan(
@@ -1817,7 +1844,7 @@ class BattlePainter extends CustomPainter {
         )..layout();
         title.paint(
           canvas,
-          e.position - Offset(title.width / 2, e.radius + 30),
+          e.position - Offset(title.width / 2, e.radius + 32),
         );
       } else if (e.kind >= 2 && e.hp < e.maxHp) {
         _gauge(

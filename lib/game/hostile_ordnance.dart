@@ -41,7 +41,8 @@ extension HostileOrdnance on GameEngine {
         final turn = (missile ? .85 : 1.25) * dt;
         s.velocity =
             _direction(heading + difference.clamp(-turn, turn)) *
-            (missile ? 180 : 140);
+            (missile ? 180 : 140) *
+            earlySpeed;
       }
       s.position += s.velocity * dt;
       if ((position - s.position).distance < s.radius + hitRadius) {

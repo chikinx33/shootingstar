@@ -220,6 +220,9 @@ void main() {
           (r) =>
               r['active'] == false &&
               r['victory'] == true &&
+              // v13.1.3 (user 2026-12-18): 1-1 is eased in on purpose, so
+              // only it may be won without moving
+              r['stage'] != 0 &&
               (r['partLevel'] != 40 || r['stage'] == 99),
         ),
         isEmpty,

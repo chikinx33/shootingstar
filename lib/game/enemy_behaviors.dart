@@ -177,9 +177,11 @@ extension EnemyBehaviors on GameEngine {
   int get hostileShotLimit =>
       (44 + worldIndex * 4 + stage.sector).clamp(44, 90);
 
+  int get _directShotLimit => earlyLimit(hostileShotLimit);
+
   bool _enemyFire(Foe e) {
     if (!_enemyCanFire(e) ||
-        shots.where((s) => s.hostile).length >= hostileShotLimit) {
+        shots.where((s) => s.hostile).length >= _directShotLimit) {
       return false;
     }
     final weapon = content.enemyDoctrines[e.role]!.weapon;
@@ -194,13 +196,14 @@ extension EnemyBehaviors on GameEngine {
             : 1;
         for (
           int i = 0;
-          i < count && shots.where((s) => s.hostile).length < hostileShotLimit;
+          i < count && shots.where((s) => s.hostile).length < _directShotLimit;
           i++
         ) {
           shots.add(
             Shot(
               e.position,
-              _direction(angle + (i - (count - 1) / 2) * .18) * 135,
+              _direction(angle + (i - (count - 1) / 2) * .18) *
+                  (135 * earlySpeed),
               6,
               4,
               // a spread (splitter/weaver) shows as orbs, a single shot a bar
@@ -228,7 +231,7 @@ extension EnemyBehaviors on GameEngine {
         shots.add(
           Shot(
             e.position,
-            aim * 180,
+            aim * (180 * earlySpeed),
             10,
             20,
             weapon: 'enemy-missile',

@@ -2,6 +2,7 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -396,12 +397,15 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   /// Follow-touch steering: the cat flies to just above the finger.
-  void _follow(Offset local, double width) {
+  /// A mouse hides nothing, so the craft goes right under the cursor
+  /// (v13.1.3 user 2026-12-18: the click point sat too far from the craft).
+  void _follow(Offset local, double width, PointerDeviceKind kind) {
     final view = local * (420 / width);
+    final lift = kind == PointerDeviceKind.mouse
+        ? 0.0
+        : ControlPreferences.followLift;
     game.steerGlide = true;
-    game.steerTarget = game.screenToField(
-      view - const Offset(0, ControlPreferences.followLift),
-    );
+    game.steerTarget = game.screenToField(view - Offset(0, lift));
     _stick = local;
   }
 
@@ -635,6 +639,7 @@ class _BattleScreenState extends State<BattleScreen>
                                           _follow(
                                             e.localPosition,
                                             bounds.maxWidth,
+                                            e.kind,
                                           );
                                           return;
                                         }
@@ -657,6 +662,7 @@ class _BattleScreenState extends State<BattleScreen>
                                           _follow(
                                             e.localPosition,
                                             bounds.maxWidth,
+                                            e.kind,
                                           );
                                           return;
                                         }

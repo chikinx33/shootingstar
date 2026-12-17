@@ -527,7 +527,8 @@ extension HouseWaves on GameEngine {
       e.attackClock =
           doctrine.cooldown *
           (1.15 + random.nextDouble() * .8) *
-          (1 - math.min(.4, depth * .035));
+          (1 - math.min(.4, depth * .035)) *
+          earlyTempo;
     }
   }
 }

@@ -38,6 +38,27 @@ extension Danmaku on GameEngine {
   /// Pixels per reference unit (the reference screen is ~9 units tall).
   double get danmakuUnit => viewportHeight / 9;
 
+  /// v13.1.3 (user 2026-12-18: from the very start too many bullets, too
+  /// fast): 0 on 1-1, rising to 1 by 1-7. Early houses fire less often,
+  /// a little slower and with fewer bullets up at once; 1-7 on and every
+  /// later world are unchanged.
+  double get earlyEase =>
+      ((stage.sector + worldIndex * 2) / 6).clamp(0.0, 1.0);
+
+  /// Firing cycles stretch up to 1.6x on 1-1.
+  double get earlyTempo => 1 + .6 * (1 - earlyEase);
+
+  /// Bullet speed drops up to 20% on 1-1.
+  double get earlySpeed => .8 + .2 * earlyEase;
+
+  /// Bullets up at once drop up to 45% on 1-1.
+  int earlyLimit(int limit) => (limit * (.55 + .45 * earlyEase)).round();
+
+  /// Long streams and bursts are cut up to half on 1-1 (12 rounds -> 6).
+  int earlyVolleys(int volleys) => volleys <= 1
+      ? volleys
+      : math.max(1, (volleys * (.5 + .5 * earlyEase)).round());
+
   /// Runs [set] for [f] this frame. A different set (a new boss phase)
   /// restarts its emitters. [tempo] scales cycles and gaps (rage < 1).
   void runDanmaku(
@@ -52,6 +73,8 @@ extension Danmaku on GameEngine {
     if (run == null || !identical(run.set, set)) {
       run = _danmakuRuns[f] = _DanmakuRun(set);
     }
+    tempo *= earlyTempo;
+    limit = earlyLimit(limit);
     for (final r in run.runs) {
       _stepEmit(f, r, dt, tempo, damage, limit);
     }
@@ -99,7 +122,7 @@ extension Danmaku on GameEngine {
         );
         dangerLines.add(r.line!);
       } else {
-        r.left = e.volleys;
+        r.left = earlyVolleys(e.volleys);
         r.gap = 0;
       }
     }
@@ -113,7 +136,7 @@ extension Danmaku on GameEngine {
         if (e.look == BulletLook.beam) {
           _fireBeam(origin, _volleyAngle(r, 0), e, damage);
         } else {
-          r.left = e.volleys;
+          r.left = earlyVolleys(e.volleys);
           r.gap = 0;
         }
       }
@@ -162,14 +185,17 @@ extension Danmaku on GameEngine {
         a += e.jitter * math.pi / 180 * (random.nextDouble() * 2 - 1);
       }
       final speed =
-          e.speed * unit * (1 + e.speedJitter * (random.nextDouble() * 2 - 1));
+          e.speed *
+          unit *
+          earlySpeed *
+          (1 + e.speedJitter * (random.nextDouble() * 2 - 1));
       final hit = damage * e.dmg;
       final dir = _direction(a);
       if (e.look == BulletLook.missile) {
         shots.add(
           Shot(
             at,
-            dir * 180,
+            dir * (180 * earlySpeed),
             hit,
             20,
             weapon: 'enemy-missile',

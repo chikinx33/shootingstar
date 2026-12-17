@@ -104,7 +104,8 @@ void main() {
       // v12.19: the stream gun clears more of each wave, so the developed
       // flight can reach one level more (13).
       for (final row in active) {
-        expect(row['level'], inInclusiveRange(5, 13));
+        // v13.1.3: the eased early houses let it live a level longer (14).
+        expect(row['level'], inInclusiveRange(5, 14));
         expect(row['firstDraft'], inInclusiveRange(12, 70));
         expect(row['drafts'], (row['level'] as int) - 1);
         expect(row['bossSeconds'], inInclusiveRange(8, 80));
