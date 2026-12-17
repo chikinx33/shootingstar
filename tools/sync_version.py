@@ -11,11 +11,17 @@ parser.add_argument('--check', action='store_true', help='Read-only consistency 
 args = parser.parse_args()
 if args.version and (args.check or not re.fullmatch(r'\d+\.\d+\.\d+\+\d+', args.version)):
     parser.error('--version requires major.minor.patch+build and cannot accompany --check')
+def write_keeping_newlines(path, text):
+    """Keep each file's existing line endings (LF files stayed LF only on non-Windows before)."""
+    newline = '\r\n' if path.exists() and b'\r\n' in path.read_bytes() else '\n'
+    path.write_text(text, encoding='utf-8', newline=newline)
+
+
 pubspec = ROOT / 'pubspec.yaml'
 source = pubspec.read_text(encoding='utf-8')
 if args.version:
     source = re.sub(r'^version: .+$', 'version: ' + args.version, source, flags=re.M)
-    pubspec.write_text(source, encoding='utf-8')
+    write_keeping_newlines(pubspec, source)
 version, build = re.search(r'^version: (\d+\.\d+\.\d+)\+(\d+)\s*$', source, re.M).groups()
 label = f'v{version}'
 dart = (
@@ -42,7 +48,7 @@ for path, expected in outputs.items():
     if not path.exists() or path.read_text(encoding='utf-8') != expected:
         stale.append(str(path.relative_to(ROOT)))
         if not args.check:
-            path.write_text(expected, encoding='utf-8')
+            write_keeping_newlines(path, expected)
 if args.check and stale:
     sys.exit('Version mismatch: ' + ', '.join(stale) + '. Run python tools/sync_version.py')
 print(f'Version {"checked" if args.check else "synced"}: {label}')

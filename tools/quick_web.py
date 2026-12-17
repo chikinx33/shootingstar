@@ -51,6 +51,38 @@ def preview():
             thread.join()
 
 
+def open_local_play(run_dir):
+    """Open the PC trial build (tools/play_web.py) without waiting for deployment.
+
+    The launcher keeps running after this script exits and serves build/web with
+    no-cache, so a later rebuild is picked up by simply reloading the page. When
+    it is already running it only opens the browser again.
+    """
+    log = run_dir / 'play-web.log'
+    flags = 0
+    if os.name == 'nt':
+        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    command = [sys.executable, str(ROOT / 'tools/play_web.py')]
+    with log.open('w', encoding='utf-8') as output:
+        try:
+            subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             creationflags=flags | getattr(subprocess, 'CREATE_BREAKAWAY_FROM_JOB', 0), close_fds=True)
+        except OSError:
+            # Some hosts forbid leaving their job object; the launcher still works inside it.
+            subprocess.Popen(command, cwd=ROOT, stdout=output, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             creationflags=flags, close_fds=True)
+    deadline = time.time() + 8
+    while time.time() < deadline:
+        found = re.search(r'(?:Shootingstar(?: is already running)?): (http://127\.0\.0\.1:\d+)',
+                          log.read_text(encoding='utf-8', errors='replace'))
+        if found:
+            print(f'PC trial opened: {found[1]} (deployment continues)', flush=True)
+            return found[1]
+        time.sleep(0.2)
+    print(f'PC trial launcher did not report a URL; see {log}', flush=True)
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--version')
@@ -62,7 +94,11 @@ def main():
     parser.add_argument('--analyze', action='store_true', help='Analyze lib once with Dart; no stalled Flutter analyzer retries')
     parser.add_argument('--access-blocked-report', type=Path, help='Reuse an already recorded Access block; still verify the active Worker and API')
     parser.add_argument('--test', action='append', default=[], help='Only the related Flutter test file; repeat as needed')
+    parser.add_argument('--play', action=argparse.BooleanOptionalAction, default=None,
+                        help='Open the PC trial build right after the build, before smoke/deploy (default: on with --deploy)')
     args = parser.parse_args()
+    if args.play is None:
+        args.play = args.deploy
     if args.checks_only and (args.deploy or args.build_only or args.verify_only):
         parser.error('--checks-only cannot be combined with build/deploy/verify modes')
     if args.test_name and not args.test:
@@ -150,6 +186,8 @@ def main():
                 run('build', [flutter, '--no-version-check', 'build', 'web', '--release', '--no-pub',
                     '--no-web-resources-cdn', '--no-wasm-dry-run', '-O2', '--target', 'lib/main.dart'], 180)
                 record(ROOT, sdk)
+            if args.play:
+                report['playUrl'] = open_local_play(run_dir)
         if not args.build_only and not args.verify_only and not args.checks_only:
             with preview() as url:
                 env['QA_URL'] = url

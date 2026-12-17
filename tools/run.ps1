@@ -1,4 +1,4 @@
-param([ValidateSet('web','test','test-full','build-web','quick-web','deploy-web','store-readiness','build-apk')][string]$Action='web', [string]$Version, [string[]]$TestFile, [string]$TestName, [switch]$Analyze)
+param([ValidateSet('web','test','test-full','build-web','quick-web','deploy-web','play','store-readiness','build-apk')][string]$Action='web', [string]$Version, [string[]]$TestFile, [string]$TestName, [switch]$Analyze)
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 # Keep native plugin source paths ASCII-only and on the project's drive.
@@ -24,6 +24,7 @@ switch ($Action) {
   'build-web' { Invoke-QuickWeb -ModeArgs @('--build-only') }
   'quick-web' { Invoke-QuickWeb }
   'deploy-web' { Invoke-QuickWeb -ModeArgs @('--deploy') }
+  'play' { python tools/play_web.py }
   'store-readiness' { python tools/google_play_readiness.py }
   'build-apk' { throw '사용자 지침: 게임 완성 전 APK 빌드 금지. 사용자의 명시적 변경 전에는 웹으로 검증하세요.' }
 }
