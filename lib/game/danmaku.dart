@@ -38,26 +38,29 @@ extension Danmaku on GameEngine {
   /// Pixels per reference unit (the reference screen is ~9 units tall).
   double get danmakuUnit => viewportHeight / 9;
 
-  /// v13.1.3 (user 2026-12-18: from the very start too many bullets, too
-  /// fast): 0 on 1-1, rising to 1 by 1-7. Early houses fire less often,
-  /// a little slower and with fewer bullets up at once; 1-7 on and every
-  /// later world are unchanged.
+  /// v13.1.3-4 (user 2026-12-18: from the very start too many bullets, too
+  /// fast; then "더 줄여"): 0 on 1-1, rising to 1 by 1-9. Early houses
+  /// fire less often, slower, with fewer shooters and fewer bullets up at
+  /// once; 1-9 on and every later world are unchanged.
   double get earlyEase =>
-      ((stage.sector + worldIndex * 2) / 6).clamp(0.0, 1.0);
+      ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
 
-  /// Firing cycles stretch up to 1.6x on 1-1.
-  double get earlyTempo => 1 + .6 * (1 - earlyEase);
+  /// Firing cycles stretch up to 2x on 1-1.
+  double get earlyTempo => 2 - earlyEase;
 
-  /// Bullet speed drops up to 20% on 1-1.
-  double get earlySpeed => .8 + .2 * earlyEase;
+  /// Bullet speed drops up to 25% on 1-1.
+  double get earlySpeed => .75 + .25 * earlyEase;
 
-  /// Bullets up at once drop up to 45% on 1-1.
-  int earlyLimit(int limit) => (limit * (.55 + .45 * earlyEase)).round();
+  /// Bullets up at once drop up to 55% on 1-1.
+  int earlyLimit(int limit) => (limit * (.45 + .55 * earlyEase)).round();
 
-  /// Long streams and bursts are cut up to half on 1-1 (12 rounds -> 6).
+  /// Long streams and bursts are cut up to 60% on 1-1 (12 rounds -> 5).
   int earlyVolleys(int volleys) => volleys <= 1
       ? volleys
-      : math.max(1, (volleys * (.5 + .5 * earlyEase)).round());
+      : math.max(1, (volleys * (.4 + .6 * earlyEase)).round());
+
+  /// Share of wave enemies that shoot at all: 40% on 1-1.
+  double get earlyShooters => .4 + .6 * earlyEase;
 
   /// Runs [set] for [f] this frame. A different set (a new boss phase)
   /// restarts its emitters. [tempo] scales cycles and gaps (rage < 1).

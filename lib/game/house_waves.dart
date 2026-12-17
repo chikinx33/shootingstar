@@ -296,21 +296,23 @@ extension HouseWaves on GameEngine {
       case WaveKind.hover:
         // A mid-boss: one big elite gunship weaving a figure-eight with two
         // escorts. It cycles four bullet patterns (see [eliteAttack]).
+        // v13.1.4: in the early houses it leaves sooner (16 s on 1-1).
+        final stay = 16 + 10 * earlyEase;
         paths.add((
           content.EnemyRole.bulwark,
           WavePath((t) {
             if (t < 2.4) {
               return Offset(210, -70 + (h * .2 + 70) * _easeOut(t / 2.4));
             }
-            if (t < 26) {
+            if (t < stay) {
               final u = t - 2.4;
               return Offset(
                 210 + math.sin(u * .55) * 120,
                 h * .2 + math.sin(u * 1.1) * h * .05,
               );
             }
-            return Offset(210, h * .2 - (t - 26) * 120);
-          }, 28),
+            return Offset(210, h * .2 - (t - stay) * 120);
+          }, stay + 2),
         ));
         for (final side in [-1.0, 1.0]) {
           paths.add((
@@ -375,7 +377,8 @@ extension HouseWaves on GameEngine {
         ..path = path
         ..pathTime = -path.delay
         ..attackClock =
-            (kind == WaveKind.rear ? 2.6 : 1.2) + random.nextDouble() * 1.4;
+            (kind == WaveKind.rear ? 2.6 : 1.2) + random.nextDouble() * 1.4
+        ..holdFire = random.nextDouble() >= earlyShooters;
       if (kind == WaveKind.hover && role == content.EnemyRole.bulwark) {
         foe
           ..elite = true
@@ -439,9 +442,11 @@ extension HouseWaves on GameEngine {
     // M1-M6) on the reference tempo ladder base / difficult / crazy, a
     // little faster below half health.
     final depth = stage.sector + worldIndex * 2;
-    final tier = depth < 3
+    // v13.1.4 (user 2026-12-18 "더 줄여"): the harder sets come two
+    // houses later (was 3 / 7), so 1-4 and 1-5 keep the base set.
+    final tier = depth < 5
         ? 0
-        : depth < 7
+        : depth < 8
         ? 1
         : 2;
     final set =
@@ -492,6 +497,10 @@ extension HouseWaves on GameEngine {
     }
     if (e.elite) {
       eliteAttack(e, dt);
+      return;
+    }
+    if (e.holdFire) {
+      e.tell = 0;
       return;
     }
     // shoot only while inside the screen, aimed at the cat

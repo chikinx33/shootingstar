@@ -88,6 +88,9 @@ class Foe {
   double pathTime = 0;
   // v12.4 mid-boss: an elite of a hover wave with its own attack cycle.
   bool elite = false;
+
+  /// v13.1.4: an early-house wave enemy that only flies through.
+  bool holdFire = false;
   int elitePattern = 0, eliteVolley = 0;
   double eliteTimer = 0, eliteSpin = 0;
   // v12 fortress boss parts ride on [anchor] at [mount]; 1 turret, 2 shield.
