@@ -48,6 +48,13 @@ void main() {
     );
   });
 
+  test('armor waits for the support device to dock in flight', () {
+    final g = flight({'S1': 'armor'})..startDisassembled();
+    expect(g.moduleArmorReduction, 0);
+    g.attached.add('S1');
+    expect(g.moduleArmorReduction, closeTo(.06, 1e-9));
+  });
+
   test('capacitor: ultimate charges 15% faster', () {
     final base = flight({}), cap = flight({'S1': 'capacitor'});
     run(base, 1);
@@ -113,42 +120,45 @@ void main() {
     p.dispose();
   });
 
-  test('owned magnets and thrusters leave the fleet, refunded with a notice', () async {
-    SharedPreferences.setMockInitialValues({});
-    final p = await Profile.load();
-    // An old save: a magnet fitted in S1 and a spare thruster in storage.
-    final fleet = p.shipModules, ship = p.selectedShip;
-    final kept = fleet.loadouts[ship]!['S1']!;
-    final magnet = fleet.add('magnet', level: 7),
-        thruster = fleet.add('thruster', level: 1);
-    fleet.loadouts[ship]!['S1'] = magnet.instanceId;
-    final credits = p.credits,
-        dust = p.blueprints,
-        notices = p.updateNotices.length;
-    final after = p.shipModules;
-    expect(after.owned.keys, isNot(contains(magnet.instanceId)));
-    expect(after.owned.keys, isNot(contains(thruster.instanceId)));
-    expect(
-      after.owned.values.where((o) => retiredSupportIds.contains(o.partId)),
-      isEmpty,
-    );
-    // S1 is cleared (not refilled with something the player never chose)
-    expect(after.loadouts[ship]!.containsKey('S1'), isFalse);
-    expect(p.moduleLoadout.parts['S1'], isNull);
-    expect(after.owned.containsKey(kept), isTrue); // the old armor stays
-    // churu 20 + level * 5, stardust 1 + level ~/ 3, per device
-    const churu = (20 + 7 * 5) + (20 + 1 * 5), stardust = (1 + 7 ~/ 3) + 1;
-    expect(p.credits, credits + churu);
-    expect(p.blueprints, dust + stardust);
-    expect(p.updateNotices, hasLength(notices + 1));
-    expect(p.updateNotices.last, contains('2개'));
-    expect(p.updateNotices.last, contains('츄르 $churu'));
-    expect(p.updateNotices.last, contains('별가루 $stardust'));
-    // a second look refunds nothing more
-    p.shipModules;
-    expect(p.credits, credits + churu);
-    expect(p.blueprints, dust + stardust);
-    expect(p.updateNotices, hasLength(notices + 1));
-    p.dispose();
-  });
+  test(
+    'owned magnets and thrusters leave the fleet, refunded with a notice',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final p = await Profile.load();
+      // An old save: a magnet fitted in S1 and a spare thruster in storage.
+      final fleet = p.shipModules, ship = p.selectedShip;
+      final kept = fleet.loadouts[ship]!['S1']!;
+      final magnet = fleet.add('magnet', level: 7),
+          thruster = fleet.add('thruster', level: 1);
+      fleet.loadouts[ship]!['S1'] = magnet.instanceId;
+      final credits = p.credits,
+          dust = p.blueprints,
+          notices = p.updateNotices.length;
+      final after = p.shipModules;
+      expect(after.owned.keys, isNot(contains(magnet.instanceId)));
+      expect(after.owned.keys, isNot(contains(thruster.instanceId)));
+      expect(
+        after.owned.values.where((o) => retiredSupportIds.contains(o.partId)),
+        isEmpty,
+      );
+      // S1 is cleared (not refilled with something the player never chose)
+      expect(after.loadouts[ship]!.containsKey('S1'), isFalse);
+      expect(p.moduleLoadout.parts['S1'], isNull);
+      expect(after.owned.containsKey(kept), isTrue); // the old armor stays
+      // churu 20 + level * 5, stardust 1 + level ~/ 3, per device
+      const churu = (20 + 7 * 5) + (20 + 1 * 5), stardust = (1 + 7 ~/ 3) + 1;
+      expect(p.credits, credits + churu);
+      expect(p.blueprints, dust + stardust);
+      expect(p.updateNotices, hasLength(notices + 1));
+      expect(p.updateNotices.last, contains('2개'));
+      expect(p.updateNotices.last, contains('츄르 $churu'));
+      expect(p.updateNotices.last, contains('별가루 $stardust'));
+      // a second look refunds nothing more
+      p.shipModules;
+      expect(p.credits, credits + churu);
+      expect(p.blueprints, dust + stardust);
+      expect(p.updateNotices, hasLength(notices + 1));
+      p.dispose();
+    },
+  );
 }

@@ -147,4 +147,39 @@ void main() {
       );
     }
   }
+
+  testWidgets('combat notices show under the HUD for their time', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final profile = await Profile.load();
+    profile.onboarded = true;
+    profile.soundEnabled = false;
+    final game = GameEngine(
+      stageIndex: 0,
+      shipIndex: 0,
+      attackLevel: 0,
+      hullLevel: 0,
+      magnetLevel: 0,
+      equipmentIndex: 0,
+      seed: 17,
+    );
+    game.pickupNotice = '후방 접근!';
+    game.noticeTime = 1.6;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BattleScreen(profile: profile, engineFactory: () => game),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 32));
+    expect(find.byKey(const Key('battle-combat-notice')), findsOneWidget);
+    expect(find.text('후방 접근!'), findsOneWidget);
+    game.noticeTime = 0;
+    await tester.pump(const Duration(milliseconds: 32));
+    expect(find.byKey(const Key('battle-combat-notice')), findsNothing);
+  });
 }

@@ -36,8 +36,12 @@ extension ModularCombat on GameEngine {
   bool get modular => aircraft != null;
   bool _mounted(AircraftMount mount) =>
       aircraft?.parts.containsKey(mount) == true;
+  // the support device rides on S1; until it docks in flight it gives
+  // no armor, the same as the shield and repair it also carries
   double get moduleArmorReduction => unifiedModules
-      ? math.min(.18, .06 * moduleLoadout!.supportPower('armor'))
+      ? !partAttached('S1')
+            ? 0
+            : math.min(.18, .06 * moduleLoadout!.supportPower('armor'))
       : !_mounted(AircraftMount.armor)
       ? 0
       : (aircraft!.parts[AircraftMount.armor] == 'reinforce' ? .10 : .06) +

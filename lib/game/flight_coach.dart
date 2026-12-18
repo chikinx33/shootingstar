@@ -1,3 +1,5 @@
+import 'dart:ui' show Offset;
+
 import 'engine.dart';
 
 enum FlightLesson { hold, release, move, collect, draft, ultimate, complete }
@@ -7,6 +9,19 @@ class FlightCoach {
   FlightLesson lesson = FlightLesson.hold;
   double held = 0, moved = 0;
   bool selected = false;
+  Offset? _lastSteer;
+
+  /// Touch steering moves the craft through `steerTarget`, not `input`
+  /// (that is the keyboard/stick), so a finger that slides counts as moving.
+  bool _steering(GameEngine game, bool pressed) {
+    final steer = game.steerTarget;
+    final last = _lastSteer;
+    _lastSteer = pressed ? steer : null;
+    return pressed &&
+        steer != null &&
+        last != null &&
+        (steer - last).distance > .5;
+  }
 
   void observe(GameEngine game, double dt, {required bool pressed}) {
     if (game.paused ||
@@ -15,12 +30,14 @@ class FlightCoach {
         game.resolvingBoss) {
       return;
     }
+    final steering = _steering(game, pressed);
     if (lesson == FlightLesson.hold && pressed) {
       held += dt;
       if (held >= .7) lesson = FlightLesson.release;
     } else if (lesson == FlightLesson.release && !pressed) {
       lesson = FlightLesson.move;
-    } else if (lesson == FlightLesson.move && game.input.distance > .1) {
+    } else if (lesson == FlightLesson.move &&
+        (game.input.distance > .1 || steering)) {
       moved += dt;
       if (moved >= .5) lesson = FlightLesson.collect;
     } else if (lesson == FlightLesson.collect &&

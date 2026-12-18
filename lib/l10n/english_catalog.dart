@@ -886,7 +886,7 @@ const englishCatalog = <String, String>{
   "다음 항로에서 새 편대와 위험을 확인하세요. 다른 특화나 파일럿으로 빌드를 바꿔 볼 수 있습니다.": "Discover new formations and hazards on the next route. Try another specialization or pilot to change your build.",
   "다음 회수: {0}": "Next salvage: {0}",
   "다음 회차 출격": "Next cycle",
-  "단계마다 경험치 회수 반경 +28": "XP pickup radius +28 per tier",
+  "단계마다 경험치 회수 반경 +9": "XP pickup radius +9 per tier",
   "단계마다 경험치 획득 +8%": "XP gain +8% per tier",
   "단계마다 기본 선체의 20% 추가·회복": "Add and restore 20% base hull per tier",
   "단계마다 모든 피해 +10%": "All damage +10% per tier",

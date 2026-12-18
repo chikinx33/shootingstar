@@ -737,13 +737,11 @@ class _BattleScreenState extends State<BattleScreen>
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             BattleHudStatus(game: game),
-                                            if (game.boss == null &&
-                                                (game.waveNoticeTime > 0 ||
-                                                    game.bossIncoming) &&
-                                                !widget.presentationAutoplay &&
-                                                !controlsLocked)
-                                              _waveBanner()
-                                            else if (_coachHint.isNotEmpty)
+                                            if (_waveBannerShown) _waveBanner(),
+                                            if (_combatNotice.isNotEmpty)
+                                              _noticeLine(_combatNotice)
+                                            else if (_coachHint.isNotEmpty &&
+                                                !_waveBannerShown)
                                               _coachLine(_coachHint),
                                           ],
                                         ),
@@ -977,6 +975,58 @@ class _BattleScreenState extends State<BattleScreen>
       ? ''
       : _coach!.hint(game);
 
+  bool get _waveBannerShown =>
+      game.boss == null &&
+      (game.waveNoticeTime > 0 || game.bossIncoming) &&
+      !widget.presentationAutoplay &&
+      !controlsLocked;
+
+  /// v13.1.6: the engine's short combat notices (rear attack, mid-boss,
+  /// chick rescued, core open...) were set but never drawn. Notices the
+  /// ultimate banner or the boss-clear banner already say stay hidden.
+  String get _combatNotice {
+    if (game.noticeTime <= 0 ||
+        game.pickupNotice.isEmpty ||
+        widget.presentationAutoplay ||
+        controlsLocked ||
+        game.finished ||
+        game.resolvingBoss ||
+        game.pickupNotice == game.ultimateBanner) {
+      return '';
+    }
+    return game.pickupNotice;
+  }
+
+  Widget _noticeLine(String text) => Padding(
+    padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
+    child: Center(
+      child: Semantics(
+        liveRegion: true,
+        child: Container(
+          key: const Key('battle-combat-notice'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: GameColors.cheese,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: GameColors.outline,
+              width: GameSticker.line,
+            ),
+          ),
+          child: Text(
+            tr(text),
+            style: const TextStyle(
+              color: GameColors.text,
+              fontWeight: FontWeight.w900,
+              fontSize: GameType.compact,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    ),
+  );
+
   /// v12.20 F1: the coach's one line, in the wave banner's shape.
   Widget _coachLine(String text) => Padding(
     padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
@@ -987,7 +1037,10 @@ class _BattleScreenState extends State<BattleScreen>
         decoration: BoxDecoration(
           color: GameColors.butter,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: GameColors.outline, width: GameSticker.line),
+          border: Border.all(
+            color: GameColors.outline,
+            width: GameSticker.line,
+          ),
         ),
         child: Text(
           tr(text),

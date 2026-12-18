@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Offset;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,5 +95,27 @@ void main() {
       expect(line.length, lessThan(24), reason: lesson.name);
       expect(line, isNot(matches(RegExp(r'\b[RPN]\b'))));
     }
+  });
+
+  test('F1: a sliding finger clears the move lesson', () async {
+    final g = await houseRun();
+    final coach = FlightCoach()..lesson = FlightLesson.move;
+    final start = g.position;
+    for (var i = 0; i < 40; i++) {
+      g.steerTarget = start + Offset(i * 3.0, 0);
+      coach.observe(g, .025, pressed: true);
+    }
+    expect(g.input.distance, 0);
+    expect(coach.lesson, FlightLesson.collect);
+  });
+
+  test('F1: a still finger does not clear the move lesson', () async {
+    final g = await houseRun();
+    final coach = FlightCoach()..lesson = FlightLesson.move;
+    g.steerTarget = g.position;
+    for (var i = 0; i < 40; i++) {
+      coach.observe(g, .025, pressed: true);
+    }
+    expect(coach.lesson, FlightLesson.move);
   });
 }

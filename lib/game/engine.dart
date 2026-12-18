@@ -1116,7 +1116,8 @@ class GameEngine {
       bossRound = 0;
       _lockBossAttack();
       pickupNotice = 'WARNING · 보스 $_bossWave / $requiredBosses';
-      noticeTime = 4;
+      // the boss intro card announces the arrival; no second line
+      noticeTime = 0;
       bossArrivals++;
       _event('boss');
     }
