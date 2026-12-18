@@ -1,0 +1,84 @@
+# iPhone app, signed and uploaded to TestFlight. Started by hand only (Run workflow / gh workflow run ios-testflight.yml).
+# Signing uses the App Store Connect API key, so no certificate file lives anywhere.
+# Repo secrets APP_STORE_KEY_ID, APP_STORE_ISSUER_ID, APP_STORE_KEY_P8 and variable APPLE_TEAM_ID
+# are put in once by the owner with Game-Management play/set_ios_keys.sh.
+# Same steps as BibleApps (2026-12-12, worked first time). Version comes from pubspec.yaml.
+# Uploading does not release anything: App Store releases are manual for this game.
+name: iOS TestFlight
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-testflight
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Generate the Xcode settings
+        run: flutter build ios --release --config-only --no-codesign
+      - name: App Store Connect key
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_KEY_P8 }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY_P8" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+      # Unsigned archive: automatic signing here wants a development profile (a registered iPhone).
+      # The export below signs for distribution.
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="$TEAM_ID"
+      # Apple rejects ad hoc signatures left on prebuilt Google frameworks (ITMS-90035).
+      - name: Drop the ad hoc signatures
+        run: |
+          for FRAMEWORK in "$RUNNER_TEMP"/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/*.framework; do
+            echo "== $(basename "$FRAMEWORK")"
+            codesign --remove-signature "$FRAMEWORK" || true
+            rm -rf "$FRAMEWORK/_CodeSignature"
+          done
+      - name: Upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          sed -i '' 's/^ *//' "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID"
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
