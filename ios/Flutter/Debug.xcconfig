@@ -1,0 +1,4 @@
+#include "Generated.xcconfig"
+
+// Google's published sample AdMob app ID for debug builds.
+SS_ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511

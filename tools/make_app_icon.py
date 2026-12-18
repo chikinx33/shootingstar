@@ -85,6 +85,17 @@ def main():
         f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
                 f'    <!-- 앱 아이콘 배경: 로비 창밖 하늘 라벤더 (v13 앱 아이콘) -->\n'
                 f'    <color name="ic_launcher_background">{BG_HEX}</color>\n</resources>\n')
+
+    # 6. iOS 앱 아이콘 세트: 3번과 같은 불투명 그림을 Contents.json의 크기마다 내보낸다
+    iconset = os.path.join(root, 'ios', 'Runner', 'Assets.xcassets', 'AppIcon.appiconset')
+    if os.path.isdir(iconset):
+        import json
+        ios_master = opaque(fit(art, 1024, 0.84, BG))
+        with open(os.path.join(iconset, 'Contents.json'), encoding='utf-8') as f:
+            entries = json.load(f)['images']
+        for e in entries:
+            px = round(float(e['size'].split('x')[0]) * int(e['scale'][0]))
+            save(ios_master.resize((px, px), Image.LANCZOS), os.path.join(iconset, e['filename']))
     print('done')
 
 

@@ -16,6 +16,14 @@
 - 트랙: 내부 테스트(목록 `Raviok 운영자`) 게시 완료. 비공개 테스트 Alpha — 178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com. 초안 앱은 API로 `draft` 출시만 만들 수 있어 콘솔에서 저장·게시했다. 변경사항 17개를 2026-10-26 검토에 보냄.
 - 다음 업로드: 초안 단계가 끝나면 `Game-Management/play/upload.py`에 `purrtectors`를 추가해 내부+비공개 테스트로 올린다.
 
+## App Store iOS 프로젝트 (2026-12-18, v13.1.5)
+
+운영 본부 요청(엔케님 지시로 App Store 등록 진행, 승인이 나도 배포하지 않음)으로 `ios/`를 추가했다. iOS 빌드·업로드는 운영 본부의 클라우드 빌드가 맡는다.
+- 번들 ID `com.raviok.purrtectors`, 표시 이름 Purrtectors(ko.lproj `수호묘 특공대`), iPhone 전용·세로 고정·전체 화면, 최소 iOS 15.0(퍼즐나이트와 같음).
+- 앱 아이콘 세트는 `store/ios/AppIcon-1024.png`와 같은 불투명 그림이며 `tools/make_app_icon.py`가 함께 내보낸다.
+- AdMob: `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`는 아직 구글 샘플 ID다. 운영 본부가 iOS AdMob 앱을 만들면 바꾼다. SKAdNetwork 목록은 퍼즐나이트와 같다.
+- 지금 광고·결제 코드는 안드로이드에서만 돈다(`lib/services/commerce_platform_android.dart`). iOS에서 광고·인앱 결제를 쓰려면 iOS 보상형 광고 단위 ID, StoreKit 상품, 서버 영수증 검증(App Store), 그리고 필요하면 ATT 동의 문구를 따로 넣어야 한다.
+
 사용자 확정 지시 · 2026-10-17:
 
 > 실제 과금·광고 연동은 메모해 두었다가 반드시 스토어 출시 전에 구현해야 한다.

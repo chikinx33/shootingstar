@@ -1,0 +1,7 @@
+#include "Generated.xcconfig"
+
+// AdMob app ID for iOS. The ops team will create the iOS AdMob app and put
+// its ca-app-pub-...~... ID here. Until then this is Google's published
+// sample app ID; ads and purchases currently run on Android only
+// (lib/services/commerce_platform_android.dart), so iOS never loads an ad.
+SS_ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
