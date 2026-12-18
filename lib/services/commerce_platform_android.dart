@@ -20,6 +20,8 @@ class _GooglePlayCommerce implements CommercePlatform {
   @override
   bool get supported => Platform.isAndroid;
   @override
+  bool get adsSupported => Platform.isAndroid || Platform.isIOS;
+  @override
   bool get privacyRequired => _privacyRequired;
   @override
   Stream<StorePurchase> get purchases => _events.stream;
@@ -123,11 +125,15 @@ class _GooglePlayCommerce implements CommercePlatform {
   }
 
   Future<bool> _prepareAds() async {
-    if (!supported) return false;
-    // Without an app ID in the manifest the SDK stays uninitialized.
-    final configured = await const MethodChannel('shootingstar/commerce_config')
-        .invokeMethod<String>('admobAppId');
-    if (configured == null || configured.isEmpty) return false;
+    if (!adsSupported) return false;
+    // Without an app ID in the manifest the SDK stays uninitialized. On iOS
+    // Info.plist always carries GADApplicationIdentifier (xcconfig).
+    if (Platform.isAndroid) {
+      final configured = await const MethodChannel(
+        'shootingstar/commerce_config',
+      ).invokeMethod<String>('admobAppId');
+      if (configured == null || configured.isEmpty) return false;
+    }
     final consent = Completer<bool>();
     ConsentInformation.instance.requestConsentInfoUpdate(
       ConsentRequestParameters(),

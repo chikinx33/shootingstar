@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import 'package:shootingstar/data/cloud_sync.dart';
 import 'package:shootingstar/data/online_api.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/shop_ledger.dart';
+import 'package:shootingstar/services/commerce_config.dart';
 import 'package:shootingstar/services/commerce_controller.dart';
 import 'package:shootingstar/services/commerce_platform.dart';
 import 'package:shootingstar/services/commerce_platform_stub.dart' as web;
@@ -23,6 +25,8 @@ class FixturePlatform implements CommercePlatform {
   RewardAdOutcome outcome = RewardAdOutcome.completed;
   @override
   bool get supported => true;
+  @override
+  bool get adsSupported => true;
   @override
   bool get privacyRequired => false;
   @override
@@ -64,6 +68,12 @@ class FixturePlatform implements CommercePlatform {
   void dispose() {
     events.close();
   }
+}
+
+/// iPhone: rewarded ads, but no store checkout yet.
+class AdsOnlyPlatform extends FixturePlatform {
+  @override
+  bool get supported => false;
 }
 
 class RetryStore extends InMemorySharedPreferencesStore {
@@ -284,6 +294,41 @@ void main() {
       isTrue,
     );
     expect(platform.ads, ads);
+  });
+
+  test('iPhone shows rewarded ads without the store checkout', () async {
+    final p = await Profile.load(), cloud = CloudSync(p, api: FixtureApi());
+    final platform = AdsOnlyPlatform(),
+        store = CommerceController(p, cloud, platform: platform);
+    addTearDown(() {
+      store.dispose();
+      cloud.dispose();
+      p.dispose();
+    });
+    await store.initialize();
+    await flush();
+    expect(platform.restores, 0, reason: 'no Play billing on iPhone');
+    expect(store.billingReady, isFalse);
+    expect(store.canBuy(ShopItem.starter), isFalse);
+    expect(store.offerVisible(AdOffer.supplyBox), isTrue);
+    final keys = p.gearKeys;
+    expect(await store.watch(AdOffer.supplyBox), isTrue);
+    expect(platform.ads, 1);
+    expect(p.gearKeys, keys + 1);
+  });
+
+  test('debug builds use the test ad unit of each platform', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(
+      CommerceConfig.rewardedUnit,
+      contains('3940256099942544/1712485313'),
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(
+      CommerceConfig.rewardedUnit,
+      contains('3940256099942544/5224354917'),
+    );
+    debugDefaultTargetPlatformOverride = null;
   });
 
   test('the web build offers no ads and no checkout', () async {

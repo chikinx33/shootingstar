@@ -35,8 +35,8 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
   ShopLedger get _shop => profile.shop;
   bool get billingReady => platform.supported && products.isNotEmpty;
   bool get adsConfigured =>
-      platform.supported && CommerceConfig.rewardedUnit.isNotEmpty;
-  bool get privacyRequired => platform.supported && platform.privacyRequired;
+      platform.adsSupported && CommerceConfig.rewardedUnit.isNotEmpty;
+  bool get privacyRequired => platform.adsSupported && platform.privacyRequired;
   bool get adPassActive => _shop.adPassActive(DateTime.now());
   bool get cosmeticActive => _shop.supporterOwned && cosmeticSelected;
 
@@ -49,7 +49,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Whether the offer is worth showing at all (greyed out when not ready).
   bool offerVisible(AdOffer offer) =>
-      !profile.developerMode && (adPassActive || platform.supported);
+      !profile.developerMode && (adPassActive || platform.adsSupported);
 
   StoreProduct? product(ShopItem item) => products[shopProducts[item]!.id];
   bool canBuy(ShopItem item) =>
@@ -80,12 +80,14 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> refresh() async {
-    if (_disposed || !platform.supported) return;
+    if (_disposed || !(platform.supported || platform.adsSupported)) return;
     try {
-      products = await platform.products({
-        for (final p in shopProducts.values) p.id,
-      });
-      await restore(quiet: true);
+      if (platform.supported) {
+        products = await platform.products({
+          for (final p in shopProducts.values) p.id,
+        });
+        await restore(quiet: true);
+      }
       // The consent form (EEA/UK) appears once at start, not mid-offer.
       if (adsConfigured && !online.inBattle) unawaited(platform.prepareAds());
     } catch (_) {

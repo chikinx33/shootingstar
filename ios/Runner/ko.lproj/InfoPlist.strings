@@ -1,2 +1,3 @@
 "CFBundleDisplayName" = "수호묘 특공대";
 "CFBundleName" = "수호묘 특공대";
+"NSUserTrackingUsageDescription" = "이 식별자는 회원님께 더 알맞은 광고를 보여 드리는 데 쓰입니다.";

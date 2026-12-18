@@ -6,6 +6,8 @@ class _Unavailable implements CommercePlatform {
   @override
   bool get supported => false;
   @override
+  bool get adsSupported => false;
+  @override
   bool get privacyRequired => false;
   @override
   Stream<StorePurchase> get purchases => const Stream.empty();

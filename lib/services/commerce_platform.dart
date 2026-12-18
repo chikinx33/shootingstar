@@ -26,7 +26,11 @@ class StoreProduct {
 enum RewardAdOutcome { completed, closed, unavailable, failed }
 
 abstract class CommercePlatform {
+  /// Store purchases (Google Play only).
   bool get supported;
+
+  /// Rewarded ads (Android and iOS).
+  bool get adsSupported;
   Stream<StorePurchase> get purchases;
   bool get privacyRequired;
   Future<Map<String, StoreProduct>> products(Set<String> ids);

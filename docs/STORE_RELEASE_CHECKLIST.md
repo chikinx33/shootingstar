@@ -21,8 +21,9 @@
 운영 본부 요청(엔케님 지시로 App Store 등록 진행, 승인이 나도 배포하지 않음)으로 `ios/`를 추가했다. iOS 빌드·업로드는 운영 본부의 클라우드 빌드가 맡는다.
 - 번들 ID `com.raviok.purrtectors`, 표시 이름 Purrtectors(ko.lproj `수호묘 특공대`), iPhone 전용·세로 고정·전체 화면, 최소 iOS 15.0(퍼즐나이트와 같음).
 - 앱 아이콘 세트는 `store/ios/AppIcon-1024.png`와 같은 불투명 그림이며 `tools/make_app_icon.py`가 함께 내보낸다.
-- AdMob: `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`는 아직 구글 샘플 ID다. 운영 본부가 iOS AdMob 앱을 만들면 바꾼다. SKAdNetwork 목록은 퍼즐나이트와 같다.
-- 지금 광고·결제 코드는 안드로이드에서만 돈다(`lib/services/commerce_platform_android.dart`). iOS에서 광고·인앱 결제를 쓰려면 iOS 보상형 광고 단위 ID, StoreKit 상품, 서버 영수증 검증(App Store), 그리고 필요하면 ATT 동의 문구를 따로 넣어야 한다.
+- AdMob(2026-12-18): iOS 앱 ID `ca-app-pub-1789414876927818~2005847541`은 `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`에, iOS 보상형 단위 `.../1088672497`은 `lib/services/commerce_config.dart`에 있다. Debug.xcconfig와 디버그 빌드는 구글 시험 번호를 쓴다. SKAdNetwork 목록은 퍼즐나이트와 같다.
+- 보상형 광고는 안드로이드·iOS 모두 켜져 있고(`adsSupported`), 동의 흐름(UMP)도 같다. Info.plist에 `NSUserTrackingUsageDescription`(en/ko)이 있어, AdMob 콘솔에서 IDFA 안내 메시지를 게시하면 UMP가 ATT 창을 띄운다. 그러면 App Store 개인정보 라벨에 추적(광고 데이터)을 적어야 한다.
+- 인앱 결제는 아직 안드로이드 전용이다(`supported`). iOS 결제에는 StoreKit 상품과 서버 영수증 검증(App Store)이 따로 필요하다.
 
 사용자 확정 지시 · 2026-10-17:
 
