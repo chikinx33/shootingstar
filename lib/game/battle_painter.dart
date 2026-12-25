@@ -10,6 +10,7 @@ import '../art/ship_sprite_art.dart';
 import 'pixel_shots.dart';
 import '../art/pixel_fx.dart';
 import '../art/pixel_ink.dart';
+import '../art/pixel_stage.dart';
 import '../art/menu_art.dart';
 
 import '../art/raster_assets.dart';
@@ -198,6 +199,10 @@ class BattlePainter extends CustomPainter {
     double height = 5,
     Color fill = const Color(0xFFFF6B7A),
   }) {
+    if (PixelStage.active) {
+      PixelStage.bar(canvas, at, width, value, fill, thick: height > 6 ? 2 : 1);
+      return;
+    }
     final track = RRect.fromRectAndRadius(
       Rect.fromLTWH(at.dx - width / 2, at.dy, width, height),
       Radius.circular(height / 2),
@@ -248,6 +253,7 @@ class BattlePainter extends CustomPainter {
   static final _gems = PixelBatch();
 
   void _crystalField(Canvas canvas, bool Function(Offset, double) onScreen) {
+    _gems.canvasDots = PixelStage.active ? canvas.getTransform() : null;
     for (final crystal in game.crystals) {
       if (!onScreen(crystal, 12)) continue;
       _gems.add(_gem(crystal), crystal, time: _gemTime(crystal));
@@ -269,6 +275,16 @@ class BattlePainter extends CustomPainter {
     double angle = 0,
     double opacity = 1,
   }) {
+    if (PixelStage.active) {
+      PixelStage.sprite(
+        canvas,
+        'gear-$name',
+        at,
+        opacity: opacity,
+        turn: angle,
+      );
+      return;
+    }
     final image = FlightSceneArt.sprite(name);
     if (image == null || opacity <= 0) return;
     canvas.save();
@@ -584,6 +600,7 @@ class BattlePainter extends CustomPainter {
     if (image == null) return false;
     final dir = Offset(math.sin(angle), -math.cos(angle));
     final width = length * image.width / image.height;
+    final dots = PixelStage.active;
     if (!reducedEffects) {
       PixelFx.draw(
         canvas,
@@ -591,6 +608,14 @@ class BattlePainter extends CustomPainter {
         at - dir * (length * .5),
         time: game.atmosphereTime + at.dx * .01,
         rotation: angle,
+      );
+    }
+    if (dots) {
+      return PixelStage.sprite(
+        canvas,
+        'gear-${sprite ?? (art == 5 ? 'fish' : 'spray')}',
+        at,
+        turn: angle == 0 ? 1e-6 : angle,
       );
     }
     canvas.save();
@@ -718,7 +743,11 @@ class BattlePainter extends CustomPainter {
       PixelInk.disc(
         canvas,
         e.position,
-        r + 5,
+        !PixelStage.active
+            ? r + 5
+            : e.elite
+            ? 62
+            : 42,
         const Color(0xFF9DCAEF),
         fill: .12,
         glow: 0,
@@ -1128,6 +1157,20 @@ class BattlePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (!game.pixelStage || !PixelStage.ready) {
+      _paintField(canvas, size);
+      return;
+    }
+    PixelStage.clock = reducedEffects ? 0 : game.combatTime;
+    PixelStage.render(
+      canvas,
+      size,
+      night: game.nightStage,
+      body: (small) => _paintField(small, size),
+    );
+  }
+
+  void _paintField(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.width / 420);
     final viewHeight = game.viewportHeight;
@@ -1149,7 +1192,7 @@ class BattlePainter extends CustomPainter {
       );
     // v12.19 S6: the busy daytime street sits a step back from the fight,
     // so bullets and planes stand out against it
-    if (game.screenMode) {
+    if (game.screenMode && !PixelStage.active) {
       canvas.drawRect(
         Rect.fromLTWH(0, 0, 420, viewHeight),
         Paint()..color = const Color(0x2A0B1026),
@@ -1428,7 +1471,15 @@ class BattlePainter extends CustomPainter {
             opacity: .35 + .15 * math.sin(game.combatTime * 6),
           );
         }
-        if (art != null) {
+        if (PixelStage.active) {
+          PixelStage.sprite(
+            canvas,
+            const ['item-bullet', 'item-missile', 'item-elite'][supply.kind -
+                7],
+            supply.position + Offset(0, bob),
+            time: PixelStage.clock,
+          );
+        } else if (art != null) {
           canvas.drawImageRect(
             art,
             Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
@@ -1451,6 +1502,15 @@ class BattlePainter extends CustomPainter {
           66,
           opacity: .35 + .15 * math.sin(game.combatTime * 6),
         );
+      }
+      if (PixelStage.active) {
+        PixelStage.sprite(
+          canvas,
+          'item-${const ['heal', 'magnet', 'bomb'].elementAtOrNull(supply.kind) ?? 'plus'}',
+          supply.position,
+          time: PixelStage.clock,
+        );
+        continue;
       }
       RasterAssets.sprite(
         canvas,
@@ -1538,7 +1598,7 @@ class BattlePainter extends CustomPainter {
     _crystalField(canvas, onScreen);
     ResolutionVfx.absorption(canvas, game, reducedEffects, crystal: _crystal);
     _hostileBacking(canvas, onScreen);
-    PixelShots.begin();
+    PixelShots.begin(canvas);
     for (final shot in game.shots) {
       if (game.unifiedModules && shot.weapon.startsWith('part:')) continue;
       if (shot.kind == 18 ||
@@ -1703,6 +1763,10 @@ class BattlePainter extends CustomPainter {
             opacity: .6,
           );
         }
+      }
+      if (PixelStage.active) {
+        _dotFoe(canvas, e);
+        continue;
       }
       // house bosses with their own bodies: 3 barrage, 4 duelist
       final houseBody =
@@ -2042,6 +2106,71 @@ class BattlePainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// v14: an enemy on the pixel stage — always upright and facing the cat's
+  /// side of the screen, two frames, white-out when hit, shadow below.
+  void _dotFoe(Canvas canvas, Foe e) {
+    final name = e.partKind > 0
+        ? 'part-${e.partKind}'
+        : e.kind == 3
+        ? 'boss-0'
+        : e.elite
+        ? 'enemy-mid'
+        : 'enemy-${e.role.index.clamp(0, 10)}';
+    final time = reducedEffects ? 0.0 : game.combatTime + e.phase;
+    final reach = e.kind == 3 ? 16.0 : 9.0;
+    PixelStage.sprite(
+      canvas,
+      name,
+      e.position + Offset(reach * .7, reach),
+      time: time,
+      silhouette: PixelStage.shadowInk,
+    );
+    PixelStage.sprite(
+      canvas,
+      name,
+      e.position,
+      time: time,
+      white: (e.flash / .07).clamp(0.0, 1.0) * (e.kind == 3 ? .3 : .85),
+    );
+    if (e.partKind > 0) {
+      if (e.hp < e.maxHp) {
+        _gauge(
+          canvas,
+          e.position + Offset(0, e.partKind == 1 ? 40 : -38),
+          e.radius * 2,
+          e.hp / e.maxHp,
+        );
+      }
+      return;
+    }
+    if (e.kind == 3) return;
+    _status(canvas, e);
+    if (e.elite) {
+      final top = e.position - Offset(0, e.radius + 34);
+      _gauge(
+        canvas,
+        top,
+        84,
+        e.hp / e.maxHp,
+        height: 8,
+        fill: const Color(0xFFFF4F6A),
+      );
+      PixelStage.text(
+        canvas,
+        tr('중간 보스'),
+        top - const Offset(0, 16),
+        const Color(0xFFFFE24E),
+      );
+    } else if (e.kind >= 2 && e.hp < e.maxHp) {
+      _gauge(
+        canvas,
+        e.position - Offset(0, e.radius + 20),
+        e.radius * 2,
+        e.hp / e.maxHp,
+      );
+    }
+  }
+
   /// v12.19 S6: a dark backing under every enemy bullet, so the pink and
   /// violet rounds stay readable over red roofs and flower beds (a smooth
   /// round shadow since v13.1).
@@ -2058,7 +2187,12 @@ class BattlePainter extends CustomPainter {
       any = true;
     }
     if (any) {
-      canvas.drawPath(path, Paint()..color = const Color(0x991A0B24));
+      canvas.drawPath(
+        path,
+        Paint()
+          ..isAntiAlias = !PixelStage.active
+          ..color = const Color(0x991A0B24),
+      );
     }
   }
 
@@ -2067,6 +2201,10 @@ class BattlePainter extends CustomPainter {
   /// bullets must touch (smooth since v13.1).
   void _hitCore(Canvas canvas) {
     final c = game.position, r = game.hitRadius;
+    if (PixelStage.active) {
+      PixelInk.disc(canvas, c, 7, PixelShots.pink, fill: 1, core: true);
+      return;
+    }
     canvas.drawCircle(c, r + 2.5, Paint()..color = const Color(0xE01A1030));
     canvas.drawCircle(c, r * .85, Paint()..color = const Color(0xFFFFFFFF));
   }

@@ -6,12 +6,14 @@ import 'package:flutter/material.dart';
 
 import '../art/ship_sprite_art.dart';
 import '../art/game_icons.dart';
+import '../art/pixel_stage.dart';
 
 import '../game/engine.dart';
 import '../data/aircraft_assembly.dart';
 import '../data/ship_modules.dart';
 import '../game/survival_skills.dart';
 import 'components.dart';
+import 'dot_hud.dart';
 import 'game_theme.dart';
 
 /// Essential flight information only; the loadout belongs in the info dialog.
@@ -35,103 +37,112 @@ class BattleHud extends StatelessWidget {
       label: tr('전투 HUD'),
       container: true,
       explicitChildNodes: true,
-      child: Container(
-        key: const Key('battle-hud-panel'),
-        decoration: const BoxDecoration(
-          color: GameColors.ink,
-          border: Border(bottom: BorderSide(color: GameColors.steel)),
-        ),
-        padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              height: 48,
-              child: Row(
+      child: game.pixelStage && PixelStage.ready
+          ? DotHud(
+              game: game,
+              title: title,
+              timer: timer,
+              onPause: onPause,
+              onDetails: onDetails,
+            )
+          : Container(
+              key: const Key('battle-hud-panel'),
+              decoration: const BoxDecoration(
+                color: GameColors.ink,
+                border: Border(bottom: BorderSide(color: GameColors.steel)),
+              ),
+              padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Semantics(
-                    header: true,
-                    label: tr(title),
-                    excludeSemantics: true,
-                    child: Text(
-                      '${game.worldIndex + 1}-${game.stage.sector + 1}',
-                      style: const TextStyle(
-                        fontSize: GameType.body,
-                        height: 1.2,
-                        fontWeight: FontWeight.w900,
-                        color: accent,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      label: tr(timer),
-                      excludeSemantics: true,
-                      child: Text(
-                        timer.split(' / ').first,
-                        style: const TextStyle(
-                          fontSize: GameType.body,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        Semantics(
+                          header: true,
+                          label: tr(title),
+                          excludeSemantics: true,
+                          child: Text(
+                            '${game.worldIndex + 1}-${game.stage.sector + 1}',
+                            style: const TextStyle(
+                              fontSize: GameType.body,
+                              height: 1.2,
+                              fontWeight: FontWeight.w900,
+                              color: accent,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
-                        textAlign: TextAlign.center,
-                      ),
+                        Expanded(
+                          child: Semantics(
+                            label: tr(timer),
+                            excludeSemantics: true,
+                            child: Text(
+                              timer.split(' / ').first,
+                              style: const TextStyle(
+                                fontSize: GameType.body,
+                                height: 1.2,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: tr('전투 정보'),
+                          onPressed: audible(onDetails),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          // v12.15: kit pictures, not system glyphs
+                          icon: const GameIconImage(GameIcons.codex, size: 30),
+                        ),
+                        IconButton(
+                          tooltip: tr('일시정지'),
+                          onPressed: audible(onPause),
+                          style: IconButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                          ),
+                          icon: const GameIconImage(GameIcons.pause, size: 28),
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: tr('전투 정보'),
-                    onPressed: audible(onDetails),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
+                  SizedBox(
+                    // Only font scale changes this row's height, never game state.
+                    height:
+                        MediaQuery.textScalerOf(context).scale(14) * 1.25 + 8,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _meter(
+                            '체력',
+                            'HP ${game.hp.ceil()}/${game.maxHp.ceil()}',
+                            '${game.hp.ceil()}',
+                            game.hp / game.maxHp,
+                            GameColors.good,
+                            const Key('combat-hp'),
+                            image: GameIcons.heart,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _meter(
+                            '경험치',
+                            'Lv.${game.level} · XP ${(game.xp / game.xpNeeded * 100).clamp(0, 100).floor()}%',
+                            'Lv.${game.level}',
+                            game.xp / game.xpNeeded,
+                            GameColors.sky,
+                            const Key('combat-xp'),
+                          ),
+                        ),
+                      ],
                     ),
-                    // v12.15: kit pictures, not system glyphs
-                    icon: const GameIconImage(GameIcons.codex, size: 30),
-                  ),
-                  IconButton(
-                    tooltip: tr('일시정지'),
-                    onPressed: audible(onPause),
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    icon: const GameIconImage(GameIcons.pause, size: 28),
                   ),
                 ],
               ),
             ),
-            SizedBox(
-              // Only font scale changes this row's height, never game state.
-              height: MediaQuery.textScalerOf(context).scale(14) * 1.25 + 8,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _meter(
-                      '체력',
-                      'HP ${game.hp.ceil()}/${game.maxHp.ceil()}',
-                      '${game.hp.ceil()}',
-                      game.hp / game.maxHp,
-                      GameColors.good,
-                      const Key('combat-hp'),
-                      image: GameIcons.heart,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _meter(
-                      '경험치',
-                      'Lv.${game.level} · XP ${(game.xp / game.xpNeeded * 100).clamp(0, 100).floor()}%',
-                      'Lv.${game.level}',
-                      game.xp / game.xpNeeded,
-                      GameColors.sky,
-                      const Key('combat-xp'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

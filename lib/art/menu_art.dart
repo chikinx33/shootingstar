@@ -2,6 +2,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'pixel_stage.dart';
+
 /// Shared registry of decoded lobby/game pictures, filled by the art loaders.
 abstract final class MenuArt {
   static final images = <String, ui.Image>{};
@@ -37,6 +39,15 @@ abstract final class MenuArt {
     double opacity = 1,
     Color? tint,
   }) {
+    if (PixelStage.active && PixelStage.has(name)) {
+      return PixelStage.sprite(
+        canvas,
+        name,
+        target.center,
+        opacity: opacity,
+        time: PixelStage.clock,
+      );
+    }
     name = aliases[name] ?? name;
     final im = images[name];
     if (im == null || target.isEmpty) return false;

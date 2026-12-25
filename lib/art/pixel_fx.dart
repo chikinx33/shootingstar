@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'pixel_stage.dart';
+
 /// v12.18 (user 2026-11-04: every effect remade as retro pixel art): the
 /// game's animated effects, baked by `tools/pixelfx_fx` into one atlas pair.
 /// The colour sheet is drawn normally; the light sheet holds the glow and is
@@ -173,6 +175,7 @@ abstract final class PixelFx {
     double opacity = 1,
   }) {
     final b = PixelBatch()
+      ..canvasDots = PixelStage.active ? canvas.getTransform() : null
       ..add(
         name,
         at,
@@ -225,6 +228,9 @@ class PixelClip {
 class PixelBatch {
   final _xf = <double>[], _rects = <double>[], _colors = <int>[];
   var _faded = false;
+
+  /// The canvas transform, when effects must sit on whole dots.
+  Float64List? canvasDots;
   int get length => _colors.length;
 
   static final _colorPaint = Paint()..filterQuality = FilterQuality.medium;
@@ -246,7 +252,22 @@ class PixelBatch {
     if (clip == null) return;
     final i = clip.frameAt(time, progress);
     if (i < 0) return;
-    final s = clip.unit * scale, f = clip.frames[i];
+    var s = clip.unit * scale;
+    final f = clip.frames[i];
+    if (PixelStage.active) {
+      // one design dot = one screen dot, unless the effect is much resized
+      if (scale > .72 && scale < 1.4) s = clip.unit;
+      final m = canvasDots;
+      s *= m == null
+          ? PixelStage.cell / PixelFx.dot
+          : 1 / PixelFx.dot / math.sqrt(m[0] * m[0] + m[1] * m[1]);
+      if (m != null && m[1] == 0 && m[4] == 0) {
+        at = Offset(
+          ((at.dx * m[0] + m[12]).roundToDouble() - m[12]) / m[0],
+          ((at.dy * m[5] + m[13]).roundToDouble() - m[13]) / m[5],
+        );
+      }
+    }
     final sc = math.cos(rotation) * s, ss = math.sin(rotation) * s;
     // RSTransform with the pivot as anchor
     final tx = at.dx, ty = at.dy;
@@ -266,6 +287,10 @@ class PixelBatch {
     if (_colors.isEmpty) return;
     final xf = Float32List.fromList(_xf), rects = Float32List.fromList(_rects);
     final colors = _faded ? Int32List.fromList(_colors) : null;
+    final quality = PixelStage.active
+        ? FilterQuality.none
+        : FilterQuality.medium;
+    _colorPaint.filterQuality = _lightPaint.filterQuality = quality;
     canvas.drawRawAtlas(
       PixelFx._color!,
       xf,

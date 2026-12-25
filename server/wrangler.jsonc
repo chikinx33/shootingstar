@@ -22,7 +22,7 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "13.1.7",
+    "APP_VERSION": "14.0.0",
     "ALLOW_LOCAL_ORIGIN": "false"
   },
   "triggers": {

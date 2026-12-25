@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../art/pixel_fx.dart';
 import '../art/pixel_ink.dart';
+import '../art/pixel_stage.dart';
 import 'combat_cues.dart';
 import 'engine.dart';
 
@@ -271,6 +272,17 @@ abstract final class CombatVfx {
     Color color, {
     double size = 18,
   }) {
+    if (PixelStage.active) {
+      // no half-clear lettering in dots: it blinks out at the end
+      PixelStage.text(
+        c,
+        tr(text),
+        at,
+        Color.lerp(color, Colors.white, .35)!,
+        opacity: alpha > .3 ? 1 : 0,
+      );
+      return;
+    }
     final painter = TextPainter(
       text: TextSpan(
         text: tr(text),

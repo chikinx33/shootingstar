@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../art/pixel_fx.dart';
+import '../art/pixel_stage.dart';
 import '../art/pixel_ink.dart';
 
 /// v12.18 (user 2026-11-04: bullets are pixel dots too, replacing the v12
@@ -36,7 +37,13 @@ abstract final class PixelShots {
   /// calls; outside they draw at once, so layering stays as written.
   static final _batch = PixelBatch();
   static var _queued = false;
-  static void begin() => _queued = true;
+  static void begin(Canvas canvas) {
+    _queued = true;
+    _dots(canvas);
+  }
+
+  static void _dots(Canvas canvas) =>
+      _batch.canvasDots = PixelStage.active ? canvas.getTransform() : null;
   static void end(Canvas canvas) {
     _queued = false;
     _batch.flush(canvas);
@@ -63,6 +70,7 @@ abstract final class PixelShots {
     double time = 0,
   }) {
     final (name, scale) = sprite(shape, size, color);
+    if (!_queued) _dots(canvas);
     _batch.add(
       name,
       at,

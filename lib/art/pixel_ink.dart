@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'pixel_fx.dart';
+import 'pixel_stage.dart';
 
 /// v12.18: the effects whose size is only known in play — rings, beams,
 /// lightning, telegraph lines, area discs, shields — in the same eight ramps
@@ -14,7 +15,8 @@ import 'pixel_fx.dart';
 /// square dots, with real transparency instead of a dither pattern. Widths
 /// passed in dots still count [PixelFx.dot] world units each.
 abstract final class PixelInk {
-  static const double d = PixelFx.dot;
+  /// One stroke step: an effect dot, or a whole screen dot on the pixel stage.
+  static double get d => PixelStage.active ? PixelStage.cell : PixelFx.dot;
 
   static final _stroke = Paint()
     ..style = PaintingStyle.stroke
@@ -43,6 +45,7 @@ abstract final class PixelInk {
     c.drawPath(
       path,
       _stroke
+        ..isAntiAlias = !PixelStage.active
         ..color = _a(color, opacity)
         ..strokeWidth = width
         ..strokeCap = cap
@@ -62,6 +65,7 @@ abstract final class PixelInk {
     c.drawPath(
       path,
       _glowStroke
+        ..isAntiAlias = !PixelStage.active
         ..color = _a(color, k)
         ..strokeWidth = width
         ..strokeCap = cap
@@ -253,6 +257,8 @@ abstract final class PixelInk {
   }) {
     if (opacity <= 0 || radius <= 0) return;
     final ramp = PixelFx.ramp(color), o = opacity.clamp(0.0, 1.0);
+    final smooth = !PixelStage.active;
+    _fill.isAntiAlias = _glowFill.isAntiAlias = _stroke.isAntiAlias = smooth;
     if (glow > 0) {
       c.drawCircle(at, radius, _glowFill..color = _a(ramp[3], glow * .22 * o));
     }

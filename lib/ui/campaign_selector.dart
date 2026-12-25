@@ -13,6 +13,9 @@ import 'catalog_screens.dart';
 import 'campaign_reward_views.dart';
 import 'house_tree.dart';
 import 'game_slots.dart';
+import 'game_layout.dart';
+import 'dot_hud.dart';
+import '../data/fleet_journal.dart';
 import '../data/campaign_rewards.dart';
 import 'game_theme.dart';
 
@@ -126,6 +129,9 @@ class CampaignSelector extends StatelessWidget {
                               selected: profile.selectedStage,
                               cleared: profile.activeClears.contains,
                               available: profile.canStage,
+                              nightWaits: (id) =>
+                                  profile.nightOpen(id) &&
+                                  !profile.clearedChallenges.contains(id),
                               onPick: (id) => _detail(context, id),
                             ),
                           ],
@@ -149,126 +155,230 @@ class CampaignSelector extends StatelessWidget {
     );
   }
 
-  Future<void> _detail(BuildContext context, int id) => showDialog<void>(
-    context: context,
-    builder: (dialog) => GameDialog(
-      title: stages[id].house.place,
-      actions: [
-        GameActionButton(
-          label: '보상 안내',
-          image: 'assets/art/menu_v13/supply.webp',
-          onPressed: audible(
-            () => showCampaignRewardGuide(dialog, profile, id),
-          ),
+  Future<void> _detail(BuildContext context, int id) {
+    var night =
+        profile.selectedStage == id &&
+        profile.nightSortie &&
+        profile.nightOpen(id);
+    return showDialog<void>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, refresh) =>
+            _house(dialog, id, night, (value) => refresh(() => night = value)),
+      ),
+    );
+  }
+
+  Widget _house(
+    BuildContext dialog,
+    int id,
+    bool night,
+    ValueChanged<bool> onNight,
+  ) => GameDialog(
+    title: stages[id].house.place,
+    actions: [
+      GameActionButton(
+        label: '보상 안내',
+        image: 'assets/art/menu_v13/supply.webp',
+        onPressed: audible(() => showCampaignRewardGuide(dialog, profile, id)),
+      ),
+      GameActionButton(
+        label: '수호묘 출동!',
+        primary: true,
+        image: 'assets/art/menu_v13/launch.webp',
+        onPressed: audible(
+          profile.canStage(id)
+              ? () {
+                  profile.selectStage(id, night: night);
+                  Navigator.pop(dialog);
+                }
+              : null,
         ),
-        GameActionButton(
-          label: '수호묘 출동!',
-          primary: true,
-          image: 'assets/art/menu_v13/launch.webp',
-          onPressed: audible(
-            profile.canStage(id)
-                ? () {
-                    profile.selectStage(id);
-                    Navigator.pop(dialog);
-                  }
-                : null,
-          ),
-        ),
-      ],
-      // v12.14: labelled groups instead of a stack of same-white lines —
-      // who lives here (name plate on the map), the cat's vow (bubble), the
-      // bosses (red), and the run's facts in their own tiles.
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 120,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Image.asset(
-                      houseMap(id),
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(0, -.5),
-                      cacheWidth: 420,
-                    ),
+      ),
+    ],
+    // v12.14: labelled groups instead of a stack of same-white lines —
+    // who lives here (name plate on the map), the cat's vow (bubble), the
+    // bosses (red), and the run's facts in their own tiles.
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 120,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    houseMap(id),
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -.5),
+                    cacheWidth: 420,
                   ),
                 ),
-                Positioned(
-                  left: 4,
-                  bottom: 0,
-                  child: Image.asset(houseOwner(id), width: 72, height: 72),
+              ),
+              Positioned(
+                left: 4,
+                bottom: 0,
+                child: Image.asset(houseOwner(id), width: 72, height: 72),
+              ),
+              Positioned(
+                left: 76,
+                right: 6,
+                bottom: 6,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _OwnerPlate(stages[id].house.owner),
                 ),
+              ),
+              if (drawnInDots(id))
                 Positioned(
-                  left: 76,
+                  top: 6,
                   right: 6,
-                  bottom: 6,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _OwnerPlate(stages[id].house.owner),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          GameQuote(stages[id].house.line, speaker: '수호묘의 다짐'),
-          const SizedBox(height: 8),
-          GameInset(
-            tone: GameTone.danger,
-            child: Column(
-              children: [
-                for (final boss in houseBosses(id, stages[id].bossCount)) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  child: Row(
                     children: [
-                      const GameTag('노리는 보스', tone: GameTone.danger),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          tr(boss.name),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: GameType.label,
-                            height: 1.3,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
+                      _TimeButton(
+                        night: false,
+                        chosen: !night,
+                        onTap: () => onNight(false),
+                      ),
+                      const SizedBox(width: 6),
+                      _TimeButton(
+                        night: true,
+                        chosen: night,
+                        onTap: profile.nightOpen(id)
+                            ? () => onNight(true)
+                            : null,
                       ),
                     ],
                   ),
-                  GameHint(message('공략: {0}', [boss.tip])),
-                ],
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        GameQuote(stages[id].house.line, speaker: '수호묘의 다짐'),
+        const SizedBox(height: 8),
+        GameInset(
+          tone: GameTone.danger,
+          child: Column(
+            children: [
+              for (final boss in houseBosses(id, stages[id].bossCount)) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const GameTag('노리는 보스', tone: GameTone.danger),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        tr(boss.name),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: GameType.label,
+                          height: 1.3,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                GameHint(message('공략: {0}', [boss.tip])),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        GameFactRow([
+          GameFact('시간', message('{0}분', [stages[id].duration ~/ 60])),
+          GameFact(
+            '보스',
+            message('{0}회', [stages[id].bossCount]),
+            tone: GameTone.danger,
+          ),
+          GameFact('위험도', '${id + 1}', tone: GameTone.gold),
+        ]),
+        const SizedBox(height: 6),
+        // what one guard pays, as picture slots (v12.15)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const GameTag('지키면', tone: GameTone.good),
+            for (final r in GameReward.of(
+              night
+                  ? const FleetReward(plans: 5)
+                  : CampaignRewardBook.clearReward(id),
+            )) ...[
+              const SizedBox(width: 8),
+              GameRewardSlot(
+                r,
+                size: 44,
+                state: night && profile.clearedChallenges.contains(id)
+                    ? SlotState.claimed
+                    : SlotState.open,
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// v14: day (normal) or night (hard) for a house, on its picture.
+class _TimeButton extends StatelessWidget {
+  const _TimeButton({
+    required this.night,
+    required this.chosen,
+    required this.onTap,
+  });
+  final bool night, chosen;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final open = onTap != null;
+    return Semantics(
+      key: ValueKey(night ? 'time-night' : 'time-day'),
+      button: true,
+      selected: chosen,
+      enabled: open,
+      label: tr(night ? '밤, 어려움' : '낮, 보통'),
+      excludeSemantics: true,
+      onTap: audible(onTap),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: audible(onTap),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: StickerBox(
+            color: chosen ? GameColors.butter : GameColors.panel,
+            padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (open)
+                  DotIcon(night ? 'icon-moon' : 'icon-sun', dot: 3)
+                else
+                  const SizedBox.square(
+                    dimension: 33,
+                    child: Icon(Icons.lock, size: 26),
+                  ),
+                const SizedBox(width: 4),
+                Text(
+                  tr(night ? '어려움' : '보통'),
+                  style: GameType.style(
+                    GameType.body,
+                    weight: FontWeight.w900,
+                    color: open ? GameColors.text : GameColors.textDim,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          GameFactRow([
-            GameFact('시간', message('{0}분', [stages[id].duration ~/ 60])),
-            GameFact(
-              '보스',
-              message('{0}회', [stages[id].bossCount]),
-              tone: GameTone.danger,
-            ),
-            GameFact('위험도', '${id + 1}', tone: GameTone.gold),
-          ]),
-          const SizedBox(height: 6),
-          // what one guard pays, as picture slots (v12.15)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const GameTag('지키면', tone: GameTone.good),
-              for (final r in GameReward.of(
-                CampaignRewardBook.clearReward(id),
-              )) ...[const SizedBox(width: 8), GameRewardSlot(r, size: 44)],
-            ],
-          ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The house owner's name plate on the map picture.

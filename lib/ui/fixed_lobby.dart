@@ -20,6 +20,7 @@ import 'ship_hangar.dart';
 import 'game_layout.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
+import 'dot_hud.dart';
 
 /// Fixed launch board (v13 L2, user 2026-12-11): the cat on its cushion is
 /// the centre; three shortcuts on the left (missions, patrol, season); the
@@ -183,6 +184,10 @@ class FixedLobby extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(width: 8),
+                if (profile.nightSortie) ...[
+                  const DotIcon('icon-moon', dot: 2),
+                  const SizedBox(width: 6),
+                ],
                 Flexible(
                   child: Text(
                     tr(stages[stage].name),

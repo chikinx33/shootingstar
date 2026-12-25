@@ -10,6 +10,7 @@ import '../data/cat_gear.dart';
 import '../data/ship_layout_store.dart';
 import '../data/ship_part_layout.dart';
 import '../data/ship_modules.dart';
+import 'pixel_stage.dart';
 
 /// Draws a guardian cat's airframe from its authored part layout
 /// (assets/data/ship_layouts.json, edited in the ship assembly editor).
@@ -136,6 +137,14 @@ abstract final class ShipSpriteArt {
 
   /// Draws a combat drone [size] px wide at the canvas origin, facing up.
   static bool paintDrone(Canvas canvas, double size) {
+    if (PixelStage.active) {
+      return PixelStage.sprite(
+        canvas,
+        'drone',
+        Offset.zero,
+        time: PixelStage.clock,
+      );
+    }
     final image = images[droneAsset];
     if (image == null) return false;
     final h = size * image.height / image.width;
@@ -220,7 +229,8 @@ abstract final class ShipSpriteArt {
     final ship = book?.ships[shipId];
     if (ship == null) return false;
     final saved = canvas.getSaveCount();
-    if (flash > 0) {
+    final dots = PixelStage.active ? <String, (Offset, double)>{} : null;
+    if (flash > 0 && dots == null) {
       canvas.saveLayer(
         null,
         Paint()
@@ -246,7 +256,7 @@ abstract final class ShipSpriteArt {
     if (pilot < 0) pilot = drawn.length ~/ 2;
     final span = math.max(1, math.max(pilot, drawn.length - 1 - pilot));
     final roll = bank.clamp(-1.0, 1.0);
-    if (roll != 0) {
+    if (roll != 0 && dots == null) {
       canvas.save();
       canvas.translate(center.dx, 0);
       canvas.scale(1 - .1 * roll.abs(), 1);
@@ -285,6 +295,10 @@ abstract final class ShipSpriteArt {
         alpha = opacity * math.min(1, t * 4);
       }
       if (roll != 0) dx += roll * (depth - pilot) / span * .1 * side;
+      if (dots != null) {
+        dots[l.id] = (center + Offset(dx, dy), alpha);
+        continue;
+      }
       // Equipped gear swaps the sprite (a mirror follows its source layer);
       // the slot keeps its authored width, height follows the new art.
       final swap = assets[l.mirrorOf ?? l.id];
@@ -316,6 +330,17 @@ abstract final class ShipSpriteArt {
                 ..color = Colors.white.withValues(alpha: alpha)),
       );
       canvas.restore();
+    }
+    if (dots != null) {
+      PixelStage.craft(
+        canvas,
+        math.max(0, shipIds.indexOf(shipId)),
+        dots,
+        side,
+        time: time,
+        flash: flash,
+        gear: assets,
+      );
     }
     canvas.restoreToCount(saved);
     return true;

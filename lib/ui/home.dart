@@ -430,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _bridge() => FixedLobby(
     profile: p,
     onChapter: _chooseChapter,
-    onLaunch: _launch,
+    onLaunch: () => _launch(challenge: p.nightSortie),
     onTraining: () => _launch(training: true),
     onGuide: () => showGuide(context, () {}),
     onActivity: _openActivity,

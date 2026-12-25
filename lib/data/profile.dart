@@ -26,6 +26,7 @@ import 'content_catalog.dart';
 import 'control_preferences.dart';
 import 'aircraft_assembly.dart';
 import 'ship_modules.dart';
+import 'houses.dart';
 
 part 'module_profile.dart';
 part 'developer_profile.dart';
@@ -730,6 +731,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         ? validSet(data['cycleClears'], 100)
         : {...clearedStages};
     if (!canStage(selectedStage)) selectedStage = 0;
+    _night = data['nightSortie'] == true;
     equipment = _integer(data['equipment'], 0, equipmentOptions.length - 1);
     onboarded = data['onboarded'] == true;
     reducedEffects = data['reducedEffects'] == true;
@@ -805,6 +807,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'quests': quests.toJson(),
     'catGear': catGear.toJson(),
     'selectedStage': selectedStage,
+    'nightSortie': nightSortie,
     'equipment': equipment,
     'attackLevel': attackLevel,
     'hullLevel': hullLevel,
@@ -910,9 +913,19 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     }
   }
 
-  void selectStage(int index) {
+  /// v14 (user 2026-12-26): day is the normal run, and guarding a house by
+  /// day opens its night, the hard run. Houses join as they move to dots.
+  bool nightOpen(int index) =>
+      drawnInDots(index) && clearedStages.contains(index);
+  bool _night = false;
+
+  /// The next sortie flies at night.
+  bool get nightSortie => _night && nightOpen(selectedStage);
+
+  void selectStage(int index, {bool night = false}) {
     if (canStage(index)) {
       selectedStage = index;
+      _night = night && nightOpen(index);
       _changed();
     }
   }

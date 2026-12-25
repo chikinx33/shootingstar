@@ -1,5 +1,6 @@
 import 'l10n/app_language.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +20,11 @@ import 'ui/game_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Mulmaru',
+    ], await rootBundle.loadString('assets/fonts/Mulmaru-OFL.txt'));
+  });
   await AppLanguage.instance.load();
   await RasterAssets.load();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);

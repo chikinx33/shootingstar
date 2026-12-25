@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../art/flight_scene_art.dart';
 import '../art/pixel_fx.dart';
+import '../art/pixel_stage.dart';
 import '../art/ship_sprite_art.dart';
 import '../data/houses.dart';
 import '../l10n/app_language.dart';
@@ -34,6 +35,7 @@ class SortieIntro extends StatefulWidget {
     required this.onDone,
     this.stage,
     this.onCue,
+    this.dots,
   });
 
   final int hull;
@@ -50,6 +52,9 @@ class SortieIntro extends StatefulWidget {
 
   /// The house being defended; null for daily runs.
   final int? stage;
+
+  /// A pixel-stage house: whether the sortie flies at night.
+  final bool? dots;
 
   /// Sound beats: 'launch' on take-off, 'equip' on each attach.
   final void Function(String event)? onCue;
@@ -159,6 +164,7 @@ class _SortieIntroState extends State<SortieIntro>
                   assets: widget.assets,
                   target: widget.target,
                   roof: _roof,
+                  dots: widget.dots,
                 ),
               ),
               if (widget.stage case final stage? when title > 0)
@@ -226,6 +232,7 @@ class _SortiePainter extends CustomPainter {
     required this.assets,
     required this.target,
     required this.roof,
+    required this.dots,
   });
   final double s;
   final int hull;
@@ -234,12 +241,29 @@ class _SortiePainter extends CustomPainter {
   final Offset target;
   final ui.Image? roof;
 
+  /// On the pixel stage: whether it is night. Null = the painted look.
+  final bool? dots;
+
   /// The roof's middle on the home map (fractions of house_9.jpg).
   static const _roofSpot = Offset(.5, .34);
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    if (dots == null || !PixelStage.ready) {
+      _paintBeat(canvas, size);
+      return;
+    }
+    PixelStage.clock = s;
+    PixelStage.render(
+      canvas,
+      size,
+      night: dots!,
+      body: (small) => _paintBeat(small, size),
+    );
+  }
+
+  void _paintBeat(Canvas canvas, Size size) {
     final shipId = ShipSpriteArt.shipFor(hull);
     final k = size.width / 420;
     final b = ShipSpriteArt.bounds(shipId);
@@ -254,7 +278,15 @@ class _SortiePainter extends CustomPainter {
         : 1 - _smooth((s - SortieIntro.shrinkAt) / 1.0);
     if (s < SortieIntro.cloudsFull + .1) {
       final art = roof;
-      if (art != null) {
+      if (PixelStage.active) {
+        PixelStage.ground(
+          canvas,
+          -56 * k,
+          size.height / k,
+          scroll: 60 * s + 160 * climb,
+          houseMap: false,
+        );
+      } else if (art != null) {
         final scale =
             math.max(size.width / art.width, size.height / art.height) *
             (1.55 - .5 * climb);

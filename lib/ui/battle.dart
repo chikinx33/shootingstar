@@ -21,6 +21,8 @@ import '../services/sound.dart';
 import '../main.dart';
 import 'components.dart';
 import 'battle_hud.dart';
+import 'dot_hud.dart';
+import '../art/pixel_stage.dart';
 import 'boss_intro_card.dart';
 import 'launch_assembly.dart';
 import 'ultimate_banner.dart';
@@ -281,6 +283,8 @@ class _BattleScreenState extends State<BattleScreen>
       if (mounted) setState(() => _artLoading = false);
     }
   }
+
+  bool get _dots => game.pixelStage && PixelStage.ready;
 
   void _tick(Duration time) {
     final dt = (time - _previous).inMicroseconds / 1000000;
@@ -776,6 +780,9 @@ class _BattleScreenState extends State<BattleScreen>
                                         stage: widget.dailyEntry == null
                                             ? game.stageIndex
                                             : null,
+                                        dots: game.pixelStage
+                                            ? game.nightStage
+                                            : null,
                                         onCue: sound.play,
                                         onDone: () {
                                           if (mounted) {
@@ -841,21 +848,23 @@ class _BattleScreenState extends State<BattleScreen>
                                         left: _anchor!.dx - 44,
                                         top: _anchor!.dy - 44,
                                         child: IgnorePointer(
-                                          child: Container(
-                                            width: 88,
-                                            height: 88,
-                                            decoration: RasterDecoration(
-                                              shape: BoxShape.circle,
-                                              color: cyan.withValues(
-                                                alpha: .05,
-                                              ),
-                                              border: Border.all(
-                                                color: cyan.withValues(
-                                                  alpha: .3,
+                                          child: _dots
+                                              ? const DotRing(88)
+                                              : Container(
+                                                  width: 88,
+                                                  height: 88,
+                                                  decoration: RasterDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: cyan.withValues(
+                                                      alpha: .05,
+                                                    ),
+                                                    border: Border.all(
+                                                      color: cyan.withValues(
+                                                        alpha: .3,
+                                                      ),
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
-                                            ),
-                                          ),
                                         ),
                                       ),
                                     if (_stick != null && !controlsLocked)
@@ -863,14 +872,18 @@ class _BattleScreenState extends State<BattleScreen>
                                         left: _stick!.dx - 15,
                                         top: _stick!.dy - 15,
                                         child: IgnorePointer(
-                                          child: Container(
-                                            width: 30,
-                                            height: 30,
-                                            decoration: RasterDecoration(
-                                              shape: BoxShape.circle,
-                                              color: cyan.withValues(alpha: .4),
-                                            ),
-                                          ),
+                                          child: _dots
+                                              ? const DotRing(30)
+                                              : Container(
+                                                  width: 30,
+                                                  height: 30,
+                                                  decoration: RasterDecoration(
+                                                    shape: BoxShape.circle,
+                                                    color: cyan.withValues(
+                                                      alpha: .4,
+                                                    ),
+                                                  ),
+                                                ),
                                         ),
                                       ),
                                     if (!widget.presentationAutoplay &&

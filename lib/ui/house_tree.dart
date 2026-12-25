@@ -17,10 +17,14 @@ class HouseTree extends StatelessWidget {
     required this.cleared,
     required this.available,
     required this.onPick,
+    this.nightWaits,
   });
   final int firstStage;
   final int selected;
   final bool Function(int stage) cleared, available;
+
+  /// Guarded by day, its night still open to win (v14).
+  final bool Function(int stage)? nightWaits;
   final void Function(int stage) onPick;
 
   // zig-zag lanes for houses 0..9, top to bottom
@@ -40,6 +44,7 @@ class HouseTree extends StatelessWidget {
             selected: selected == firstStage + n,
             cleared: cleared(firstStage + n),
             available: available(firstStage + n),
+            nightWaits: nightWaits?.call(firstStage + n) ?? false,
             onPressed: () => onPick(firstStage + n),
           ),
         ),
@@ -101,9 +106,10 @@ class HouseNode extends StatelessWidget {
     required this.cleared,
     required this.available,
     required this.onPressed,
+    this.nightWaits = false,
   });
   final int stage;
-  final bool selected, cleared, available;
+  final bool selected, cleared, available, nightWaits;
   final VoidCallback onPressed;
 
   @override
@@ -111,6 +117,8 @@ class HouseNode extends StatelessWidget {
     final house = houseOf(stage);
     final status = selected
         ? '선택 중'
+        : nightWaits
+        ? '밤 열림'
         : cleared
         ? '지켜 냄'
         : available

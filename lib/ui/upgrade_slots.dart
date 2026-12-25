@@ -243,7 +243,8 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               style: const TextStyle(
                 fontSize: GameType.compact,
                 fontWeight: FontWeight.w800,
-                color: GameColors.textSoft,
+                // the draft lies on a dark veil, not on a cream plate
+                color: GameColors.textOnDark,
                 shadows: [Shadow(color: Colors.black, blurRadius: 4)],
               ),
             ),
@@ -558,7 +559,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                   fontSize: GameType.compact,
                   height: 1.2,
                   fontWeight: FontWeight.w900,
-                  color: chosen ? style.color : GameColors.text,
+                  color: chosen ? style.color : GameColors.textOnDark,
                   shadows: const [Shadow(color: Colors.black, blurRadius: 3)],
                 ),
               ),
@@ -572,7 +573,8 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                   style: const TextStyle(
                     fontSize: GameType.caption,
                     height: 1.3,
-                    color: GameColors.textSoft,
+                    color: GameColors.textOnDark,
+                    shadows: [Shadow(color: Colors.black, blurRadius: 3)],
                   ),
                 ),
               ),
@@ -1018,7 +1020,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               fontSize: size,
               fontWeight: FontWeight.w900,
               height: 1.1,
-              color: GameColors.text,
+              color: GameColors.textOnDark,
             ),
           ),
         ),

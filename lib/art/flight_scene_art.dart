@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/houses.dart';
+import 'pixel_stage.dart';
 
 enum FlightDepth { far, middle, near }
 
@@ -214,6 +215,7 @@ abstract final class FlightSceneArt {
             () async =>
                 houseImages[h] = await _decodeAsset(houseMap(stageIndex), 720),
             () async => clouds ??= await _decodeAsset('$cloudsAsset', 720),
+            if (PixelStage.covers(stageIndex)) () => PixelStage.load(),
             () => part(1, 'assets/art/houses_v12/part_turret.webp', 200),
             () => part(2, 'assets/art/houses_v12/part_shield.webp', 200),
             () => part(3, 'assets/art/houses_v12/boss_barrage.webp', 360),
@@ -246,6 +248,16 @@ abstract final class FlightSceneArt {
     bool houseMap = false,
     double time = 0,
   }) {
+    if (PixelStage.active) {
+      return PixelStage.ground(
+        c,
+        0,
+        size.height,
+        scroll: scroll,
+        houseMap: houseMap,
+        time: time,
+      );
+    }
     // v12.17 safety net: a missing picture never leaves a blank sky — any
     // street already decoded stands in until this house's art arrives
     final road =
@@ -329,6 +341,10 @@ abstract final class FlightSceneArt {
   /// hidden, which is when the street and the boss house swap.
   static void paintCloudVeil(Canvas c, Size size, double cover, double time) {
     if (cover <= 0 || size.isEmpty) return;
+    if (PixelStage.active) {
+      PixelStage.cloudVeil(c, size, cover, time);
+      return;
+    }
     c.save();
     c.clipRect(Offset.zero & size);
     c.drawRect(

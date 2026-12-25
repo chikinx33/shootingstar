@@ -2,13 +2,22 @@
 
 Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`를 읽는다.** 이 문서에는 지금 적용되는 규칙만 둔다. 같은 주제에서 위에 적힌(새) 지시가 아래 공통 규격보다 우선한다. 단순히 클릭 영역만 크게 만들거나 그림을 붙이는 것으로 규격을 충족하지 않는다. 실제로 칠해진 버튼 면적, 글자, 그림, 정보의 비중을 검토한다.
 
+## 도트 전투 (v14, 2026-12-26 사용자 결정) — 도트로 바뀐 집의 전투 화면에만 적용
+
+- 화면 가로 **135칸** 한 격자(`PixelStage.columns`). 전투를 135칸짜리 작은 그림에 그린 뒤 네모 그대로 확대한다(`lib/art/pixel_stage.dart`). 배경·기체·적·탄·효과가 모두 같은 칸에 놓이고, 그림을 돌리거나 늘리지 않는다. 확대는 정수배만, 미사일처럼 작은 것만 돌린다.
+- 글자는 **물마루**(OFL, `assets/fonts/Mulmaru.ttf`)로 절반 칸(가로 270)에 맞춘다: 전투판 위는 `PixelStage.text`, 위젯은 `PixelStage.type`. 반투명 글자는 쓰지 않는다.
+- 그림은 `tools/pixel_art`(palette 색표 · ground 지도 · sprites 캐릭터)에서 코드로 찍고 `python tools/pixel_art/build.py`로 `assets/art/pixel_v1`(무손실 WebP)에 굽는다. 구운 파일을 손으로 고치지 않는다.
+- 지도는 (재질, 명암 4단계)로만 그리고 낮·밤은 색표만 갈아 끼운다. 불빛은 밤에만 켠다. 기체·적·탄·표시는 낮밤 같은 색이다.
+- 적은 흰 몸에 분홍 눈, 우리 편은 주황·노랑·빨강. 작은 적은 가로 15칸 이상, 부품은 한 덩어리로 이어 그린다. 눈에 흰 십자나 하트 모양은 쓰지 않는다(회복 아이템과 헷갈림).
+- 집을 도트로 옮길 때는 `drawnInDots`(`lib/data/houses.dart`)에 넣는다. 전투 상단 띠는 `DotHud`, 메뉴 안의 도트 그림은 `DotIcon`(`lib/ui/dot_hud.dart`).
+
 ## 스티커 플랫 (v13, 2026-12-11 사용자 결정, 최우선 — 아래 v12.21의 색·판 모양보다 우선)
 
 사용자 지시: 「창·슬롯 프레임이 너무 두꺼워 싫다, 컬러 컨셉 새로」 → 생성형 시안 3종 중 **1 스티커 플랫** 선택(시안 `.local/ui_mockups_v13/lobby_P1.png`, 화면별 `screen_*.png`).
 
 - **배경**: 굵은 갈색 선·단순한 파스텔 면의 다락방(`lobby_v11/home.jpg`, `ui_v13/menu_bg.webp`). 질감·빛 번짐·그러데이션 없음.
 - **판·버튼·슬롯·탭 = 스티커**: 파스텔 단색 면 + 진갈색(`GameColors.outline`) 선 `GameSticker.line` 2.5px + 오른쪽 아래로 밀린 단색 그림자 `GameSticker.drop` 3px. 높이 72 이하는 알약, 그 이상은 모서리 18. 그리는 곳은 `UiKit.sticker`/`StickerBox` 하나뿐이고, 옛 늘림 그림 판(panel·plate·slot·tab·btn·ribbon·track webp)은 지웠다.
-- **색**: 바탕 크림(`night`·`panel`·`ink`), 글자는 진갈색(`text`·`textSoft`·`textDim`), 흰 글자·글자 그림자 금지(어두운 전투 보스 카드만 `textOnDark`). 파스텔 면 `butter`(선택된 탭)·`mint`·`skyPale`·`lavender`·`peach`·`blush`. 화면마다 **누를 곳 하나만 코랄(`coral`)**: 로비 출격, 상점의 살 것, 팝업 확인.
+- **색**: 바탕 크림(`night`·`panel`·`ink`), 글자는 진갈색(`text`·`textSoft`·`textDim`), 흰 글자·글자 그림자 금지(어두운 막 위의 보스 카드·레벨업 글자만 `textOnDark`). 파스텔 면 `butter`(선택된 탭)·`mint`·`skyPale`·`lavender`·`peach`·`blush`. 화면마다 **누를 곳 하나만 코랄(`coral`)**: 로비 출격, 상점의 살 것, 팝업 확인.
 - **배치**:
   - 하단 5탭 보급·정비·출격·도전·임무(가운데 출격). 고른 탭은 버터색 스티커.
   - 로비: 위 재화 알약, 왼쪽 세로 바로가기(임무·순찰·시즌), 가운데 고양이와 이름 알약, 아래 스테이지 알약(누르면 챕터) → [훈련 | 코랄 출격 | 가이드].
@@ -37,6 +46,7 @@ Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`�
   - `assets/art/menu_v13` 메뉴·재화·트로피 그림 / `ui_v13` UI 키트·배경·버튼 아이콘 / `cards_v13` 스킬 카드
   - `houses_v12` 집·거리·구름·집주인·보스·미사일 / `ship_parts` 고양이 기체 부위·보조 구슬 / `icons_v12` 전투 아이템·자주포
   - `fx_v15` 도트 이펙트 아틀라스·카드 화면 효과 그림(`tools/pixelfx_fx`로 생성) / `shop_v1` 상점 / `cats_v11` 고양이 / `story_v11` 프롤로그 / `lobby_v11` 로비 거실
+  - `pixel_v1` 도트 전투 그림(`tools/pixel_art`로 생성)
   - 새 v14 묶음 `enemies_v14`·`pets_v14`·`icons_v14` 등(적·보스·병아리·아이콘, 원본 `assets/concept/v14_*`)
   - 아직 코드가 쓰는 `icons_v11`은 남아 있는 동안만 쓰고, 새 작업의 참고나 확장 대상으로 삼지 않는다.
 - 삭제한 옛 그림은 쓰지도 다시 만들지도 않는다: `fx_v11`, `cards_v13/fx_*`, `lobby_v9`, `refit_v16`, `airframe_v51`, `airframe_v52`, `gear_v52`, `game_v10`, 옛 아이콘 시트를 칸으로 잘라 쓰던 방식, 코드로 그린 제트기. git 기록·`.local/`·`assets/concept/`에 남은 옛 그림이나 옛 문서의 배치를 되살리거나 참고하지 않는다. 새 그림이 필요하면 새로 생성한다.

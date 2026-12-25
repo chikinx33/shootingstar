@@ -7,6 +7,7 @@ import '../art/raster_assets.dart';
 import 'engine.dart';
 import '../art/pixel_fx.dart';
 import '../art/pixel_ink.dart';
+import '../art/pixel_stage.dart';
 import 'pixel_shots.dart';
 
 /// v12.17 chick tail squad on the field (chick_squad.dart): frost trail and
@@ -85,6 +86,16 @@ abstract final class ChickSquadPainter {
   static void _hpBar(Canvas canvas, Chick c) {
     final at = c.position + const Offset(0, _size / 2 + 2);
     const width = 30.0;
+    if (PixelStage.active) {
+      PixelStage.bar(
+        canvas,
+        at + const Offset(0, 3),
+        width,
+        c.hp / c.maxHp,
+        const Color(0xFF7FD46A),
+      );
+      return;
+    }
     RasterAssets.panel(
       canvas,
       4,
@@ -136,7 +147,7 @@ abstract final class ChickSquadPainter {
     );
     canvas.restore();
     // SOS flag beside it
-    final flag = at + const Offset(20, -8);
+    final flag = at + Offset(PixelStage.active ? 37 : 20, -8);
     canvas.save();
     canvas.translate(flag.dx, flag.dy);
     canvas.rotate(reduced ? 0 : math.sin(t * 6 + c.kind) * .25);
@@ -147,6 +158,27 @@ abstract final class ChickSquadPainter {
     );
     canvas.restore();
     if (c.inReach || c.rescue > 0) {
+      if (PixelStage.active) {
+        PixelInk.ring(
+          canvas,
+          at,
+          27,
+          const Color(0xFF9FE2FF),
+          opacity: .45,
+          glow: false,
+        );
+        PixelInk.arc(
+          canvas,
+          at,
+          27,
+          -math.pi / 2,
+          math.pi * 2 * c.rescue,
+          const Color(0xFFFFD447),
+          width: 2,
+          opacity: c.inReach ? 1 : .6,
+        );
+        return;
+      }
       final ring = Rect.fromCircle(center: at, radius: 27);
       canvas.drawArc(
         ring,
@@ -207,6 +239,16 @@ abstract final class ChickSquadPainter {
   )..layout();
 
   static void _bubble(Canvas canvas, Offset at, double opacity) {
+    if (PixelStage.active) {
+      PixelStage.text(
+        canvas,
+        '삐약!',
+        at,
+        const Color(0xFFFFE86A),
+        opacity: opacity > .3 ? 1 : 0,
+      );
+      return;
+    }
     final box = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: at,

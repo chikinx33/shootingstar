@@ -12,6 +12,7 @@ export 'world_fields.dart';
 
 import '../data/content.dart' as content;
 import '../data/daily_challenge.dart';
+import '../data/houses.dart' show drawnInDots;
 import '../data/content_catalog.dart' as boss_catalog;
 import 'survival_skills.dart';
 import 'waves.dart';
@@ -780,7 +781,9 @@ class GameEngine {
 
   /// How many times its hit radius an enemy is drawn (house formation
   /// planes are drawn well beyond their contact core, v12.4.2).
-  double enemyArtScale(Foe e) => e.kind == 3 || !screenMode || e.elite
+  double enemyArtScale(Foe e) => e.elite && pixelStage
+      ? 3.4 // the big canister vacuum
+      : e.kind == 3 || !screenMode || e.elite
       ? 2.7
       : e.kind >= 2
       ? 3.0

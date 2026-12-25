@@ -106,6 +106,9 @@ int neighborhoodOf(int stageIndex) => (stageIndex ~/ 10) % neighborhoods.length;
 Neighborhood neighborhoodForWorld(int world) =>
     neighborhoods[world % neighborhoods.length];
 
+/// Houses already moved to the pixel-art battle (v14), one by one.
+bool drawnInDots(int stageIndex) => stageIndex == 0;
+
 /// Index of the drawn house art: neighbourhood × 10 + house.
 int houseArt(int stageIndex) =>
     neighborhoodOf(stageIndex) * 10 + stageIndex % 10;
