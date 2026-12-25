@@ -13,8 +13,10 @@
 - 앱 콘텐츠 신고: 광고 없음, 로그인 정보 불필요(계정은 선택), 타겟 13세 이상, 광고 ID 미사용, 정부·금융·건강 해당 없음. 콘텐츠 등급(IARC): 판타지·만화풍 비인간 대상 폭력(멀리서 자주, 피 없음), 사용자 상호작용 있음(닉네임·길드 이름, 채팅·차단·신고 없음), 디지털 구매 없음.
 - 데이터 보안: 선택 계정에서만 수집 — 개인 정보 › 이름(닉네임)·사용자 ID, 앱 활동 › 기타 사용자 제작 콘텐츠(길드 이름)·기타 작업(진행·길드 기록). 목적 앱 기능(이름·ID는 계정 관리도), 공유 없음, 전송 암호화, 계정 생성 = 사용자 이름+비밀번호, 삭제 URL 위와 같음.
 - 스토어 등록정보: 글은 `store/listing.md`, 업로드용 폴더는 `python tools/play_listing_folder.py`로 만든 `store/play/`를 `Game-Management/play/store_listing.py`로 올린다(아이콘 512, 대표 이미지 1024x500, 휴대폰 스크린샷 1080x1920 5장, 언어별). 연락처 raviok0623@gmail.com, 웹사이트 https://purrtectors.chikinx1.workers.dev/
-- 트랙: 내부 테스트(목록 `Raviok 운영자`) 게시 완료. 비공개 테스트 Alpha — 178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com. 초안 앱은 API로 `draft` 출시만 만들 수 있어 콘솔에서 저장·게시했다. 변경사항 17개를 2026-10-26 검토에 보냄.
-- 다음 업로드: 초안 단계가 끝나면 `Game-Management/play/upload.py`에 `purrtectors`를 추가해 내부+비공개 테스트로 올린다.
+- 트랙: 내부 테스트(목록 `Raviok 운영자`)와 비공개 테스트 Alpha(178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com). 두 트랙 모두 15.0.1 코드 152(2026-12-26).
+- 업로드: `python F:/NKW/App/Game-Management/play/upload.py purrtectors <aab> "<버전 (코드)>" <한국어 노트> <영어 노트>`가 내부+비공개에 함께 올린다. 상태는 `play/status.py purrtectors`.
+- 올리기 전 확인: `android`에서 `gradlew :app:packageReleaseUniversalApk`로 AAB에서 통합 APK를 뽑아 에뮬레이터에 설치하고, 첫 실행·전투·귀환을 본다(R8 오류는 다른 시험에서 안 보인다).
+- 스토어 스크린샷과 대표 그림은 도트 이전 그림체다. 다시 만들어 올려야 한다.
 
 ## App Store iOS 프로젝트 (2026-12-18, v13.1.5)
 
