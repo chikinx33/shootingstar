@@ -47,7 +47,6 @@ class CatalogTabs extends StatelessWidget {
           style: const TextStyle(
             fontFamily: 'Mulmaru',
             fontSize: GameType.label,
-            fontWeight: FontWeight.w900,
           ),
         ),
         textDirection: Directionality.of(context),
@@ -147,12 +146,7 @@ class CatalogHeader extends StatelessWidget {
                   ),
                   Expanded(
                     child: Center(
-                      child: RibbonTitle(
-                        title,
-                        width: 320,
-                        height: 56,
-                        size: 22,
-                      ),
+                      child: RibbonTitle(title, width: 320, height: 56),
                     ),
                   ),
                   SizedBox(width: 64, child: Center(child: action)),
@@ -179,7 +173,6 @@ class CatalogHeader extends StatelessWidget {
                               style: TextStyle(
                                 color: f.tone.color,
                                 fontSize: GameUi.caption,
-                                fontWeight: FontWeight.w800,
                               ),
                             ),
                             TextSpan(
@@ -187,7 +180,6 @@ class CatalogHeader extends StatelessWidget {
                               style: const TextStyle(
                                 color: GameColors.text,
                                 fontSize: GameType.body,
-                                fontWeight: FontWeight.w900,
                               ),
                             ),
                           ],
@@ -210,7 +202,6 @@ class CatalogHeader extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: GameType.body,
                     height: GameType.line,
-                    fontWeight: FontWeight.w800,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -394,10 +385,7 @@ class _SupplyShopState extends State<SupplyShop> {
               tr(offer.$2),
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: GameType.body,
-                fontWeight: FontWeight.w900,
-              ),
+              style: const TextStyle(fontSize: GameType.body),
             ),
           ),
           const SizedBox(height: 2),
@@ -616,7 +604,6 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                   style: TextStyle(
                     color: reached ? GameColors.goldShadow : GameColors.text,
                     fontSize: GameType.subheading,
-                    fontWeight: FontWeight.w900,
                     shadows: const [],
                   ),
                 ),
@@ -638,7 +625,6 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                       style: TextStyle(
                         color: GameTone.muted.color,
                         fontSize: GameUi.caption,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
@@ -708,10 +694,7 @@ class _SeasonMailboxState extends State<SeasonMailbox> {
                     tr(m.title.split(' · ').first),
                     maxLines: 1,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameType.compact,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: const TextStyle(fontSize: GameType.compact),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -820,7 +803,6 @@ class GameTab extends StatelessWidget {
                   color: selected ? GameColors.text : GameColors.textSoft,
                   fontFamily: 'Mulmaru',
                   fontSize: GameType.label,
-                  fontWeight: FontWeight.w900,
                   shadows: const [
                     Shadow(color: GameColors.goldShadow, offset: Offset(0, 2)),
                   ],
@@ -898,7 +880,6 @@ class SupplyShelfCard extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: GameType.body,
-                              fontWeight: FontWeight.w900,
                               color: GameColors.goldSoft,
                             ),
                           ),
@@ -914,10 +895,7 @@ class SupplyShelfCard extends StatelessWidget {
                       Text(
                         tr(title),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameType.label,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: const TextStyle(fontSize: GameType.label),
                       ),
                       const SizedBox(height: 4),
                       if (contents.isEmpty)
@@ -953,7 +931,6 @@ class SupplyShelfCard extends StatelessWidget {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: GameType.body,
-                                  fontWeight: FontWeight.w900,
                                   color: canOpen
                                       ? GameColors.onAction
                                       : GameColors.text,

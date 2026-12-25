@@ -84,7 +84,6 @@ class CampaignSelector extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: GameType.subheading,
                               height: GameType.line,
-                              fontWeight: FontWeight.w900,
                             ),
                           ),
                           subtitle: Padding(
@@ -105,7 +104,6 @@ class CampaignSelector extends StatelessWidget {
                                   style: const TextStyle(
                                     fontSize: GameType.compact,
                                     height: GameType.line,
-                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 profile.selectedStage ~/ 10 == world
@@ -282,7 +280,6 @@ class CampaignSelector extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: GameType.label,
                           height: GameType.line,
-                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
@@ -373,7 +370,6 @@ class _TimeButton extends StatelessWidget {
                   tr(night ? '어려움' : '보통'),
                   style: GameType.style(
                     GameType.body,
-                    weight: FontWeight.w900,
                     color: open ? GameColors.text : GameColors.textDim,
                   ),
                   textAlign: TextAlign.center,
@@ -416,7 +412,6 @@ class _OwnerPlate extends StatelessWidget {
                   color: GameTone.gold.color,
                   fontSize: GameType.body,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
             ),

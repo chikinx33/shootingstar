@@ -831,7 +831,6 @@ class _BattleScreenState extends State<BattleScreen>
                                                   textAlign: TextAlign.center,
                                                   style: const TextStyle(
                                                     fontSize: GameType.display,
-                                                    fontWeight: FontWeight.w900,
                                                     color: cyan,
                                                   ),
                                                 ),
@@ -967,6 +966,7 @@ class _BattleScreenState extends State<BattleScreen>
                         !game.finished &&
                         !game.paused)
                       SafeArea(child: _upgrades()),
+                    if (_overlayUp) _bottomShade(context),
                     if (game.paused && !game.finished && !_hudDetailsOpen)
                       SafeArea(child: _pausePanel()),
                     if (game.finished) SafeArea(child: _result()),
@@ -1007,6 +1007,20 @@ class _BattleScreenState extends State<BattleScreen>
     return game.pickupNotice;
   }
 
+  bool get _overlayUp =>
+      game.finished ||
+      game.choices.isNotEmpty ||
+      (game.paused && !_hudDetailsOpen);
+
+  /// The dark sheets stop at the safe area; this fills the phone's own strip.
+  Widget _bottomShade(BuildContext context) => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: MediaQuery.paddingOf(context).bottom,
+    child: ColoredBox(color: ink.withValues(alpha: .94)),
+  );
+
   Widget _noticeLine(String text) => Padding(
     padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
     child: Center(
@@ -1026,8 +1040,7 @@ class _BattleScreenState extends State<BattleScreen>
           child: Text(
             tr(text),
             style: const TextStyle(
-              color: GameColors.text,
-              fontWeight: FontWeight.w900,
+              color: GameColors.ink,
               fontSize: GameType.compact,
             ),
             textAlign: TextAlign.center,
@@ -1056,7 +1069,6 @@ class _BattleScreenState extends State<BattleScreen>
           tr(text),
           style: const TextStyle(
             color: GameColors.text,
-            fontWeight: FontWeight.bold,
             fontSize: GameType.compact,
           ),
           textAlign: TextAlign.center,
@@ -1084,7 +1096,6 @@ class _BattleScreenState extends State<BattleScreen>
             tr(game.waveLabel),
             style: TextStyle(
               color: game.bossIncoming ? GameColors.danger : GameColors.text,
-              fontWeight: FontWeight.bold,
               fontSize: GameType.caption,
             ),
 
@@ -1285,7 +1296,7 @@ class _BattleScreenState extends State<BattleScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             const MascotImage(Mascot.pause, size: 112),
-            const RibbonTitle('일시정지', width: 320, height: 64, size: 26),
+            const RibbonTitle('일시정지', width: 320, height: 64),
             gap(6),
             UiKitFrame(
               'panel',
@@ -1477,7 +1488,6 @@ class _BattleScreenState extends State<BattleScreen>
                               : '다음엔 꼭 이긴다냥',
                           width: 320,
                           height: 50,
-                          size: 20,
                         ),
                       ),
                       gap(6),
@@ -1547,7 +1557,6 @@ class _BattleScreenState extends State<BattleScreen>
                                               delay: 300 + i * 150,
                                               style: const TextStyle(
                                                 fontSize: GameType.subheading,
-                                                fontWeight: FontWeight.w900,
                                               ),
                                             ),
                                           ],
@@ -1578,7 +1587,6 @@ class _BattleScreenState extends State<BattleScreen>
                               style: const TextStyle(
                                 color: cyan,
                                 fontSize: GameType.label,
-                                fontWeight: FontWeight.w900,
                               ),
                             )
                           : Wrap(
@@ -1745,7 +1753,6 @@ class _BattleScreenState extends State<BattleScreen>
                       style: const TextStyle(
                         fontSize: GameType.body,
                         height: GameType.line,
-                        fontWeight: FontWeight.w800,
                       ),
                     ),
                 ],
@@ -1822,7 +1829,6 @@ class _RoundAction extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: GameType.compact,
                     height: GameType.line,
-                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ],

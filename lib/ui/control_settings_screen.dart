@@ -173,7 +173,6 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
                           style: TextStyle(
                             color: GameTone.gold.color,
                             fontSize: GameUi.caption,
-                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ),

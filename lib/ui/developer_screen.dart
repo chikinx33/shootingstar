@@ -215,7 +215,6 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       style: const TextStyle(
         fontFamily: 'Mulmaru',
         fontSize: GameType.label,
-        fontWeight: FontWeight.w800,
         color: GameColors.text,
       ),
       items: [
@@ -817,10 +816,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
                   color: GameColors.nightGlass,
                   child: Text(
                     message("{0}-{1}", [p.selectedStage ~/ 10 + 1, i + 1]),
-                    style: const TextStyle(
-                      fontSize: GameType.label,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: const TextStyle(fontSize: GameType.label),
 
                     textAlign: TextAlign.center,
                   ),

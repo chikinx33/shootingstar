@@ -164,7 +164,7 @@ const survivalSkills = [
   ),
   SurvivalSkill('attack', '고밀도 탄약', '단계마다 모든 피해 +10%', passive: true),
   SurvivalSkill('area', '고출력 연료', '단계마다 폭발·장판 범위 +12%', passive: true),
-  SurvivalSkill('cooldown', '에너지 큐브', '단계마다 무기 재사용 시간 −7%', passive: true),
+  SurvivalSkill('cooldown', '에너지 큐브', '단계마다 무기 재사용 시간 -7%', passive: true),
   SurvivalSkill('speed', '추진 부스터', '단계마다 이동 속도 +8%', passive: true),
   SurvivalSkill('hull', '장갑 증폭기', '단계마다 기본 선체의 20% 추가·회복', passive: true),
   SurvivalSkill('magnet', '회수 자기장', '단계마다 경험치 회수 반경 +9', passive: true),

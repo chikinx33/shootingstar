@@ -535,7 +535,6 @@ class _PricePill extends StatelessWidget {
         textAlign: TextAlign.center,
         style: GameType.style(
           GameType.compact,
-          weight: FontWeight.w900,
           color: primary ? GameColors.onAction : GameColors.text,
         ),
       ),

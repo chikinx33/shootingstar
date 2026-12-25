@@ -38,7 +38,6 @@ class UltimateBanner extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.caption,
-                      fontWeight: FontWeight.w900,
                       color: GameColors.goldShadow,
                     ),
                   ),
@@ -47,7 +46,6 @@ class UltimateBanner extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.display,
-                      fontWeight: FontWeight.w900,
                       color: GameColors.goldShadow,
                     ),
                   ),

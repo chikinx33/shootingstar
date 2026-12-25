@@ -144,11 +144,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
         top: false,
         child: Column(
           children: [
-            CatalogHeader(
-              title: '수집품',
-              status: '',
-              icon: Icons.auto_awesome,
-              facts: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: GameFactRow([
                 GameFact(
                   '발견',
                   '${book.discoveredCount}/12',
@@ -159,7 +157,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   '${book.activeSets.length}/2',
                   tone: GameTone.good,
                 ),
-              ],
+              ]),
             ),
             CatalogTabs(
               labels: const ['조사', '세트', '보관함'],
@@ -184,10 +182,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           child: Text(
                             tr(relicCatalog[book.nextRelicId].name),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: GameType.heading,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: const TextStyle(fontSize: GameType.heading),
                           ),
                         ),
                       ],
@@ -319,7 +314,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
                   message("{0} · {1}/3", [set.name, discovered]),
                   style: TextStyle(
                     color: _colors[id],
-                    fontWeight: FontWeight.w900,
                     fontSize: GameType.heading,
                   ),
 
@@ -405,10 +399,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     Text(
                       tr(relic.name),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: GameType.subheading,
-                      ),
+                      style: const TextStyle(fontSize: GameType.subheading),
                     ),
                     ItemPill(
                       level == 0 ? '미복원' : '★ $level/5',

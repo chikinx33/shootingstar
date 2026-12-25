@@ -472,10 +472,7 @@ class RewardGrid extends StatelessWidget implements GamePageContent {
               tr(entry.name),
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: GameUi.caption,
-                fontWeight: FontWeight.w800,
-              ),
+              style: const TextStyle(fontSize: GameUi.caption),
             ),
           ),
         ),

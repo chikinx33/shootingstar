@@ -121,7 +121,6 @@ class _CatGearScreenState extends State<CatGearScreen>
                 style: const TextStyle(
                   fontSize: GameType.caption,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
             ],
@@ -213,7 +212,6 @@ class _CatGearScreenState extends State<CatGearScreen>
   static const _bigValue = TextStyle(
     fontSize: GameType.heading,
     height: GameType.line,
-    fontWeight: FontWeight.w900,
     color: GameColors.gold,
   );
 
@@ -254,7 +252,6 @@ class _CatGearScreenState extends State<CatGearScreen>
                     overflow: TextOverflow.fade,
                     style: const TextStyle(
                       fontSize: GameType.compact,
-                      fontWeight: FontWeight.w900,
                       color: GameColors.muted,
                     ),
                   ),
@@ -287,7 +284,6 @@ class _CatGearScreenState extends State<CatGearScreen>
                               style: TextStyle(
                                 fontSize: GameType.body,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w900,
                                 color: color,
                               ),
                             ),
@@ -302,7 +298,6 @@ class _CatGearScreenState extends State<CatGearScreen>
                               style: const TextStyle(
                                 fontSize: GameUi.caption,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w700,
                                 color: GameColors.muted,
                               ),
                             ),
@@ -323,7 +318,6 @@ class _CatGearScreenState extends State<CatGearScreen>
             style: const TextStyle(
               fontSize: GameUi.caption,
               height: GameType.line,
-              fontWeight: FontWeight.w800,
               color: GameColors.good,
             ),
           ),
@@ -396,10 +390,7 @@ class _CatGearScreenState extends State<CatGearScreen>
           Text(
             '${p.shipModules.owned.length}/240',
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: GameType.body,
-              fontWeight: FontWeight.w900,
-            ),
+            style: const TextStyle(fontSize: GameType.body),
           ),
         ],
       ),
@@ -497,7 +488,8 @@ class _CatGearScreenState extends State<CatGearScreen>
                       key: ValueKey('cat-gear-item-${i.id}'),
                       title:
                           '${catGearSet(i.set).name} · ${catGearRarityNames[i.rarity]}',
-                      status: 'Lv.${i.level}${i.locked ? ' 🔒' : ''}',
+                      status:
+                          'Lv.${i.level}${i.locked ? ' · ${tr('잠금')}' : ''}',
                       image: gearImage(i, 60),
                       rarity: i.rarity,
                       selected: p.catGear.isEquipped(i),

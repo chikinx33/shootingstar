@@ -18,7 +18,6 @@ import '../app_version.dart';
 import 'developer_screen.dart';
 import 'control_settings_screen.dart';
 import 'item_slots.dart';
-import 'lobby_cat_hero.dart';
 import '../art/game_icons.dart';
 import 'game_theme.dart';
 
@@ -128,10 +127,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           child: Text(
                             tr(AppVersion.label),
-                            style: const TextStyle(
-                              fontSize: GameType.caption,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: const TextStyle(fontSize: GameType.caption),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -144,10 +140,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                     excludeSemantics: true,
                     child: Text(
                       tr('옵션'),
-                      style: TextStyle(
-                        fontSize: GameType.display,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: TextStyle(fontSize: GameType.display),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -217,7 +210,6 @@ class _FlightSettingsState extends State<FlightSettings> {
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       fontSize: GameType.label,
-                                      fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                 ),
@@ -256,10 +248,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                       semanticLabel: '시각 효과 줄이기',
                       title: Text(
                         tr('시각 효과 줄이기'),
-                        style: TextStyle(
-                          fontSize: GameType.label,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: TextStyle(fontSize: GameType.label),
 
                         textAlign: TextAlign.center,
                       ),
@@ -290,7 +279,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                           link(
                             '계정',
                             'Profile',
-                            LobbyCatHero.faces[p.selectedShip.clamp(0, 2)],
+                            'assets/art/icons_v14/cat.webp',
                             () => Navigator.push(
                               context,
                               MaterialPageRoute<void>(
@@ -590,7 +579,6 @@ class AudioChannelRow extends StatelessWidget {
             style: TextStyle(
               fontSize: GameType.body,
               height: GameType.line,
-              fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),

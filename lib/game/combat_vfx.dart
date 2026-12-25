@@ -289,7 +289,6 @@ abstract final class CombatVfx {
         style: TextStyle(
           fontFamily: 'Mulmaru',
           fontSize: size,
-          fontWeight: FontWeight.w900,
           color: color.withValues(alpha: alpha),
           shadows: const [
             Shadow(color: Color(0xFF091421), offset: Offset(0, 2)),

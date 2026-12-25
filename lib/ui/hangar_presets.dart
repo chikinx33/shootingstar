@@ -418,7 +418,6 @@ class _PresetRow extends StatelessWidget {
               style: const TextStyle(
                 fontSize: GameUi.body,
                 height: GameType.line,
-                fontWeight: FontWeight.w800,
               ),
             ),
           ),

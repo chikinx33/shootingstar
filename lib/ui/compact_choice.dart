@@ -72,7 +72,6 @@ class GameCompactChoice extends StatelessWidget {
                         style: TextStyle(
                           fontSize: GameUi.compactLabel,
                           height: GameType.line,
-                          fontWeight: FontWeight.w900,
                           color: selected
                               ? GameColors.goldSoft
                               : GameColors.text,
@@ -120,10 +119,7 @@ class GameChoiceRow extends StatelessWidget {
             child: Text(
               tr(label!),
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: GameUi.body,
-                fontWeight: FontWeight.w900,
-              ),
+              style: const TextStyle(fontSize: GameUi.body),
             ),
           ),
         IntrinsicHeight(

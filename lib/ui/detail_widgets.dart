@@ -37,10 +37,7 @@ class GameDetailHeader extends StatelessWidget {
                 children: [
                   Text(
                     tr(title),
-                    style: const TextStyle(
-                      fontSize: GameType.label,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: const TextStyle(fontSize: GameType.label),
 
                     textAlign: TextAlign.center,
                   ),

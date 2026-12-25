@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'game_ui.dart';
+import 'game_info.dart';
 import 'game_theme.dart';
 
 /// The guardian cats' story in four illustrated cards (first launch, and
@@ -88,14 +89,12 @@ class _PrologueScreenState extends State<PrologueScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.display,
-                      fontWeight: FontWeight.w900,
                       color: GameColors.gold,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  KeepWordsText(
                     tr(body),
-                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.body,
                       height: GameType.line,

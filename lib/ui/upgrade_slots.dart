@@ -243,7 +243,6 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: GameType.compact,
-                fontWeight: FontWeight.w800,
                 // the draft lies on a dark veil, not on a cream plate
                 color: GameColors.textOnDark,
                 shadows: [
@@ -547,7 +546,6 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                 style: TextStyle(
                   fontSize: GameType.compact,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                   color: chosen ? style.color : GameColors.textOnDark,
                   shadows: const [
                     Shadow(color: Colors.black, offset: Offset(0, 4 / 3)),
@@ -640,7 +638,6 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
         style: const TextStyle(
           fontSize: GameType.caption,
           height: GameType.line,
-          fontWeight: FontWeight.w900,
           color: GameColors.onAction,
         ),
       ),
@@ -667,11 +664,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               : style.name,
         ),
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: GameType.caption,
-          fontWeight: FontWeight.w900,
-          color: style.color,
-        ),
+        style: TextStyle(fontSize: GameType.caption, color: style.color),
       );
     }
     final next = choice.growth == 'enh'
@@ -998,7 +991,6 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: size,
-            fontWeight: FontWeight.w900,
             height: GameType.line,
             color: GameColors.goldShadow,
             shadows: GameType.rim(size),
@@ -1016,7 +1008,6 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: size,
-              fontWeight: FontWeight.w900,
               height: GameType.line,
               color: GameColors.textOnDark,
             ),
@@ -1064,7 +1055,6 @@ class _ChoiceDetail extends StatelessWidget {
           style: const TextStyle(
             fontSize: GameType.body,
             height: GameType.line,
-            fontWeight: FontWeight.w800,
           ),
         ),
         if (lines.length > 1) ...[

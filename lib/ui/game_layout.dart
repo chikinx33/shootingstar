@@ -88,14 +88,7 @@ class LobbyPageHeader extends StatelessWidget {
               child: Center(child: MascotImage(mascot, size: 50)),
             ),
             Expanded(
-              child: Center(
-                child: RibbonTitle(
-                  title,
-                  width: 280,
-                  height: 48,
-                  size: GameType.heading,
-                ),
-              ),
+              child: Center(child: RibbonTitle(title, width: 280, height: 48)),
             ),
             SizedBox(
               width: 56,

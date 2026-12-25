@@ -416,10 +416,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                       tr(houseOf(chapter).place),
                       maxLines: 1,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: GameType.label,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: const TextStyle(fontSize: GameType.label),
                     ),
                   ),
                 ],
@@ -445,10 +442,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                     Text(
                       '${clock(seconds)} / ${clock(duration)}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: GameUi.caption,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: const TextStyle(fontSize: GameUi.caption),
                     ),
                     const SizedBox(width: 6),
                     GameTag(
@@ -532,10 +526,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                             ]),
                             maxLines: 1,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: GameUi.caption,
-                              fontWeight: FontWeight.w900,
-                            ),
+                            style: const TextStyle(fontSize: GameUi.caption),
                           ),
                         ),
                       ],
@@ -643,7 +634,6 @@ class _ResetClock extends StatelessWidget {
               style: TextStyle(
                 color: GameTone.muted.color,
                 fontSize: GameUi.caption,
-                fontWeight: FontWeight.w800,
               ),
             ),
           ),
@@ -715,7 +705,6 @@ class QuestRow extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: GameType.compact,
                               height: GameType.line,
-                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
@@ -739,10 +728,7 @@ class QuestRow extends StatelessWidget {
                       Text(
                         '${progress.clamp(0, target)}/$target',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameUi.caption,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: const TextStyle(fontSize: GameUi.caption),
                       ),
                     ],
                   ),
@@ -861,7 +847,6 @@ class FleetActivityTabs extends StatelessWidget {
                                   fontFamily: 'Mulmaru',
                                   fontSize: GameType.micro,
                                   height: GameType.line,
-                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),

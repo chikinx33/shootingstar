@@ -137,15 +137,45 @@ abstract final class GameType {
   static TextStyle style(
     double size, {
     Color color = GameColors.text,
-    FontWeight weight = FontWeight.w800,
     double? height,
   }) => TextStyle(
     fontFamily: 'Mulmaru',
     fontSize: size,
-    fontWeight: weight,
+    letterSpacing: 0,
     color: color,
     height: height,
   );
+
+  /// Every Material style in one of the two letter sizes, without the
+  /// fractional letter spacing that would push letters off the dot grid.
+  static final theme = () {
+    TextStyle text(double size, [Color color = GameColors.text]) => TextStyle(
+      fontFamily: 'Mulmaru',
+      fontSize: size,
+      height: line,
+      letterSpacing: 0,
+      fontWeight: FontWeight.w400,
+      color: color,
+    );
+    final big = text(title), small = text(body);
+    return TextTheme(
+      displayLarge: big,
+      displayMedium: big,
+      displaySmall: big,
+      headlineLarge: big,
+      headlineMedium: big,
+      headlineSmall: big,
+      titleLarge: big,
+      titleMedium: small,
+      titleSmall: small,
+      bodyLarge: small,
+      bodyMedium: small,
+      bodySmall: text(body, GameColors.textSoft),
+      labelLarge: small,
+      labelMedium: small,
+      labelSmall: small,
+    );
+  }();
 
   /// Whole font steps only: the letters are dots, too.
   static double step(double size) => size >= 23 ? title : body;

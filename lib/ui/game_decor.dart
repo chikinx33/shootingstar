@@ -39,7 +39,6 @@ class GameLettering extends StatelessWidget {
     final label = tr(text);
     final style = TextStyle(
       fontSize: GameType.step(size),
-      fontWeight: FontWeight.w900,
       height: GameType.line,
     );
     return Stack(
@@ -79,15 +78,21 @@ class GameLettering extends StatelessWidget {
 /// A screen title on a cream sticker pill (v13): dark-brown lettering,
 /// the band stretches to [width] (or the available width).
 class RibbonTitle extends StatelessWidget {
-  const RibbonTitle(
-    this.text, {
-    super.key,
-    this.width = 300,
-    this.height = 58,
-    this.size = 23,
-  });
+  const RibbonTitle(this.text, {super.key, this.width = 300, this.height = 58});
   final String text;
-  final double width, height, size;
+  final double width, height;
+
+  /// The big letters where the title fits in them, else the small ones.
+  double _size(BuildContext context, double room) {
+    if (height < 48) return GameType.body;
+    final painter = TextPainter(
+      text: TextSpan(text: tr(text), style: GameType.style(GameType.title)),
+      textDirection: Directionality.of(context),
+    )..layout();
+    final fits = painter.width <= room;
+    painter.dispose();
+    return fits ? GameType.title : GameType.body;
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -112,8 +117,7 @@ class RibbonTitle extends StatelessWidget {
                   tr(text),
                   maxLines: 1,
                   style: GameType.style(
-                    size,
-                    weight: FontWeight.w900,
+                    _size(context, w - height),
                     height: GameType.line,
                   ),
 
@@ -373,12 +377,7 @@ class GameAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading: back == null ? null : Center(child: KitRound(child: back)),
       // v12.21: the same ribbon as the lobby tab headers (one title look)
       title: heading is Text && heading.data != null
-          ? RibbonTitle(
-              heading.data!,
-              width: 280,
-              height: 48,
-              size: GameType.heading,
-            )
+          ? RibbonTitle(heading.data!, width: 280, height: 48)
           : heading,
       actions: [
         for (final action in actions ?? const <Widget>[])

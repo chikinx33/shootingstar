@@ -592,10 +592,7 @@ class _Count extends StatelessWidget {
       Text(
         value,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          fontSize: GameType.body,
-          fontWeight: FontWeight.w900,
-        ),
+        style: const TextStyle(fontSize: GameType.body),
       ),
     ],
   );
@@ -615,10 +612,7 @@ class _NameLevel extends StatelessWidget {
         child: Text(
           tr(name),
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: GameType.step(size),
-            fontWeight: FontWeight.w900,
-          ),
+          style: TextStyle(fontSize: GameType.step(size)),
         ),
       ),
       const SizedBox(width: 6),

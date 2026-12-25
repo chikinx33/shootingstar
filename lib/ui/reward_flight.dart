@@ -183,7 +183,6 @@ class _FlightLayerState extends State<_FlightLayer>
                               tr(widget.spending ? '재화 사용' : '보관함'),
                               style: const TextStyle(
                                 fontSize: GameType.caption,
-                                fontWeight: FontWeight.w900,
                               ),
 
                               textAlign: TextAlign.center,
@@ -238,12 +237,11 @@ class _FlightLayerState extends State<_FlightLayer>
                           color: GameColors.nightGlass,
                           child: Text(
                             message("{0}{1}", [
-                              widget.spending ? '−' : '+',
+                              widget.spending ? '-' : '+',
                               entries[i].amount,
                             ]),
                             style: const TextStyle(
                               fontSize: GameType.label,
-                              fontWeight: FontWeight.w900,
                               color: GameColors.goldSoft,
                             ),
 

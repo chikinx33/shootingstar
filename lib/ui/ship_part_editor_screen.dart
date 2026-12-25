@@ -524,10 +524,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
           '${(_zoom * 100).round()}%',
           key: const Key('ship-editor-zoom'),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: GameType.caption,
-            fontWeight: FontWeight.w800,
-          ),
+          style: const TextStyle(fontSize: GameType.caption),
         ),
       ),
       _toolIcon(
@@ -618,10 +615,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                 value,
                 key: Key('ship-editor-value-$field'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: GameType.body,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: const TextStyle(fontSize: GameType.body),
               ),
             ],
           ),
@@ -695,8 +689,8 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
             pair ? tr('회전 · 좌우 대칭') : tr('회전'),
             'rotation',
             '${l.rotation.toStringAsFixed(1)}°',
-            pair ? tr('↺ 바깥쪽 들기') : tr('↺ 반시계'),
-            pair ? tr('바깥쪽 내리기 ↻') : tr('시계 ↻'),
+            pair ? tr('바깥쪽 들기') : tr('반시계'),
+            pair ? tr('바깥쪽 내리기') : tr('시계'),
           ),
         ],
       ),
@@ -785,7 +779,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
                       child: GameActionButton(
                         compact: true,
                         label: l.id == _selected
-                            ? '✓ ${_labelOf(l)}'
+                            ? '> ${_labelOf(l)}'
                             : _labelOf(l),
                         onPressed: () => Navigator.pop(context, l.id),
                       ),

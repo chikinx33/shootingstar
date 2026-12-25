@@ -75,7 +75,7 @@ void main() {
       }
     }
 
-    final squeezed = <String>[];
+    final squeezed = <String>[], crooked = <String>{};
     Future<void> shot(String name) async {
       await tester.runAsync(() async {
         final box = tester.firstRenderObject<RenderRepaintBoundary>(
@@ -97,6 +97,15 @@ void main() {
         squeezed.add(s);
       }
       DotCanvas.squeezed.clear();
+      for (final (w, y) in DotCanvas.offGrid) {
+        final text = tester
+            .renderObjectList<RenderParagraph>(find.byType(RichText))
+            .where((r) => (r.getMaxIntrinsicWidth(1e9) - w).abs() < .2)
+            .map((r) => r.text.toPlainText())
+            .firstOrNull;
+        crooked.add('$name ${text ?? 'y${y.round()} w$w'}');
+      }
+      DotCanvas.offGrid.clear();
     }
 
     await settle();
@@ -309,6 +318,9 @@ void main() {
     }
     // ignore: avoid_print
     print('좁은 글자: ${squeezed.join(' / ')}');
+    // ignore: avoid_print
+    print('어긋난 글자: ${crooked.join(' / ')}');
+    expect(crooked, isEmpty, reason: 'letters off the dot grid');
     final errors = <Object>[];
     for (Object? e; (e = tester.takeException()) != null;) {
       errors.add(e!);

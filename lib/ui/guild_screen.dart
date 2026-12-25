@@ -224,7 +224,6 @@ class _GuildScreenState extends State<GuildScreen> {
                                     item['name'],
                                     style: const TextStyle(
                                       fontSize: GameType.display,
-                                      fontWeight: FontWeight.w900,
                                     ),
 
                                     textAlign: TextAlign.center,
@@ -302,7 +301,7 @@ class _GuildScreenState extends State<GuildScreen> {
                           GameActionButton(
                             label: '계정 로그인 · 가입',
                             primary: true,
-                            image: LobbyCatHero.faces.first,
+                            image: 'assets/art/icons_v14/cat.webp',
                             onPressed: audible(() async {
                               await Navigator.push(
                                 context,
@@ -391,7 +390,6 @@ class _GuildScreenState extends State<GuildScreen> {
                                   '${g['id']}',
                                   style: const TextStyle(
                                     fontSize: GameType.label,
-                                    fontWeight: FontWeight.w900,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
@@ -623,10 +621,7 @@ class _PerkRow extends StatelessWidget {
             tr(label),
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: GameUi.caption,
-              fontWeight: FontWeight.w800,
-            ),
+            style: const TextStyle(fontSize: GameUi.caption),
           ),
         ],
       ),

@@ -37,11 +37,7 @@ abstract final class GameUi {
   static ButtonStyle get compactButton => FilledButton.styleFrom(
     minimumSize: const Size(48, compactHeight),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-    textStyle: const TextStyle(
-      fontFamily: 'Mulmaru',
-      fontSize: compactLabel,
-      fontWeight: FontWeight.w900,
-    ),
+    textStyle: const TextStyle(fontFamily: 'Mulmaru', fontSize: compactLabel),
   );
 }
 
@@ -177,7 +173,6 @@ class GameActionButton extends StatelessWidget {
                                     ? GameUi.primaryLabel
                                     : GameUi.secondaryLabel,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w900,
                                 color: primary && onPressed != null
                                     ? GameColors.onAction
                                     : GameColors.text,

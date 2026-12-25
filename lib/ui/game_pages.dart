@@ -118,10 +118,7 @@ class _GamePagesState extends State<GamePages> {
                               child: Text(
                                 message("{0} / {1}", [page + 1, total]),
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: GameType.body,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                                style: const TextStyle(fontSize: GameType.body),
                               ),
                             ),
                             arrow(

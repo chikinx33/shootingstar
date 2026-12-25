@@ -196,10 +196,7 @@ class FixedLobby extends StatelessWidget {
                     tr(stages[stage].name),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GameType.style(
-                      GameType.label,
-                      weight: FontWeight.w900,
-                    ),
+                    style: GameType.style(GameType.label),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -299,7 +296,6 @@ class FixedLobby extends StatelessWidget {
                   key: const Key('lobby-cat-name'),
                   style: const TextStyle(
                     fontSize: GameType.body,
-                    fontWeight: FontWeight.w900,
                     color: GameColors.text,
                   ),
                   textAlign: TextAlign.center,
@@ -341,7 +337,6 @@ class FixedLobby extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: GameType.caption,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                 ),
                 textAlign: TextAlign.center,
               ),

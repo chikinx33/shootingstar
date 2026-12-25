@@ -25,12 +25,7 @@ class Eyebrow extends StatelessWidget {
     AppLanguage.watch(context);
     return Text(
       tr(text),
-      style: TextStyle(
-        color: color,
-        letterSpacing: 2.3,
-        fontWeight: FontWeight.w800,
-        fontSize: GameType.micro,
-      ),
+      style: TextStyle(color: color, fontSize: GameType.micro),
 
       textAlign: TextAlign.center,
     );
@@ -154,7 +149,6 @@ class GuideTip extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: GameType.label,
                         height: GameType.line,
-                        fontWeight: FontWeight.w900,
                       ),
                       textAlign: TextAlign.start,
                     ),

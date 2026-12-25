@@ -71,11 +71,7 @@ class StatLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    const style = TextStyle(
-      fontSize: GameType.body,
-      height: GameType.line,
-      fontWeight: FontWeight.w900,
-    );
+    const style = TextStyle(fontSize: GameType.body, height: GameType.line);
     return Semantics(
       label: '${tr(label)} ${was == null ? '' : '$was → '}$value',
       excludeSemantics: true,
@@ -106,7 +102,6 @@ class StatLine extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: GameUi.caption,
-                            fontWeight: FontWeight.w800,
                             color: _muted,
                           ),
                         ),
@@ -207,11 +202,7 @@ class CostLabel extends StatelessWidget {
         Text(
           '${gain ? '+' : ''}$value',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: GameType.body,
-            fontWeight: FontWeight.w900,
-            color: color,
-          ),
+          style: TextStyle(fontSize: GameType.body, color: color),
         ),
       ],
     );
@@ -287,7 +278,6 @@ class ItemHero extends StatelessWidget {
                   style: TextStyle(
                     fontSize: GameType.label,
                     height: GameType.line,
-                    fontWeight: FontWeight.w900,
                     color: nameColor,
                   ),
                 ),
@@ -326,7 +316,6 @@ class ItemPill extends StatelessWidget {
       style: TextStyle(
         fontSize: GameUi.caption,
         height: GameType.line,
-        fontWeight: FontWeight.w900,
         color: color,
       ),
     ),
@@ -391,7 +380,6 @@ class ItemInfoCard extends StatelessWidget {
         style: TextStyle(
           fontSize: GameUi.caption,
           height: GameType.line,
-          fontWeight: FontWeight.w800,
           color: step.active ? GameColors.good : GameColors.muted,
         ),
       ),
@@ -433,7 +421,6 @@ class ItemInfoCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: GameType.label,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                   color: nameColor,
                 ),
               ),
@@ -485,7 +472,6 @@ class ItemInfoCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: GameUi.caption,
                         height: GameType.line,
-                        fontWeight: FontWeight.w800,
                         color: step.active ? GameColors.good : GameColors.muted,
                       ),
                     ),
@@ -502,7 +488,6 @@ class ItemInfoCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: GameUi.caption,
               height: GameType.line,
-              fontWeight: FontWeight.w800,
               color: GameColors.cheese,
             ),
           ),

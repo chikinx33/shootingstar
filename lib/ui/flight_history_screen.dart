@@ -148,7 +148,6 @@ class FlightHistoryScreen extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: GameUi.body,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
@@ -159,7 +158,6 @@ class FlightHistoryScreen extends StatelessWidget {
                               color: GameTone.gold.color,
                               fontSize: GameUi.body,
                               height: GameType.line,
-                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ],

@@ -97,7 +97,6 @@ class _NavCell extends StatelessWidget {
           maxLines: 1,
           style: GameType.style(
             GameUi.navigationLabel,
-            weight: FontWeight.w900,
             color: selected ? GameColors.text : GameColors.textSoft,
             height: GameType.line,
           ),
@@ -200,7 +199,6 @@ class ResourceCounter extends StatelessWidget {
                         tr(_shortValue(value)),
                         maxLines: 1,
                         style: const TextStyle(
-                          fontWeight: FontWeight.w900,
                           fontSize: GameType.body,
                           height: GameType.line,
                         ),
@@ -275,7 +273,6 @@ class BridgeAction extends StatelessWidget {
                   style: TextStyle(
                     fontSize: GameType.caption,
                     height: GameType.line,
-                    fontWeight: FontWeight.w900,
                   ),
                   textAlign: TextAlign.center,
                 ),

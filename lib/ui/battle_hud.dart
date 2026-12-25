@@ -68,7 +68,6 @@ class BattleHud extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: GameType.body,
                               height: GameType.line,
-                              fontWeight: FontWeight.w900,
                               color: accent,
                             ),
                             textAlign: TextAlign.center,
@@ -83,7 +82,6 @@ class BattleHud extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: GameType.body,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w800,
                               ),
                               textAlign: TextAlign.center,
                             ),
@@ -170,7 +168,6 @@ class BattleHud extends StatelessWidget {
           style: const TextStyle(
             fontSize: GameType.caption,
             height: GameType.line,
-            fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(width: 6),
@@ -214,10 +211,7 @@ class BattleLoadoutDetails extends StatelessWidget {
           child: Text(
             tr(passive ? '보조' : '무기'),
             key: ValueKey('combat-${passive ? 'passive' : 'weapon'}-label'),
-            style: const TextStyle(
-              fontSize: GameType.micro,
-              fontWeight: FontWeight.w800,
-            ),
+            style: const TextStyle(fontSize: GameType.micro),
 
             textAlign: TextAlign.center,
           ),
@@ -262,10 +256,7 @@ class BattleLoadoutDetails extends StatelessWidget {
               child: Text(
                 tr('부품'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: GameType.micro,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: const TextStyle(fontSize: GameType.micro),
               ),
             ),
             for (final mount in const [
@@ -324,7 +315,6 @@ class BattleLoadoutDetails extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: GameType.micro,
                           height: 1,
-                          fontWeight: FontWeight.w900,
                           color: accent,
                         ),
                       ),
@@ -384,7 +374,6 @@ class BattleLoadoutDetails extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: GameType.micro,
                           height: 1,
-                          fontWeight: FontWeight.w900,
                           color: accent,
                         ),
 
@@ -426,7 +415,6 @@ class BattleHudStatus extends StatelessWidget {
                   fontSize: GameType.micro,
                   height: GameType.line,
                   color: accent,
-                  fontWeight: FontWeight.w800,
                 ),
                 textAlign: TextAlign.center,
               ),

@@ -231,7 +231,6 @@ abstract final class ChickSquadPainter {
       style: TextStyle(
         fontFamily: 'Mulmaru',
         fontSize: 16,
-        fontWeight: FontWeight.w900,
         color: Color(0xFF3A2410),
       ),
     ),

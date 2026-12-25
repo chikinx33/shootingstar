@@ -1209,7 +1209,6 @@ class BattlePainter extends CustomPainter {
             fontFamily: 'Mulmaru',
             color: Color(0xFFFFE7A9),
             fontSize: 16,
-            fontWeight: FontWeight.w800,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -1436,7 +1435,6 @@ class BattlePainter extends CustomPainter {
             style: const TextStyle(
               fontFamily: 'Mulmaru',
               color: Colors.white,
-              fontWeight: FontWeight.w900,
               fontSize: 16,
               shadows: [Shadow(color: Colors.black, offset: Offset(0, 1))],
             ),
@@ -1757,7 +1755,6 @@ class BattlePainter extends CustomPainter {
               fontFamily: 'Mulmaru',
               color: Color(0xFFFFE08A),
               fontSize: 16,
-              fontWeight: FontWeight.w900,
               shadows: [Shadow(color: Colors.black, offset: Offset(0, 1))],
             ),
           ),

@@ -233,10 +233,7 @@ class PetBondScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     '${book.favor[pet]}/${PetBond.favorCap}',
-                    style: const TextStyle(
-                      color: cyan,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: const TextStyle(color: cyan),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -348,7 +345,6 @@ Widget _price(PetBondCost cost, int credits, int food, int shards) {
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: GameType.body,
-          fontWeight: FontWeight.w900,
           color: have >= need ? GameColors.text : GameColors.danger,
         ),
       ),
@@ -400,7 +396,6 @@ class _TierTable extends StatelessWidget {
           color: color ?? GameColors.text,
           fontSize: bold ? GameUi.body : GameUi.caption,
           height: GameType.line,
-          fontWeight: bold ? FontWeight.w900 : FontWeight.w800,
         ),
       ),
     );

@@ -311,11 +311,7 @@ class _Pair extends StatelessWidget {
         Text(
           value,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: GameUi.body,
-            height: GameType.line,
-            fontWeight: FontWeight.w900,
-          ),
+          style: const TextStyle(fontSize: GameUi.body, height: GameType.line),
         ),
       ],
     );
@@ -336,9 +332,8 @@ class _CompareTable extends StatelessWidget {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: color ?? GameColors.text,
-          fontSize: bold ? 18 : GameUi.caption,
+          fontSize: GameUi.caption,
           height: GameType.line,
-          fontWeight: bold ? FontWeight.w900 : FontWeight.w800,
         ),
       ),
     );

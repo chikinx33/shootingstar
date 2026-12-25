@@ -119,9 +119,8 @@ class AmountBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = '×$amount';
     final style = TextStyle(
-      fontSize: math.max(GameUi.minimumLabel, size),
+      fontSize: GameType.step(size),
       height: GameType.line,
-      fontWeight: FontWeight.w900,
     );
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -224,9 +223,8 @@ class GameDayCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: today ? GameColors.goldShadow : GameColors.text,
-                  fontSize: GameUi.caption + 1,
+                  fontSize: GameUi.caption,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                   shadows: const [],
                 ),
               ),
@@ -353,7 +351,6 @@ class GameMilestoneTrack extends StatelessWidget {
                     color: GameTone.gold.color,
                     fontSize: GameType.heading,
                     height: GameType.line,
-                    fontWeight: FontWeight.w900,
                   ),
                 ),
                 Text(
@@ -362,7 +359,6 @@ class GameMilestoneTrack extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: GameUi.minimumLabel,
                     height: GameType.line,
-                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
@@ -479,9 +475,8 @@ class _MilestoneChest extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: reached ? GameTone.gold.color : GameTone.muted.color,
-                fontSize: GameUi.minimumLabel + 1,
+                fontSize: GameUi.minimumLabel,
                 height: GameType.line,
-                fontWeight: FontWeight.w900,
               ),
             ),
           ],
@@ -520,8 +515,7 @@ class NextDayCountdown extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(
             color: GameTone.muted.color,
-            fontSize: GameUi.caption + 1,
-            fontWeight: FontWeight.w800,
+            fontSize: GameUi.caption,
           ),
         ),
       ],

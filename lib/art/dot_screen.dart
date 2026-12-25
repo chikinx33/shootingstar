@@ -82,6 +82,19 @@ class DotCanvas implements Canvas {
   /// Debug: lettering whose box was too narrow for it (width, scale, y).
   static final squeezed = <(double, double, double)>[];
 
+  /// Debug: lettering whose glyphs are not whole dots wide (width, y).
+  static final offGrid = <(double, double)>[];
+
+  static bool _whole(ui.Paragraph p) {
+    for (var i = 0; i < 6; i++) {
+      final glyph = p.getGlyphInfoAt(i);
+      if (glyph == null) break;
+      final w = glyph.graphemeClusterLayoutBounds.width / Dots.dot;
+      if ((w - w.round()).abs() > .02) return false;
+    }
+    return true;
+  }
+
   static final _sizes = Float64List(16);
 
   /// Where local (0,0) lies and how much is scaled, or null when turned.
@@ -361,6 +374,11 @@ class DotCanvas implements Canvas {
       real.restore();
       return;
     }
+    assert(() {
+      if (!_whole(paragraph))
+        offGrid.add((paragraph.longestLine, offset.dy + y));
+      return true;
+    }());
     final lines = paragraph.computeLineMetrics();
     for (final line in lines) {
       final left = offset.dx + line.left, base = offset.dy + line.baseline;
@@ -523,6 +541,8 @@ class DotScreen extends StatelessWidget {
           devicePixelRatio: Dots.columns / Dots.width,
           // letters have one size of dot; bigger text is a bigger font step
           textScaler: TextScaler.noScaling,
+          // the phone's bold-text setting would thicken the dots smoothly
+          boldText: false,
           padding: media.padding / k,
           viewPadding: media.viewPadding / k,
           viewInsets: media.viewInsets / k,
@@ -716,7 +736,11 @@ class DotSceneBuilder implements ui.SceneBuilder {
     int alpha, {
     Offset? offset = Offset.zero,
     ui.OpacityEngineLayer? oldLayer,
-  }) => real.pushOpacity(alpha, offset: offset ?? Offset.zero, oldLayer: oldLayer);
+  }) => real.pushOpacity(
+    alpha,
+    offset: offset ?? Offset.zero,
+    oldLayer: oldLayer,
+  );
   @override
   ui.ColorFilterEngineLayer pushColorFilter(
     ui.ColorFilter filter, {

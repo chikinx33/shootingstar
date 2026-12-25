@@ -123,7 +123,6 @@ class _EvolutionCodexState extends State<EvolutionCodex> {
                   'EVO · ${tr(skill.evolution)}',
                   style: const TextStyle(
                     fontSize: GameType.label,
-                    fontWeight: FontWeight.w900,
                     color: GameColors.cheese,
                   ),
                   textAlign: TextAlign.center,

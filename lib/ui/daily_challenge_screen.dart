@@ -141,7 +141,6 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: GameType.subheading,
-                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ),
@@ -161,7 +160,6 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                           style: TextStyle(
                             color: GameTone.gold.color,
                             fontSize: GameType.label,
-                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
@@ -245,10 +243,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                 tr(DailyChallengeBook.tierNames[tier]),
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: GameType.label,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: const TextStyle(fontSize: GameType.label),
               ),
             ),
             const SizedBox(height: 4),
@@ -306,10 +301,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
                 tr(DailyChallengeBook.exchanges[id].name),
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: GameType.body,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: const TextStyle(fontSize: GameType.body),
               ),
             ),
             const SizedBox(height: 4),

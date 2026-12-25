@@ -112,11 +112,7 @@ class GameItemSlot extends StatelessWidget {
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     final lines = titleLines(title);
-    const name = TextStyle(
-      fontSize: GameType.compact,
-      fontWeight: FontWeight.w900,
-      height: GameType.line,
-    );
+    const name = TextStyle(fontSize: GameType.compact, height: GameType.line);
     return RewardTarget(
       name: title,
       child: Semantics(
@@ -182,7 +178,6 @@ class GameItemSlot extends StatelessWidget {
                       lines[1],
                       name.copyWith(
                         fontSize: GameType.caption,
-                        fontWeight: FontWeight.w800,
                         color: GameColors.textSoft,
                       ),
                     ),
@@ -302,7 +297,6 @@ class GameActionTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: GameType.compact,
                             height: GameType.line,
-                            fontWeight: FontWeight.w900,
                             color: primary && onPressed != null
                                 ? GameColors.onAction
                                 : GameColors.text,

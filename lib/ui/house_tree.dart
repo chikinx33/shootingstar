@@ -219,7 +219,6 @@ class HouseNode extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: GameType.body,
                     height: GameType.line,
-                    fontWeight: FontWeight.w900,
                   ),
                 ),
                 Text(
@@ -228,7 +227,6 @@ class HouseNode extends StatelessWidget {
                   style: TextStyle(
                     fontSize: GameType.caption,
                     height: GameType.line,
-                    fontWeight: FontWeight.w800,
                     color: selected ? GameColors.gold : null,
                   ),
                 ),

@@ -382,12 +382,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                       const MascotImage(Mascot.stats, size: 62),
                       const Expanded(
                         child: Center(
-                          child: RibbonTitle(
-                            '전투 통계',
-                            width: 300,
-                            height: 54,
-                            size: 22,
-                          ),
+                          child: RibbonTitle('전투 통계', width: 300, height: 54),
                         ),
                       ),
                       KitCloseButton(
@@ -508,10 +503,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                     child: Text(
                       tr(entry.label),
                       maxLines: 1,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: GameType.compact,
-                      ),
+                      style: const TextStyle(fontSize: GameType.compact),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -542,7 +534,6 @@ class BattleStatisticsDialog extends StatelessWidget {
                   style: TextStyle(
                     color: i == 0 ? GameColors.gold : GameColors.text,
                     fontSize: GameType.body,
-                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ),
@@ -609,10 +600,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                         tr(snapshot.shipName),
                         maxLines: 1,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameType.body,
-                          fontWeight: FontWeight.w900,
-                        ),
+                        style: const TextStyle(fontSize: GameType.body),
                       ),
                     ),
                   ),
@@ -742,10 +730,7 @@ class BattleStatisticsDialog extends StatelessWidget {
             tr(snapshot.mainGunName),
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: GameType.compact,
-              fontWeight: FontWeight.w900,
-            ),
+            style: const TextStyle(fontSize: GameType.compact),
           ),
         ),
         gap(4),
@@ -797,10 +782,7 @@ class BattleStatisticsDialog extends StatelessWidget {
               tr(snapshot.ultimateName),
               maxLines: 1,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: GameType.compact,
-                fontWeight: FontWeight.w900,
-              ),
+              style: const TextStyle(fontSize: GameType.compact),
             ),
           ),
           gap(6),
@@ -812,7 +794,6 @@ class BattleStatisticsDialog extends StatelessWidget {
             style: TextStyle(
               color: full ? GameTone.gold.color : GameColors.text,
               fontSize: GameType.caption,
-              fontWeight: FontWeight.w900,
             ),
           ),
         ],
@@ -889,10 +870,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                           tr(_bayPart(e.id)?.part?.name ?? e.name),
                           maxLines: 1,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: GameType.caption,
-                            fontWeight: FontWeight.w900,
-                          ),
+                          style: const TextStyle(fontSize: GameType.caption),
                         ),
                       ),
                     ],
@@ -910,10 +888,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     tr(text),
-    style: const TextStyle(
-      fontSize: GameType.body,
-      fontWeight: FontWeight.w900,
-    ),
+    style: const TextStyle(fontSize: GameType.body),
     textAlign: TextAlign.center,
   );
 }
@@ -942,7 +917,6 @@ class _LvBadge extends StatelessWidget {
           color: evo ? GameTone.good.color : GameTone.gold.color,
           fontSize: small ? GameUi.minimumLabel : GameUi.caption,
           height: GameType.line,
-          fontWeight: FontWeight.w900,
         ),
       ),
     ),
@@ -964,10 +938,7 @@ Widget _miniStat(String asset, String value, String label) => Semantics(
             value,
             maxLines: 1,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: GameType.compact,
-              fontWeight: FontWeight.w900,
-            ),
+            style: const TextStyle(fontSize: GameType.compact),
           ),
         ),
       ],
@@ -994,7 +965,6 @@ Widget _statTile(String asset, String label, String value) => UiKitFrame(
               style: TextStyle(
                 color: GameTone.muted.color,
                 fontSize: GameType.caption,
-                fontWeight: FontWeight.w800,
               ),
             ),
             FittedBox(
@@ -1003,10 +973,7 @@ Widget _statTile(String asset, String label, String value) => UiKitFrame(
                 value,
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: GameType.label,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: const TextStyle(fontSize: GameType.label),
               ),
             ),
           ],

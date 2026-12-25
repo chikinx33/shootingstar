@@ -5,6 +5,7 @@ This is a source guard, not a substitute for the painted-size widget/browser QA.
 """
 from pathlib import Path
 import re
+import struct
 import sys
 import subprocess
 
@@ -33,7 +34,41 @@ def calls(source, name):
         yield start.start(), source[start.start():pos]
 
 
+def font_letters(path):
+    """Every code point the dot font can draw (cmap formats 4 and 12)."""
+    d = path.read_bytes()
+    word = lambda at, n=1: struct.unpack(f'>{n}H', d[at:at + 2 * n])
+    table = next(struct.unpack('>I', d[at + 8:at + 12])[0]
+                 for at in range(12, 12 + 16 * word(4)[0], 16) if d[at:at + 4] == b'cmap')
+    letters = set()
+    for i in range(word(table + 2)[0]):
+        s = table + struct.unpack('>I', d[table + 8 + 8 * i:table + 12 + 8 * i])[0]
+        if word(s)[0] == 4:
+            n = word(s + 6)[0] // 2
+            for end, start in zip(word(s + 14, n), word(s + 16 + 2 * n, n)):
+                letters |= set(range(start, end + 1))
+        elif word(s)[0] == 12:
+            for g in range(struct.unpack('>I', d[s + 12:s + 16])[0]):
+                start, end, _ = struct.unpack('>III', d[s + 16 + 12 * g:s + 28 + 12 * g])
+                letters |= set(range(start, end + 1))
+    return letters
+
+
+letters = font_letters(ROOT / 'assets/fonts/Mulmaru.ttf')
 files = sorted((ROOT / 'lib/ui').rglob('*.dart')) + [ROOT / 'lib/main.dart']
+for path in sorted((ROOT / 'lib').rglob('*.dart')):
+    source = path.read_text(encoding='utf-8')
+    for match in re.finditer(r'FontWeight\.(bold|w[6-9]00)', source):
+        fail(path, source, match.start(), 'bold is painted as a smooth smear round the dot letters; drop the weight')
+    for match in re.finditer(r'(?<![\w/:])//[^\n]*|([^\x00-\x7f])', source):
+        if match[1] and ord(match[1]) not in letters:
+            fail(path, source, match.start(), f'{match[1]!r} is not in the dot font; another smooth font would draw it')
+    for match in re.finditer(r'fontSize:\s*[\w.]+\s*[+*/-]', source):
+        if path.name != 'pixel_stage.dart':
+            fail(path, source, match.start(), 'letters are 16 or 32 only; use GameType.step')
+    for match in re.finditer(r'letterSpacing:\s*([\d.]+)', source):
+        if float(match[1]):
+            fail(path, source, match.start(), 'letter spacing pushes letters off the dot grid')
 for path in files:
     source = path.read_text(encoding='utf-8')
     for match in re.finditer(r'fontSize:\s*(\d+(?:\.\d+)?)\b', source):

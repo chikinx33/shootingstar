@@ -206,7 +206,7 @@ const englishCatalog = <String, String>{
       "Every 4s, pull up to 4 XP gems within 300 into pickup range",
   "10초마다 2초 과출력 · 부품 피해 +10%": "Every 10s, boost module damage +10% for 2s",
   "주포 8회마다 에너지 +2 · 파일럿 대기 0.5초 단축":
-      "Every 8 volleys: energy +2; pilot cooldown −0.5s",
+      "Every 8 volleys: energy +2; pilot cooldown -0.5s",
   "최대 선체 10% 이상 피격 시 2% 차폐 · 12초 간격":
       "Taking 10% max hull damage grants 2% shield; 12s cooldown",
   "12초마다 근접 적탄 1발 차단": "Block one nearby hostile round every 12s",
@@ -215,7 +215,7 @@ const englishCatalog = <String, String>{
   "이동 중 12초마다 1초 가속 · 이동 속도 +12%":
       "While moving, gain speed +12% for 1s every 12s",
   "기본 경험치 32 회수마다 에너지 +3 · 파일럿 대기 0.3초 단축":
-      "Every 32 base XP collected: energy +3; pilot cooldown −0.3s",
+      "Every 32 base XP collected: energy +3; pilot cooldown -0.3s",
   "같은 세계 희귀 이상 선체·추진기 2개 장착 시 발동":
       "Requires a rare or better hull and thruster from the same world",
   "유성 추적 로켓": "Meteor seeker rocket",
@@ -252,33 +252,33 @@ const englishCatalog = <String, String>{
   "정밀 연계 · 전방 주포 피해 +8%": "Precision link: forward cannon damage +8%",
   "순환 방호 · 주포 8회마다 최대 선체3% 차폐 · 상한15%":
       "Cycle guard: 3% hull shield every 8 volleys, capped at 15%",
-  "전방 관통 +2 · 피해 −10%": "Forward pierce +2 · Damage −10%",
-  "전방 부채꼴 · 탄수 +2 · 피해 −28%": "Forward fan · Rounds +2 · Damage −28%",
-  "전방 관통 +5 · 피해 −20%": "Forward pierce +5 · Damage −20%",
+  "전방 관통 +2 · 피해 -10%": "Forward pierce +2 · Damage -10%",
+  "전방 부채꼴 · 탄수 +2 · 피해 -28%": "Forward fan · Rounds +2 · Damage -28%",
+  "전방 관통 +5 · 피해 -20%": "Forward pierce +5 · Damage -20%",
   "재장전 후 첫 발 2배 · 재장전 1.8초": "Double first volley after reload · 1.8s reload",
   "좁은 전방 산탄 · 피해 +50% · 짧은 사거리":
       "Narrow forward pellets · Damage +50% · Short range",
-  "넓은 전방 산탄 · 탄수 +2 · 피해 −35%":
-      "Wide forward pellets · Rounds +2 · Damage −35%",
-  "전방 유도 · 관통 +2 · 피해 −15%": "Forward homing · Pierce +2 · Damage −15%",
-  "전방 유도 · 탄수 +2 · 피해 −45% · 간격 +25%":
-      "Forward homing · Rounds +2 · Damage −45% · Interval +25%",
+  "넓은 전방 산탄 · 탄수 +2 · 피해 -35%":
+      "Wide forward pellets · Rounds +2 · Damage -35%",
+  "전방 유도 · 관통 +2 · 피해 -15%": "Forward homing · Pierce +2 · Damage -15%",
+  "전방 유도 · 탄수 +2 · 피해 -45% · 간격 +25%":
+      "Forward homing · Rounds +2 · Damage -45% · Interval +25%",
   "전방 파동 · 사거리 +50% · 폭 축소 · 피해 +10%":
       "Forward wave · Range +50% · Narrower · Damage +10%",
-  "짧은 전방 파동 · 탄수 +2 · 피해 −40%": "Short forward wave · Rounds +2 · Damage −40%",
+  "짧은 전방 파동 · 탄수 +2 · 피해 -40%": "Short forward wave · Rounds +2 · Damage -40%",
   "전방 충격 · 사거리 +60% · 피해 +20% · 간격 +25%":
       "Forward impact · Range +60% · Damage +20% · Interval +25%",
-  "넓고 짧은 전방 충격 · 피해 −30%": "Wide, short forward impact · Damage −30%",
+  "넓고 짧은 전방 충격 · 피해 -30%": "Wide, short forward impact · Damage -30%",
   "긴 전방 파동 · 좁은 폭 · 피해 +15%": "Long forward wave · Narrower · Damage +15%",
-  "짧은 전방 3갈래 파동 · 피해 −50%": "Short forward three-way wave · Damage −50%",
+  "짧은 전방 3갈래 파동 · 피해 -50%": "Short forward three-way wave · Damage -50%",
   "전방 중력탄 · 폭발 반경 30 · 피해 +45%":
       "Forward gravity round · Blast radius 30 · Damage +45%",
-  "전방 중력탄 · 폭발 반경 65 · 피해 −30%":
-      "Forward gravity round · Blast radius 65 · Damage −30%",
-  "전방 영혼탄 · 관통 +2 · 피해 −20%": "Forward soul round · Pierce +2 · Damage −20%",
+  "전방 중력탄 · 폭발 반경 65 · 피해 -30%":
+      "Forward gravity round · Blast radius 65 · Damage -30%",
+  "전방 영혼탄 · 관통 +2 · 피해 -20%": "Forward soul round · Pierce +2 · Damage -20%",
   "전방 탄수 +2 · 영혼 최대10 소비 · 피해 강화":
       "Forward rounds +2 · Spend up to 10 souls for damage",
-  "넓고 짧은 전방 광탄 · 피해 −30%": "Wide, short forward light round · Damage −30%",
+  "넓고 짧은 전방 광탄 · 피해 -30%": "Wide, short forward light round · Damage -30%",
   "좁은 전방 광탄 · 관통 +3 · 피해 +30%":
       "Narrow forward light round · Pierce +3 · Damage +30%",
   "폭발 확산 · 전방 폭발": "Explosive spread · Forward blast",
@@ -418,7 +418,7 @@ const englishCatalog = <String, String>{
   "50 츄르 · 시즌 XP 50\n보급·육성 재료":
       "50 Churu · Season XP 50\nSupply & growth materials",
   "5초마다 단계당 선체 1% 회복": "Restore 1% hull per tier every 5s",
-  "600 이내 여러 표적 · 탄수 +2\n개별 피해 −45% · 간격 +40%": "Multiple targets within 600 · Shots +2\nDamage per shot −45% · Interval +40%",
+  "600 이내 여러 표적 · 탄수 +2\n개별 피해 -45% · 간격 +40%": "Multiple targets within 600 · Shots +2\nDamage per shot -45% · Interval +40%",
   "600 이내 최대 선체 표적 우선 조준": "Prioritize highest-hull target within 600",
   "60px를 움직이면 최대 입력": "Full input after moving 60px",
   "60초": "60s",
@@ -708,8 +708,8 @@ const englishCatalog = <String, String>{
   "관측 나침반": "Survey compass",
   "관통": "Pierce",
   "관통 +1": "Pierce +1",
-  "관통 +5 · 일렬 돌파\n단일 피해 −20%":
-      "Pierce +5 · Break through lines\nSingle-target damage −20%",
+  "관통 +5 · 일렬 돌파\n단일 피해 -20%":
+      "Pierce +5 · Break through lines\nSingle-target damage -20%",
   "관통 드릴": "Piercing drill",
   "관통 유도": "Homing pierce",
   "관통 증폭기": "Pierce amplifier",
@@ -851,9 +851,9 @@ const englishCatalog = <String, String>{
   "냉기": "Frost",
   "넓게 10px": "Wide 10px",
   "넓은 각도의 폭격탄": "Wide-angle bombardment",
-  "넓은 부채꼴 · 탄수 +2\n개별 탄 피해 −28%": "Wide fan · Shots +2\nDamage per shot −28%",
-  "넓은 산탄 · 명중 시 파편\n본탄 피해 −35%":
-      "Wide scatter · Fragments on hit\nMain shot damage −35%",
+  "넓은 부채꼴 · 탄수 +2\n개별 탄 피해 -28%": "Wide fan · Shots +2\nDamage per shot -28%",
+  "넓은 산탄 · 명중 시 파편\n본탄 피해 -35%":
+      "Wide scatter · Fragments on hit\nMain shot damage -35%",
   "누적 상자 수령 완료": "Chest claimed",
   "누적 출석": "Total check-ins",
   "누적 출석 {0}일\n결석해도 다음 보급부터 계속":
@@ -890,8 +890,8 @@ const englishCatalog = <String, String>{
   "단계마다 경험치 획득 +8%": "XP gain +8% per tier",
   "단계마다 기본 선체의 20% 추가·회복": "Add and restore 20% base hull per tier",
   "단계마다 모든 피해 +10%": "All damage +10% per tier",
-  "단계마다 무기 재사용 시간 −7%": "Weapon cooldown −7% per tier",
-  "단계마다 받는 피해 -8%": "Damage taken −8% per tier",
+  "단계마다 무기 재사용 시간 -7%": "Weapon cooldown -7% per tier",
+  "단계마다 받는 피해 -8%": "Damage taken -8% per tier",
   "단계마다 선체 +0.75%": "Hull +0.75% per tier",
   "단계마다 선체 +2% · 최대 2단계": "Hull +2% per tier · Max 2 tiers",
   "단계마다 이동 속도 +8%": "Move speed +8% per tier",
@@ -952,11 +952,11 @@ const englishCatalog = <String, String>{
   "등급당 선체 +0.5%": "Hull +0.5% per quality tier",
   "등급당 화력 +0.4%": "Firepower +0.4% per quality tier",
   "등급당 회수 반경 +0.6%": "Pickup radius +0.6% per quality tier",
-  "등급마다 받는 피해 −2%": "Damage taken −2% per quality tier",
+  "등급마다 받는 피해 -2%": "Damage taken -2% per quality tier",
   "등급마다 선체 추가 +3%": "Extra hull +3% per quality tier",
   "등급마다 선체 추가 +4%": "Extra hull +4% per quality tier",
   "등급마다 이동 속도 +3%": "Move speed +3% per quality tier",
-  "등급마다 쿨다운 −2%": "Cooldown −2% per quality tier",
+  "등급마다 쿨다운 -2%": "Cooldown -2% per quality tier",
   "등급마다 화력 추가 +2%": "Extra firepower +2% per quality tier",
   "등급마다 화력 추가 +3%": "Extra firepower +3% per quality tier",
   "등급마다 회수 반경 +10%": "Pickup radius +10% per quality tier",
@@ -1192,8 +1192,8 @@ const englishCatalog = <String, String>{
   "비상 착륙을 버틴 탐사대의 예비 전원입니다.":
       "Backup power from an expedition that survived an emergency landing.",
   "비행 가이드": "Flight guide",
-  "비행 방향으로 흐르는 넓은 장\n틱 피해 −30% · 지속 시간 단축":
-      "Wide field flowing with flight\nTick damage −30% · Shorter duration",
+  "비행 방향으로 흐르는 넓은 장\n틱 피해 -30% · 지속 시간 단축":
+      "Wide field flowing with flight\nTick damage -30% · Shorter duration",
   "비행 종료": "End flight",
   "비행 준비 완료": "Ready for flight",
   "비행기 {0}": "Ship {0}",
@@ -1447,8 +1447,8 @@ const englishCatalog = <String, String>{
   "영문·숫자·밑줄 4~24자": "4–24 letters, numbers or underscores",
   "영혼 방출": "Soul release",
   "영혼 추적검": "Soul seeker",
-  "영혼탄 관통 +2 · 중첩당 강화 확대\n기본 피해 −20%":
-      "Soul shots pierce +2 · Stronger stacks\nBase damage −20%",
+  "영혼탄 관통 +2 · 중첩당 강화 확대\n기본 피해 -20%":
+      "Soul shots pierce +2 · Stronger stacks\nBase damage -20%",
   "예고": "Warning",
   "예고 {0}초": "Warning {0}s",
   "예고선을 피하고 코어가 열릴 때 공격하세요": "Dodge warning lines; attack the open core",
@@ -1511,7 +1511,7 @@ const englishCatalog = <String, String>{
   "위험": "Danger",
   "위험도 {0}": "Threat {0}",
   "유도 침": "Homing needle",
-  "유도 침 관통 +2\n개별 피해 −15%": "Homing needle pierce +2\nDamage per needle −15%",
+  "유도 침 관통 +2\n개별 피해 -15%": "Homing needle pierce +2\nDamage per needle -15%",
   "유도탄": "Homing missile",
   "유물 3종 복원 필요": "Restore 3 relics first",
   "유물 가루 1개 획득": "Acquired 1 relic dust",
@@ -1589,8 +1589,8 @@ const englishCatalog = <String, String>{
   "자석": "Magnet",
   "자석 · 전장 경험치 회수": "Magnet · Collect battlefield XP",
   "자석 흡수": "Magnet pickup",
-  "작은 고밀도 고정 중력장\n반경 −30% · 간격 1.8 → 2.2초":
-      "Small dense fixed gravity field\nRadius −30% · Interval 1.8 → 2.2s",
+  "작은 고밀도 고정 중력장\n반경 -30% · 간격 1.8 → 2.2초":
+      "Small dense fixed gravity field\nRadius -30% · Interval 1.8 → 2.2s",
   "작은 손떨림 무시": "Ignore small hand tremors",
   "작은 움직임부터 반영": "Respond to small movements",
   "잔광 2피스 · 선체80% 이상 주무기 피해 +8%":
@@ -1771,8 +1771,8 @@ const englishCatalog = <String, String>{
   "조준 센서": "Targeting sensor",
   "좁은 산탄 · 근거리 1.5배\n거리 140부터 피해 감소":
       "Narrow scatter · 1.5× at close range\nDamage falls beyond range 140",
-  "좁은 탄열 · 관통 +2\n단발 피해 −10%":
-      "Narrow firing line · Pierce +2\nDamage per shot −10%",
+  "좁은 탄열 · 관통 +2\n단발 피해 -10%":
+      "Narrow firing line · Pierce +2\nDamage per shot -10%",
   "좌표 기록판": "Coordinate tablet",
   "주간": "Weekly",
   "주간 상자": "Weekly chests",
@@ -1857,7 +1857,7 @@ const englishCatalog = <String, String>{
   "지원하지 않는 진행 형식입니다.": "Unsupported progress format.",
   "직격": "Direct hit",
   "직선 돌진": "Straight charge",
-  "직선 확산탄 · 중첩 최대10 소비 강화\n유도 없음 · 기본 피해 −20%": "Straight spread shots · Consume up to 10 stacks\nNo homing · Base damage −20%",
+  "직선 확산탄 · 중첩 최대10 소비 강화\n유도 없음 · 기본 피해 -20%": "Straight spread shots · Consume up to 10 stacks\nNo homing · Base damage -20%",
   "직접 구성": "Custom build",
   "직접 전달할 진단 정보": "Diagnostics to share manually",
   "직접 타격 사거리·범위 +15%": "Direct-hit range & radius +15%",
@@ -1889,11 +1889,11 @@ const englishCatalog = <String, String>{
   "진화: {0} · {1}": "Evolution: {0} · {1}",
   "집속 펄스": "Focused pulse",
   "짧게 움직이기": "Shorter drag",
-  "짧은 사방 검기\n각 타격 피해 −50% · 진화 검진 유지": "Short blades in four directions\nHit damage −50% · Evolved blade array retained",
-  "짧은 원형 공격으로 포위 대응\n기본 타격 피해 −30%":
-      "Short circular attack against encirclement\nBase hit damage −30%",
-  "짧은 전방 검기 3갈래\n각 피해 −40% · 후방 공격 없음":
-      "Three short forward blades\nDamage per blade −40% · No backward attack",
+  "짧은 사방 검기\n각 타격 피해 -50% · 진화 검진 유지": "Short blades in four directions\nHit damage -50% · Evolved blade array retained",
+  "짧은 원형 공격으로 포위 대응\n기본 타격 피해 -30%":
+      "Short circular attack against encirclement\nBase hit damage -30%",
+  "짧은 전방 검기 3갈래\n각 피해 -40% · 후방 공격 없음":
+      "Three short forward blades\nDamage per blade -40% · No backward attack",
   "차폐 전술가": "Shield tactician",
   "챕터": "Chapter",
   "챕터 선택": "Select chapter",
@@ -2135,7 +2135,7 @@ const englishCatalog = <String, String>{
   "피격 아드레날린·혈투 중 선체를 차폐로 전환":
       "Hit adrenaline · Convert hull to shields during Blood Hunt",
   "피격이 잦다면 선체 연구와 방호 장비, 적이 쌓인다면 화력 연구와 주무기 강화, 회수가 어렵다면 회수 연구를 확인하세요.": "Taking frequent hits? Check hull research and defense gear. Enemies piling up? Try firepower research and weapon upgrades. Missing XP? Check pickup research.",
-  "피해 +20% · 최대 선체 −10%": "Damage +20% · Max hull −10%",
+  "피해 +20% · 최대 선체 -10%": "Damage +20% · Max hull -10%",
   "피해 +{0}%": "Damage +{0}%",
   "피해 기여": "Damage contribution",
   "필요 조각 {0}개": "Requires {0} shards",
@@ -2390,10 +2390,10 @@ const englishCatalog = <String, String>{
   "↓ 아래로": "↓ Down",
   "작게": "Smaller",
   "회전 · 좌우 대칭": "Rotation · mirrored",
-  "↺ 바깥쪽 들기": "↺ Tips up",
-  "바깥쪽 내리기 ↻": "Tips down ↻",
-  "↺ 반시계": "↺ Counter-clockwise",
-  "시계 ↻": "Clockwise ↻",
+  "바깥쪽 들기": "Tips up",
+  "바깥쪽 내리기": "Tips down",
+  "반시계": "Counter-clockwise",
+  "시계": "Clockwise",
   "기준점 가로": "Pivot horizontal",
   "기준점 세로": "Pivot vertical",
   "그리는 순서": "Draw order",
@@ -2772,7 +2772,7 @@ const englishCatalog = <String, String>{
   "구름 레일건": "Cloud Railgun",
   "화면 세로 전체를 꿰뚫는 레일 빔 · 감전 표식":
       "A rail beam through the whole screen · shock mark",
-  "발사 간격 −25%": "Fire interval −25%",
+  "발사 간격 -25%": "Fire interval -25%",
   "퍼짐 사거리 +30%": "Spread range +30%",
   "탄 2발 추가": "Two more pellets",
   "맞은 탄이 1회 튕김": "Pellets ricochet once",
@@ -2787,7 +2787,7 @@ const englishCatalog = <String, String>{
   "날개 끝 포탑 두 개가 360° 각자 조준 · 연사 1.5배 · 적 탄 요격": "Two wing-tip turrets aim 360° on their own · fire rate ×1.5 · shoot down bullets",
   "고등어 미사일": "Mackerel Missile",
   "폭발 피해 +30%": "Blast damage +30%",
-  "재장전 −25%": "Reload −25%",
+  "재장전 -25%": "Reload -25%",
   "폭발 반경 +35%": "Blast radius +35%",
   "동시 2발": "Two at once",
   "강한 유도 · 가장 강한 적 우선": "Strong homing · toughest enemy first",
@@ -2796,7 +2796,7 @@ const englishCatalog = <String, String>{
   "거대 참치가 대폭발 · 고등어 떼 8발이 사방으로": "A giant tuna blows up · 8 mackerels scatter",
   "정찰 드론": "Scout Drone",
   "드론 공격력 +25%": "Drone damage +25%",
-  "체력 +40% · 재정비 −30%": "Health +40% · repair −30%",
+  "체력 +40% · 재정비 -30%": "Health +40% · repair -30%",
   "드론 연사 +30%": "Drone fire rate +30%",
   "드론 2대": "Two drones",
   "드론 3대 + 적 탄 요격": "Three drones + shoot down bullets",
@@ -2818,7 +2818,7 @@ const englishCatalog = <String, String>{
   "발 5개 + 펀치 충격파": "Five paws + punch shockwaves",
   "거대 냥냥 펀치": "Giant Meow Punch",
   "6초마다 거대한 앞발이 내려와 쾅": "Every 6 s a giant paw slams down",
-  "쿨타임 −25%": "Cooldown −25%",
+  "쿨타임 -25%": "Cooldown -25%",
   "2개 동시": "Two at once",
   "터진 자리에 털실 그물(둔화)": "Leaves a yarn net (slow)",
   "작은 털실 4개로 분열": "Splits into 4 little yarn balls",
@@ -2827,7 +2827,7 @@ const englishCatalog = <String, String>{
       "A giant yarn ball rolls around, bursting again and again",
   "초당 피해 +30%": "Damage per second +30%",
   "지속 +40%": "Duration +40%",
-  "쿨타임 −30%": "Cooldown −30%",
+  "쿨타임 -30%": "Cooldown -30%",
   "처치 시 즉시 다음 적": "Jumps to the next enemy on a kill",
   "빔 2개": "Two beams",
   "맞은 적 주변 범위 피해": "Splash around the target",

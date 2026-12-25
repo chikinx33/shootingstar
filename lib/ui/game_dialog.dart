@@ -56,7 +56,6 @@ class GameDialog extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: GameType.title,
                               height: GameType.line,
-                              fontWeight: FontWeight.w900,
                               color: GameColors.text,
                             ),
 
@@ -174,7 +173,6 @@ class GameChoiceTile extends StatelessWidget {
                               ]),
                               style: const TextStyle(
                                 fontSize: GameType.subheading,
-                                fontWeight: FontWeight.w900,
                               ),
 
                               textAlign: TextAlign.center,
@@ -213,10 +211,7 @@ class GameSectionTitle extends StatelessWidget {
       excludeSemantics: true,
       child: Text(
         tr(text),
-        style: const TextStyle(
-          fontSize: GameType.heading,
-          fontWeight: FontWeight.w900,
-        ),
+        style: const TextStyle(fontSize: GameType.heading),
 
         textAlign: TextAlign.center,
       ),

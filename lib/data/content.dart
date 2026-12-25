@@ -64,7 +64,7 @@ class EquipmentSpec {
 
 const equipmentOptions = <EquipmentSpec>[
   EquipmentSpec('보강 프레임', '최대 선체 +20% · 균형 잡힌 생존 장비', Color(0xFF60E7EF)),
-  EquipmentSpec('과충전 코어', '피해 +20% · 최대 선체 −10%', Color(0xFFFFB768)),
+  EquipmentSpec('과충전 코어', '피해 +20% · 최대 선체 -10%', Color(0xFFFFB768)),
   EquipmentSpec('회수 렌즈', '경험치 회수 범위 +70%', Color(0xFFB9A1FF)),
 ];
 

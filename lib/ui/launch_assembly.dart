@@ -176,7 +176,6 @@ class _SortieIntroState extends State<SortieIntro>
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: GameType.hero,
-                          fontWeight: FontWeight.w900,
                           color: GameColors.gold,
                           shadows: GameType.rim(GameType.hero),
                         ),
@@ -414,7 +413,6 @@ class _Resolve extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.compact,
-                      fontWeight: FontWeight.w800,
                       color: GameColors.text,
                     ),
                   ),

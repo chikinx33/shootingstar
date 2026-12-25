@@ -207,7 +207,6 @@ class _ShipHangarState extends State<ShipHangar> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.body,
-                      fontWeight: FontWeight.w900,
                       color: GameColors.gold,
                     ),
                   ),
@@ -227,7 +226,6 @@ class _ShipHangarState extends State<ShipHangar> {
                               text: tr(catTraitFor(i).name),
                               style: const TextStyle(
                                 fontSize: GameType.compact,
-                                fontWeight: FontWeight.w900,
                                 color: GameColors.good,
                               ),
                             ),
@@ -236,7 +234,6 @@ class _ShipHangarState extends State<ShipHangar> {
                                 text: '  ${tr(catTraitFor(i).short)}',
                                 style: TextStyle(
                                   fontSize: GameType.caption,
-                                  fontWeight: FontWeight.w700,
                                   color: GameTone.muted.color,
                                 ),
                               ),
@@ -291,7 +288,7 @@ class _ShipHangarState extends State<ShipHangar> {
             ),
           ),
         ),
-        RibbonTitle(ship.name, width: 270, height: 48, size: 21),
+        RibbonTitle(ship.name, width: 270, height: 48),
       ],
     );
   }
@@ -321,10 +318,7 @@ class _ShipHangarState extends State<ShipHangar> {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: GameType.caption,
-              fontWeight: FontWeight.w900,
-            ),
+            style: const TextStyle(fontSize: GameType.caption),
           ),
         ),
       ],

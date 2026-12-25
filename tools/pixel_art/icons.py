@@ -263,6 +263,12 @@ ___D__D___
 '''
 
 
+@icon('icons_v14/cat')
+def _(s):
+    s.part(s.ell(0, 0, 9.4), 'l', (s.X + s.Y < -5, 'S'))
+    catface(s, 0, 1)
+
+
 @icon('icons_v14/chick')
 def _(s):
     s.win(0, 0, outline(rows('''

@@ -108,7 +108,6 @@ class GuardianQuestScreen extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: GameType.body,
                                 height: GameType.line,
-                                fontWeight: FontWeight.w900,
                                 color: GameColors.gold,
                               ),
                             ),
@@ -126,7 +125,6 @@ class GuardianQuestScreen extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontSize: GameUi.caption,
-                                    fontWeight: FontWeight.w900,
                                   ),
                                 ),
                               ],

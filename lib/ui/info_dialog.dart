@@ -87,7 +87,6 @@ class RuleLine extends StatelessWidget {
               style: const TextStyle(
                 fontSize: GameUi.body,
                 height: GameType.line,
-                fontWeight: FontWeight.w700,
               ),
             ),
           ),

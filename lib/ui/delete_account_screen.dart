@@ -97,10 +97,7 @@ class _DeleteAccountState extends State<DeleteAccountScreen> {
             children: [
               Text(
                 message("@{0}", [originalUsername]),
-                style: const TextStyle(
-                  fontSize: GameType.heading,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: const TextStyle(fontSize: GameType.heading),
 
                 textAlign: TextAlign.center,
               ),

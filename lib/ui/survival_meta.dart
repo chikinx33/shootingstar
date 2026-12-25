@@ -228,7 +228,6 @@ class _ChallengeShortcut extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: 'Mulmaru',
                       fontSize: GameUi.navigationLabel,
-                      fontWeight: FontWeight.w900,
                       height: GameType.line,
                       color: GameColors.text,
                     ),
@@ -308,10 +307,7 @@ class _ChallengeRow extends StatelessWidget {
                   Text(
                     tr(stages[stage].name),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameType.body,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: const TextStyle(fontSize: GameType.body),
                   ),
                   const SizedBox(height: 4),
                   // the first win's stardust, checked once earned

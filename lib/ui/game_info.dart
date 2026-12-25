@@ -87,7 +87,6 @@ class GameTag extends StatelessWidget {
             color: tone.color,
             fontSize: GameUi.caption,
             height: GameType.line,
-            fontWeight: FontWeight.w900,
             shadows: const [],
           ),
         ),
@@ -134,7 +133,6 @@ class GameFactRow extends StatelessWidget {
                           color: facts[i].tone.color,
                           fontSize: GameUi.caption,
                           height: GameType.line,
-                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -148,7 +146,6 @@ class GameFactRow extends StatelessWidget {
                           color: GameColors.text,
                           fontSize: GameType.subheading,
                           height: GameType.line,
-                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
@@ -196,7 +193,6 @@ class GameInfoBlock extends StatelessWidget {
                 color: GameColors.text,
                 fontSize: GameType.label,
                 height: GameType.line,
-                fontWeight: FontWeight.w900,
               ),
             ),
           ],
@@ -207,9 +203,8 @@ class GameInfoBlock extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: GameTone.muted.color,
-                fontSize: GameUi.caption + 1,
+                fontSize: GameUi.caption,
                 height: GameType.line,
-                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -248,7 +243,6 @@ class GameQuote extends StatelessWidget {
                   color: Color(0xFFB2541A),
                   fontSize: GameUi.caption,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                   shadows: [],
                 ),
               ),
@@ -259,7 +253,6 @@ class GameQuote extends StatelessWidget {
                 color: GameColors.goldShadow,
                 fontSize: GameUi.body,
                 height: GameType.line,
-                fontWeight: FontWeight.w800,
                 shadows: [],
               ),
             ),
@@ -283,9 +276,8 @@ class GameHint extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         color: tone.color,
-        fontSize: GameUi.caption + 1,
+        fontSize: GameUi.caption,
         height: GameType.line,
-        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -333,7 +325,6 @@ class GameRewardChip extends StatelessWidget {
                   color: GameTone.muted.color,
                   fontSize: GameUi.caption,
                   height: GameType.line,
-                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(width: 5),
@@ -344,7 +335,6 @@ class GameRewardChip extends StatelessWidget {
                   color: GameColors.text,
                   fontSize: GameType.label,
                   height: GameType.line,
-                  fontWeight: FontWeight.w900,
                 ),
               ),
             ],
@@ -353,4 +343,50 @@ class GameRewardChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Running text that breaks between words only. Flutter may break Korean in
+/// the middle of a word, so the lines are packed here.
+class KeepWordsText extends StatelessWidget {
+  const KeepWordsText(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final full = DefaultTextStyle.of(context).style.merge(style);
+      final painter = TextPainter(
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      );
+      bool fits(String line) {
+        painter.text = TextSpan(text: line, style: full);
+        painter.layout();
+        return painter.width <= box.maxWidth;
+      }
+
+      final out = <String>[];
+      for (final paragraph in text.split('\n')) {
+        var line = '';
+        for (final word in paragraph.split(' ')) {
+          final next = line.isEmpty ? word : '$line $word';
+          if (line.isEmpty || fits(next)) {
+            line = next;
+          } else {
+            out.add(line);
+            line = word;
+          }
+        }
+        out.add(line);
+      }
+      painter.dispose();
+      return Text(
+        out.join('\n'),
+        semanticsLabel: text,
+        textAlign: TextAlign.center,
+        style: style,
+      );
+    },
+  );
 }
