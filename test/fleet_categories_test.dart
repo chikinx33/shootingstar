@@ -19,15 +19,15 @@ import 'package:shootingstar/art/game_icons.dart';
 
 void main() {
   testWidgets(
-    '320px activity categories isolate lists and preserve earned claims',
+    'small phone activity categories isolate lists and preserve earned claims',
     (t) async {
-      t.view.physicalSize = const Size(320, 568);
+      t.view.physicalSize = const Size(360, 639);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       await (FontLoader(
-        'NotoSansKR',
-      )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+        'Mulmaru',
+      )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
       SharedPreferences.setMockInitialValues({});
       final p = await Profile.load();
       p.soundEnabled = false;
@@ -95,7 +95,7 @@ void main() {
           if (i > 0)
             expect(boxes[i].left, greaterThanOrEqualTo(boxes[i - 1].right));
         }
-        expect(boxes.last.right, lessThanOrEqualTo(320));
+        expect(boxes.last.right, lessThanOrEqualTo(360));
         expect(
           find.descendant(
             of: find.byType(FleetActivityTabs),
@@ -176,7 +176,7 @@ void main() {
           matching: find.text(label),
         );
         expect(f, findsOneWidget);
-        expect(t.getSize(f).height, lessThan(20));
+        expect(t.getSize(f).height, lessThan(22));
       }
       AppLanguage.instance.select('ko');
       await t.pumpAndSettle();

@@ -2,9 +2,8 @@
 // BlendMode.plus, so glow still shows on the bright daytime stages). Frames are trimmed to what any frame of the
 // effect draws, then shelf-packed.
 //
-// v13.1 (user 2026-12-11: the dot bullets and gems looked like small pictures blown up and broken): every effect
-// is sampled `res` texels per dot (catalog RES, or the entry's own `res`) at twice that and box-filtered down, so
-// edges are smooth; each clip records `unit`, the world units one texel covers.
+// v15 (user 2026-12-26: the whole game is real dots): one texel per dot, flat colour and light steps, no
+// smoothing. Each clip records `unit`, the world units one texel covers.
 //
 //   node tools/pixelfx_fx/build.mjs                 every entry in catalog.mjs -> assets/concept/fx_v15 + assets/art/fx_v15
 //   node tools/pixelfx_fx/build.mjs --preview a,b   contact sheets of some entries in .local/pixelfx-preview
@@ -20,7 +19,7 @@ import { CATALOG, UI_STILLS, DOT, RES } from "./catalog.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
-const ATLAS_W = 4096, GAP = 2, SUPER = 2;
+const ATLAS_W = 1024, GAP = 1, SUPER = 1;
 
 const args = process.argv.slice(2);
 const previewAt = args.indexOf("--preview");
@@ -58,6 +57,19 @@ function shrink(f, q) {
   return out;
 }
 
+// v15: dots are on or off. Colour keeps two strengths, light three flat steps, so no soft glow is left.
+const step = (v, at) => at.reduce((out, [from, to]) => (v >= from ? to : out), 0);
+function flatten(f) {
+  for (let i = 0; i < f.w * f.h; i++) {
+    const c = f.color[i], a = step((c >>> 24) / 255, [[0.3, 0.55], [0.62, 1]]);
+    f.color[i] = a ? ((Math.round(a * 255) << 24) | (c & 0xffffff)) >>> 0 : 0;
+    const l = f.light[i], r = l & 255, g = (l >>> 8) & 255, b = (l >>> 16) & 255, m = Math.max(r, g, b);
+    const k = m ? (step(m / 255, [[0.2, 0.24], [0.45, 0.5], [0.8, 0.9]]) * 255) / m : 0;
+    f.light[i] = k ? ((255 << 24) | (Math.round(b * k) << 16) | (Math.round(g * k) << 8) | Math.round(r * k)) >>> 0 : 0;
+  }
+  return f;
+}
+
 /** Light cut off by the canvas edge shows as a box in the game: ease it out over the last few pixels. */
 function edgeFade(f, E = 6) {
   for (let y = 0; y < f.h; y++)
@@ -86,7 +98,7 @@ async function render(entry) {
     clearFrame(frame);
     inst.draw(frame);
     edgeFade(frame, 6 * K);
-    frames.push(split(shrink(frame, SUPER)));
+    frames.push(split(flatten(shrink(frame, SUPER))));
   }
   // trim to the union of what every frame draws, color or light
   let x0 = W, y0 = H, x1 = -1, y1 = -1;

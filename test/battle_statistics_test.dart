@@ -113,9 +113,9 @@ void main() {
   });
 
   testWidgets(
-    '320px pause statistics scroll build and close without resuming',
+    'small phone pause statistics scroll build and close without resuming',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

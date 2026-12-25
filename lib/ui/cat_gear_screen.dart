@@ -23,6 +23,7 @@ import 'item_info_card.dart';
 import 'item_slots.dart';
 import 'module_workshop.dart' show showAirframeDetails;
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// Growth > equipment and weapons (v12.10, user 2026-10-26): a stat label
 /// over a large craft that can be nudged around and springs back, with its
@@ -107,7 +108,11 @@ class _CatGearScreenState extends State<CatGearScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               image ??
-                  Icon(Icons.add, size: size * .42, color: GameColors.textDim),
+                  RasterIcon(
+                    Icons.add,
+                    size: size * .42,
+                    color: GameColors.textDim,
+                  ),
               Text(
                 tr(line),
                 textAlign: TextAlign.center,
@@ -115,7 +120,7 @@ class _CatGearScreenState extends State<CatGearScreen>
                 softWrap: false,
                 style: const TextStyle(
                   fontSize: GameType.caption,
-                  height: 1.15,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -207,7 +212,7 @@ class _CatGearScreenState extends State<CatGearScreen>
 
   static const _bigValue = TextStyle(
     fontSize: GameType.heading,
-    height: 1.1,
+    height: GameType.line,
     fontWeight: FontWeight.w900,
     color: GameColors.gold,
   );
@@ -238,7 +243,7 @@ class _CatGearScreenState extends State<CatGearScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(image, width: 30, height: 30),
+                Image.asset(image, width: 30, height: 30, fit: BoxFit.contain),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -280,8 +285,8 @@ class _CatGearScreenState extends State<CatGearScreen>
                               softWrap: false,
                               // a narrow phone keeps a gap between columns
                               style: TextStyle(
-                                fontSize: box.maxWidth < 300 ? 14 : 16,
-                                height: 1.2,
+                                fontSize: GameType.body,
+                                height: GameType.line,
                                 fontWeight: FontWeight.w900,
                                 color: color,
                               ),
@@ -296,7 +301,7 @@ class _CatGearScreenState extends State<CatGearScreen>
                               softWrap: false,
                               style: const TextStyle(
                                 fontSize: GameUi.caption,
-                                height: 1.2,
+                                height: GameType.line,
                                 fontWeight: FontWeight.w700,
                                 color: GameColors.muted,
                               ),
@@ -317,7 +322,7 @@ class _CatGearScreenState extends State<CatGearScreen>
             maxLines: 2,
             style: const TextStyle(
               fontSize: GameUi.caption,
-              height: 1.25,
+              height: GameType.line,
               fontWeight: FontWeight.w800,
               color: GameColors.good,
             ),
@@ -351,9 +356,9 @@ class _CatGearScreenState extends State<CatGearScreen>
       stats: [
         ('화력', _percent(b.damage), GameColors.ember),
         ('선체', _percent(b.hull), GameColors.good),
-        ('피해 감소', _percent(b.reduction), GameColors.sky),
-        ('피격 무적', _percent(b.guard), GameColors.gold),
-        ('흡수 범위', _percent(b.pickup), GameColors.arcane),
+        ('방어', _percent(b.reduction), GameColors.sky),
+        ('무적', _percent(b.guard), GameColors.gold),
+        ('흡수', _percent(b.pickup), GameColors.arcane),
       ],
       note: _setLine(),
     );
@@ -421,14 +426,16 @@ class _CatGearScreenState extends State<CatGearScreen>
     final tile =
         GameItemSlot.imageHeight +
         20 +
-        3 * 18 * MediaQuery.textScalerOf(context).scale(1);
-    // as many rows as needed, up to about two and a half; a short phone
+        3 *
+            MediaQuery.textScalerOf(context).scale(GameType.body) *
+            GameType.line;
+    // as many rows as needed, up to about one and a half; a short phone
     // keeps one row (the list scrolls) so the picked item's card fits
     final listHeight = ItemInfoCard.compactFor(context)
         ? math.min(rows * (tile + 8) + 8, tile + 12)
         : math.min(
             rows * (tile + 8) + 8,
-            math.max(tile + 16, math.min(400.0, screen.height * .42)),
+            math.max(tile + 16, math.min(400.0, screen.height * .34)),
           );
     return GameDialog(
       title: title,
@@ -1073,12 +1080,7 @@ class _CraftStageState extends State<_CraftStage>
                   height: size * .09,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(size),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: .32 - .1 * lift),
-                        blurRadius: size * .08,
-                      ),
-                    ],
+                    color: Colors.black.withValues(alpha: .32 - .1 * lift),
                   ),
                 ),
               ),

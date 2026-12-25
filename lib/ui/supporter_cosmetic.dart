@@ -21,9 +21,7 @@ class SupporterCosmetic extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border.all(color: GameColors.cheese, width: 3),
                 borderRadius: BorderRadius.circular(18),
-                gradient: const RadialGradient(
-                  colors: [Color(0x223EDAF0), Color(0x335A4270)],
-                ),
+                color: const Color(0x225A4270),
               ),
               child: Stack(
                 alignment: Alignment.center,

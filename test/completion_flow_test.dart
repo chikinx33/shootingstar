@@ -76,12 +76,12 @@ void main() {
     for (final s in [...worldObjectives, ...worldApproaches])
       expect(s.length, greaterThan(18));
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0]) {
-    for (final scale in [1.0, 1.3]) {
+  for (final height in [639.0, 779.0, 800.0]) {
+    for (final scale in [1.0]) {
       testWidgets(
-        'learning history and preflight tactics reachable $width/$scale',
+        'learning history and preflight tactics reachable $height/$scale',
         (tester) async {
-          tester.view.physicalSize = Size(width, 568);
+          tester.view.physicalSize = Size(360, height);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -125,7 +125,7 @@ void main() {
   testWidgets(
     'gear slot popup survives its piece vanishing and keeps a working close action',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(360, 779);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

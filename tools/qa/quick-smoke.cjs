@@ -113,7 +113,7 @@ async function reviewModulePlay(browser){
   try{
     const motion=process.env.QA_SMOKE_WEAPON_FEEDBACK==='1';
     if(motion)fs.mkdirSync(out,{recursive:true});
-    const c=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true});
+    const c=await browser.newContext({viewport:{width:360,height:639},isMobile:true,hasTouch:true});
     if(process.env.QA_INVENTORY_FIXTURE_PATH){
       const fixture=JSON.parse(fs.readFileSync(process.env.QA_INVENTORY_FIXTURE_PATH,'utf8'));
       await c.addInitScript(fixture=>localStorage.setItem('flutter.shootingstar.profile.v1',JSON.stringify(JSON.stringify(fixture))),fixture);
@@ -166,19 +166,19 @@ async function reviewModulePlay(browser){
     await tap(p.getByRole('button',{name:'닫기',exact:true}).last());
     const navigation=p.getByRole('button',{name:'출격',exact:true});
     const before=await navigation.boundingBox();
-    assert(before&&before.y+before.height>=567&&before.y+before.height<=568.5,'navigation must reach the bottom without a footer');
+    assert(before&&before.y+before.height>=638&&before.y+before.height<=639.5,'navigation must reach the bottom without a footer');
     const launch=p.getByRole('button',{name:/ · 출격$/}).first();
-    const b=await launch.boundingBox();assert(b&&b.height>=72&&b.y+b.height<=568,'launch clipped');
+    const b=await launch.boundingBox();assert(b&&b.height>=72&&b.y+b.height<=639,'launch clipped');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight>innerHeight),false);
     await p.mouse.wheel(0,400);assert.deepEqual(await navigation.boundingBox(),before);
-    fs.mkdirSync(out,{recursive:true});await p.screenshot({path:path.join(out,'lobby-320.png')});
+    fs.mkdirSync(out,{recursive:true});await p.screenshot({path:path.join(out,'lobby-360.png')});
     if(process.env.QA_SMOKE_MODULE_SYSTEM==='1'){
       await tap(p.getByRole('button',{name:/^슬롯 표시/}));
       await p.getByRole('button',{name:'W1 날개끝 모듈',exact:true}).waitFor();
       for(const name of ['W1 날개끝 모듈','W2 동체 하부 모듈','W3 후미 모듈','W4 상부 모듈',
         'S1 보조 슬롯','S2 보조 슬롯','S3 보조 슬롯'])
         assert.equal(await p.getByRole('button',{name,exact:true}).count(),1,name);
-      await p.mouse.move(319,1);await p.screenshot({path:path.join(out,'module-slots-320.png')});
+      await p.mouse.move(359,1);await p.screenshot({path:path.join(out,'module-slots-360.png')});
       await tap(p.getByRole('button',{name:'W1 날개끝 모듈',exact:true}));
       const part=p.getByRole('button',{name:/ 파츠 특성$/}).first();
       await part.waitFor();await tap(part);
@@ -192,7 +192,7 @@ async function reviewModulePlay(browser){
       await p.waitForTimeout(250);
       await tap(p.getByRole('button',{name:/^슬롯 숨기기/}));
       await p.getByRole('button',{name:'W1 날개끝 모듈',exact:true}).waitFor({state:'hidden'});
-      await p.mouse.move(319,1);await p.screenshot({path:path.join(out,'module-complete-320.png')});
+      await p.mouse.move(359,1);await p.screenshot({path:path.join(out,'module-complete-360.png')});
       assert.deepEqual(await navigation.boundingBox(),before);
     }
     if(process.env.QA_SMOKE_AIRCRAFT_SLOTS==='1'){
@@ -202,20 +202,20 @@ async function reviewModulePlay(browser){
       assert.equal(await p.getByRole('button',{name:'날개 슬롯',exact:true}).count(),2);
       for(const name of ['좌측 지원 슬롯','우측 지원 슬롯','후방 지원 슬롯'])
         assert.equal(await p.getByRole('button',{name,exact:true}).count(),1);
-      await p.mouse.move(319,1);
-      await p.screenshot({path:path.join(out,'aircraft-slots-before-320.png')});
+      await p.mouse.move(359,1);
+      await p.screenshot({path:path.join(out,'aircraft-slots-before-360.png')});
       await tap(p.getByRole('button',{name:'주무장 슬롯',exact:true}));
       const choice=p.getByRole('button',{name:'주무장 슬롯 선택',exact:true});
       await choice.waitFor();
       await p.getByRole('button',{name:'주포 슬롯 선택',exact:true}).waitFor();
       await p.waitForTimeout(250);
-      await p.screenshot({path:path.join(out,'slot-choices-320.png')});
+      await p.screenshot({path:path.join(out,'slot-choices-360.png')});
       await tap(choice);
       await choice.waitFor({state:'hidden'});
       await p.waitForTimeout(250); // Finish the real dialog entrance before capture.
       const entries=await p.locator('body').ariaSnapshot();
       assert(entries.includes('유성 추적기'),'owned gear list missing');
-      await p.screenshot({path:path.join(out,'owned-parts-320.png')});
+      await p.screenshot({path:path.join(out,'owned-parts-360.png')});
       await tap(p.getByRole('button',{name:'유성 추적기 장비 특성',exact:true}));
       assert((await p.locator('body').ariaSnapshot()).includes('8회 사격마다 전방 유도 로켓'));
       await tap(p.getByRole('button',{name:'장착',exact:true}));
@@ -224,20 +224,20 @@ async function reviewModulePlay(browser){
       await tap(p.getByRole('button',{name:'닫기',exact:true}).last());
       await p.getByRole('button',{name:'유성 추적기 장비 특성',exact:true}).waitFor({state:'hidden'});
       await p.waitForTimeout(250);
-      await p.screenshot({path:path.join(out,'aircraft-slots-320.png')});
+      await p.screenshot({path:path.join(out,'aircraft-slots-360.png')});
       await tap(p.getByRole('button',{name:'슬롯 숨기기',exact:true}));
       await p.getByRole('button',{name:'슬롯 표시',exact:true}).waitFor();
       assert.equal(await p.getByRole('button',{name:'주무장 슬롯',exact:true}).count(),0);
       assert.deepEqual(await navigation.boundingBox(),before);
-      await p.screenshot({path:path.join(out,'aircraft-complete-320.png')});
+      await p.screenshot({path:path.join(out,'aircraft-complete-360.png')});
     }
     if(process.env.QA_SMOKE_INVENTORY==='1'){
       await tap(p.getByRole('button',{name:'정비',exact:true}));
       await p.getByRole('checkbox',{name:'보관',exact:true}).waitFor();
       await tap(p.getByRole('checkbox',{name:'보관',exact:true}));
       await p.getByText(/인벤토리 .*\/240/).waitFor();
-      await p.mouse.move(2,560);await p.waitForTimeout(150);
-      await p.screenshot({path:path.join(out,'inventory-320.png')});
+      await p.mouse.move(2,630);await p.waitForTimeout(150);
+      await p.screenshot({path:path.join(out,'inventory-360.png')});
       await tap(p.getByRole('checkbox',{name:'주무장',exact:true}));
       await p.getByRole('button',{name:/^유성 추적기 .* 장비 /}).waitFor();
       await tap(p.getByRole('button',{name:/^유성 추적기 .* 장비 /}));
@@ -273,16 +273,16 @@ async function reviewModulePlay(browser){
     }
     await pause.click();
     await p.getByRole('button',{name:'계속 비행',exact:true}).waitFor();
-    await p.screenshot({path:path.join(out,'battle-paused-320.png')});
+    await p.screenshot({path:path.join(out,'battle-paused-360.png')});
     assert.deepEqual(errors,[]);
-    const result={version,width:320,height:568,textScale:1,lobbyVersionVisible:false,settingsVersionVisible:true,
+    const result={version,width:360,height:639,textScale:1,lobbyVersionVisible:false,settingsVersionVisible:true,
       realOnboardingAndLaunch:true,pauseWorks:true,moduleSystemReviewed:process.env.QA_SMOKE_MODULE_SYSTEM==='1',aircraftSlotsReviewed:process.env.QA_SMOKE_AIRCRAFT_SLOTS==='1',weaponMotionRecorded:motion,motionFrames,inventoryReviewed:process.env.QA_SMOKE_INVENTORY==='1',isolatedInventoryFixture:!!process.env.QA_INVENTORY_FIXTURE_PATH,errors,seconds:(Date.now()-started)/1000};
     fs.writeFileSync(path.join(out,'smoke.json'),JSON.stringify(result,null,2));
     console.log(JSON.stringify(result));
   }catch(error){
     if(activePage){
       fs.mkdirSync(out,{recursive:true});
-      await activePage.screenshot({path:path.join(out,'failed-320.png')}).catch(()=>{});
+      await activePage.screenshot({path:path.join(out,'failed-360.png')}).catch(()=>{});
       fs.writeFileSync(path.join(out,'failed-semantics.txt'),await activePage.locator('body').ariaSnapshot().catch(()=>''));
     }
     throw error;

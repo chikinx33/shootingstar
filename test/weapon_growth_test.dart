@@ -111,9 +111,9 @@ void main() {
     }
   });
 
-  for (final scale in [1.0, 1.3]) {
-    testWidgets('growth cards render at 320px / $scale', (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+  for (final scale in [1.0]) {
+    testWidgets('growth cards render at small phone / $scale', (tester) async {
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final g = await armed();

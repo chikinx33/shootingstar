@@ -259,18 +259,7 @@ abstract final class PixelInk {
     final ramp = PixelFx.ramp(color), o = opacity.clamp(0.0, 1.0);
     final smooth = !PixelStage.active;
     _fill.isAntiAlias = _glowFill.isAntiAlias = _stroke.isAntiAlias = smooth;
-    if (glow > 0) {
-      c.drawCircle(at, radius, _glowFill..color = _a(ramp[3], glow * .22 * o));
-    }
-    c.drawCircle(
-      at,
-      radius,
-      _fill
-        ..shader = RadialGradient(
-          colors: [_a(ramp[4], fill * o), _a(ramp[3], fill * .7 * o)],
-        ).createShader(Rect.fromCircle(center: at, radius: radius)),
-    );
-    _fill.shader = null;
+    c.drawCircle(at, radius, _fill..color = _a(ramp[3], fill * .85 * o));
     if (rim) {
       final rw = math.min(d, radius * .5);
       c.drawCircle(

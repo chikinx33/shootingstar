@@ -87,7 +87,7 @@ class _BossIntroCardState extends State<BossIntroCard>
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFFF4D9A), width: 3),
               boxShadow: const [
-                BoxShadow(color: Color(0x88000000), blurRadius: 12),
+                BoxShadow(color: Color(0x88000000), offset: Offset(0, 16 / 3)),
               ],
             ),
             child: Column(
@@ -188,6 +188,7 @@ class _VacuumKingTransmissionState extends State<VacuumKingTransmission>
                     'assets/art/story_v11/vacuum_king.webp',
                     width: 64,
                     height: 64,
+                    fit: BoxFit.contain,
                   ),
                 ),
                 const SizedBox(width: 8),

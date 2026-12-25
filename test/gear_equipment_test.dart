@@ -42,8 +42,8 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
   test(
     'primary equipment changes pierce versus forward air-only seeker delivery',
@@ -153,32 +153,35 @@ void main() {
       expect(g.hp, lessThan(g.maxHp));
     },
   );
-  test('thrusters no longer change motion; collection-triggered charge stays', () {
-    // v12.17: movement speed is not a stat — the boost thruster gear leaves
-    // the fixed follow pace untouched while moving, during and after its
-    // old burst window, and the craft travels exactly as far as without it.
-    final booster = arena(variant(5, 10)), plain = arena(utility);
-    expect(booster.moveSpeed, GameEngine.followSpeed);
-    booster.input = plain.input = const Offset(1, 0);
-    booster.update(.025);
-    plain.update(.025);
-    expect(booster.moveSpeed, GameEngine.followSpeed);
-    expect(booster.position.dx, closeTo(plain.position.dx, 1e-9));
-    advance(booster, 45);
-    expect(booster.moveSpeed, GameEngine.followSpeed);
-    final salvage = arena(utility);
-    salvage.crystals.addAll(List.filled(16, salvage.position));
-    salvage.update(.025);
-    expect(salvage.gearSalvage, 16);
-    expect(salvage.ultimateCharge, greaterThan(3));
-    final rich = arena(utility);
-    rich.crystals.addAll(
-      List.generate(2, (_) => ExperienceCrystal.at(rich.position, 16)),
-    );
-    rich.update(.025);
-    expect(rich.gearSalvage, 16);
-    expect(rich.ultimateCharge, closeTo(salvage.ultimateCharge, .001));
-  });
+  test(
+    'thrusters no longer change motion; collection-triggered charge stays',
+    () {
+      // v12.17: movement speed is not a stat — the boost thruster gear leaves
+      // the fixed follow pace untouched while moving, during and after its
+      // old burst window, and the craft travels exactly as far as without it.
+      final booster = arena(variant(5, 10)), plain = arena(utility);
+      expect(booster.moveSpeed, GameEngine.followSpeed);
+      booster.input = plain.input = const Offset(1, 0);
+      booster.update(.025);
+      plain.update(.025);
+      expect(booster.moveSpeed, GameEngine.followSpeed);
+      expect(booster.position.dx, closeTo(plain.position.dx, 1e-9));
+      advance(booster, 45);
+      expect(booster.moveSpeed, GameEngine.followSpeed);
+      final salvage = arena(utility);
+      salvage.crystals.addAll(List.filled(16, salvage.position));
+      salvage.update(.025);
+      expect(salvage.gearSalvage, 16);
+      expect(salvage.ultimateCharge, greaterThan(3));
+      final rich = arena(utility);
+      rich.crystals.addAll(
+        List.generate(2, (_) => ExperienceCrystal.at(rich.position, 16)),
+      );
+      rich.update(.025);
+      expect(rich.gearSalvage, 16);
+      expect(rich.ultimateCharge, closeTo(salvage.ultimateCharge, .001));
+    },
+  );
   test('gear effects and in-flight seeker resume identically without changing legacy runs', () {
     final g = arena(variant(0, 1))..gearVolleys = 7;
     g.input = const Offset(.3, 0);
@@ -267,10 +270,10 @@ void main() {
   // v12.10: the old inventory filter / card list is gone; each growth slot
   // opens a popup listing the owned pieces with their own art and the picked
   // piece's set traits.
-  testWidgets('320px gear slot popup shows per-item art and set traits', (
+  testWidgets('small phone gear slot popup shows per-item art and set traits', (
     t,
   ) async {
-    t.view.physicalSize = const Size(320, 568);
+    t.view.physicalSize = const Size(360, 639);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
@@ -281,9 +284,7 @@ void main() {
       LanguageScope(
         child: MaterialApp(
           theme: ThemeData.dark().copyWith(
-            textTheme: ThemeData.dark().textTheme.apply(
-              fontFamily: 'NotoSansKR',
-            ),
+            textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'Mulmaru'),
           ),
           home: Scaffold(body: ContentHub(profile: p)),
         ),

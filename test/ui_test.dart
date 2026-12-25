@@ -4,13 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/ui/game_ui.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/app_version.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/battle_painter.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/game_dialog.dart';
 import 'package:shootingstar/ui/module_workshop.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 

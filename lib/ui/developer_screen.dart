@@ -30,6 +30,7 @@ import 'daily_challenge_screen.dart';
 import 'evolution_codex.dart';
 import 'item_slots.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 Future<void> exitDeveloperMode(BuildContext context, Profile profile) async {
   final navigator = Navigator.of(context, rootNavigator: true);
@@ -212,7 +213,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
         ),
       ),
       style: const TextStyle(
-        fontFamily: 'NotoSansKR',
+        fontFamily: 'Mulmaru',
         fontSize: GameType.label,
         fontWeight: FontWeight.w800,
         color: GameColors.text,
@@ -293,7 +294,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
             IconButton(
               tooltip: tr('연출 바로 재현'),
               key: const Key('developer-presentations'),
-              icon: const Icon(Icons.auto_awesome, size: 28),
+              icon: const RasterIcon(Icons.auto_awesome, size: 28),
               onPressed: audible(
                 () => setState(() {
                   group = 0;
@@ -306,7 +307,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
             IconButton(
               tooltip: tr('기체 조립 편집기'),
               key: const Key('developer-ship-editor'),
-              icon: const Icon(Icons.tune, size: 28),
+              icon: const RasterIcon(Icons.tune, size: 28),
               onPressed: audible(
                 () => Navigator.push(
                   context,
@@ -319,7 +320,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
             IconButton(
               tooltip: tr('개발자 모드 종료 · 일반 사용자로 전환'),
               onPressed: audible(() => exitDeveloperMode(context, p)),
-              icon: const Icon(Icons.lock_open, size: 28),
+              icon: const RasterIcon(Icons.lock_open, size: 28),
             ),
           ],
         ),

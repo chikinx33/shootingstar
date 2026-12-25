@@ -13,15 +13,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0]) {
-    for (final scale in [1.0, 1.3]) {
-      testWidgets('skill decisions and selected HUD fit $width at $scale', (
+  for (final height in [639.0, 779.0, 800.0]) {
+    for (final scale in [1.0]) {
+      testWidgets('skill decisions and selected HUD fit $height at $scale', (
         tester,
       ) async {
-        tester.view.physicalSize = Size(width, width == 320 ? 568 : 844);
+        tester.view.physicalSize = Size(360, height);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);

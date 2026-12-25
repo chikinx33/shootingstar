@@ -13,13 +13,14 @@ import 'data/profile.dart';
 import 'data/cloud_sync.dart';
 import 'services/commerce_controller.dart';
 import 'ui/developer_screen.dart';
+import 'art/dot_screen.dart';
 import 'art/raster_assets.dart';
 import 'art/arcade_style.dart';
 import 'art/toon_assets.dart';
 import 'ui/game_theme.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  DotBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Mulmaru',
@@ -63,7 +64,9 @@ class ShootingstarApp extends StatelessWidget {
         builder: (_, _) => GameAudioHost(
           profile: profile.developerSession ?? profile,
           child: PortraitViewport(
-            child: ToonBackdrop(child: child ?? const SizedBox()),
+            child: DotScreen(
+              child: ToonBackdrop(child: child ?? const SizedBox()),
+            ),
           ),
         ),
       ),
@@ -71,17 +74,17 @@ class ShootingstarApp extends StatelessWidget {
       theme: ThemeData(
         visualDensity: VisualDensity.standard,
         materialTapTargetSize: MaterialTapTargetSize.padded,
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         scaffoldBackgroundColor: Colors.transparent,
-        colorScheme: const ColorScheme.light(
+        colorScheme: const ColorScheme.dark(
           primary: GameColors.coral,
-          onPrimary: GameColors.outline,
+          onPrimary: GameColors.onAction,
           secondary: GameColors.sky,
           surface: panel,
           onSurface: GameColors.text,
           outline: GameColors.textDim,
         ),
-        fontFamily: 'NotoSansKR',
+        fontFamily: 'Mulmaru',
         iconTheme: const IconThemeData(size: 28, color: GameColors.text),
         // v13: input fields are paper stickers with the bold brown line
         inputDecorationTheme: InputDecorationTheme(
@@ -115,10 +118,12 @@ class ShootingstarApp extends StatelessWidget {
             borderSide: const BorderSide(color: GameColors.danger, width: 3),
           ),
           labelStyle: const TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.textSoft,
             fontWeight: FontWeight.w800,
           ),
           floatingLabelStyle: const TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
@@ -128,6 +133,7 @@ class ShootingstarApp extends StatelessWidget {
             minimumSize: const Size(48, 48),
             foregroundColor: GameColors.text,
             textStyle: const TextStyle(
+              fontFamily: 'Mulmaru',
               fontSize: GameType.compact,
               fontWeight: FontWeight.w800,
             ),
@@ -143,7 +149,7 @@ class ShootingstarApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
           centerTitle: true,
           titleTextStyle: TextStyle(
-            fontFamily: 'NotoSansKR',
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontSize: GameType.subheading,
             fontWeight: FontWeight.w900,
@@ -161,7 +167,7 @@ class ShootingstarApp extends StatelessWidget {
             ),
           ),
           contentTextStyle: const TextStyle(
-            fontFamily: 'NotoSansKR',
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontSize: GameType.body,
             fontWeight: FontWeight.w800,
@@ -179,7 +185,7 @@ class ShootingstarApp extends StatelessWidget {
             ),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'NotoSansKR',
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontSize: GameType.body,
             fontWeight: FontWeight.w900,
@@ -192,34 +198,46 @@ class ShootingstarApp extends StatelessWidget {
         ),
         textTheme: const TextTheme(
           headlineSmall: TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
           titleLarge: TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
           titleMedium: TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w800,
           ),
-          bodyLarge: TextStyle(color: GameColors.text, height: 1.4),
+          bodyLarge: TextStyle(
+            fontFamily: 'Mulmaru',
+            color: GameColors.text,
+            height: GameType.line,
+          ),
           bodyMedium: TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontSize: GameUi.body,
-            height: 1.4,
+            height: GameType.line,
           ),
           bodySmall: TextStyle(
+            fontFamily: 'Mulmaru',
             fontSize: GameUi.caption,
             color: GameColors.textSoft,
-            height: 1.4,
+            height: GameType.line,
           ),
-          labelLarge: TextStyle(fontWeight: FontWeight.w800),
+          labelLarge: TextStyle(
+            fontFamily: 'Mulmaru',
+            fontWeight: FontWeight.w800,
+          ),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style:
               FilledButton.styleFrom(
-                foregroundColor: GameColors.text,
+                foregroundColor: GameColors.onAction,
                 backgroundColor: GameColors.coral,
                 disabledForegroundColor: GameColors.textDim,
                 disabledBackgroundColor: GameColors.steel,
@@ -228,7 +246,7 @@ class ShootingstarApp extends StatelessWidget {
                 surfaceTintColor: Colors.transparent,
                 side: BorderSide.none,
                 textStyle: const TextStyle(
-                  fontFamily: 'NotoSansKR',
+                  fontFamily: 'Mulmaru',
                   fontWeight: FontWeight.w900,
                   fontSize: GameUi.buttonLabel,
                 ),
@@ -249,7 +267,7 @@ class ShootingstarApp extends StatelessWidget {
                 disabledBackgroundColor: GameColors.steel,
                 minimumSize: const Size(48, GameUi.buttonHeight),
                 textStyle: const TextStyle(
-                  fontFamily: 'NotoSansKR',
+                  fontFamily: 'Mulmaru',
                   fontSize: GameUi.buttonLabel,
                   fontWeight: FontWeight.w900,
                 ),
@@ -285,10 +303,12 @@ class ShootingstarApp extends StatelessWidget {
             borderRadius: BorderRadius.circular(GameRadius.pill),
           ),
           labelStyle: const TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w800,
           ),
           secondaryLabelStyle: const TextStyle(
+            fontFamily: 'Mulmaru',
             color: GameColors.text,
             fontWeight: FontWeight.w900,
           ),
@@ -297,7 +317,7 @@ class ShootingstarApp extends StatelessWidget {
           backgroundColor: panel,
           surfaceTintColor: Colors.transparent,
           titleTextStyle: const TextStyle(
-            fontFamily: 'NotoSansKR',
+            fontFamily: 'Mulmaru',
             fontSize: GameType.subheading,
             fontWeight: FontWeight.w900,
             color: GameColors.text,

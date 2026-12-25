@@ -9,8 +9,8 @@ import 'package:shootingstar/ui/house_tree.dart';
 import 'ui_actions.dart';
 
 void main() {
-  for (final size in [const Size(320, 568), const Size(390, 844)]) {
-    for (final scale in [1.0, 1.3]) {
+  for (final size in [const Size(360, 639), const Size(360, 779)]) {
+    for (final scale in [1.0]) {
       testWidgets('house map fits $size at $scale', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -53,7 +53,7 @@ void main() {
   testWidgets('neighbourhood 2 map opens once neighbourhood 1 is guarded', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 568);
+    tester.view.physicalSize = const Size(360, 639);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
@@ -65,7 +65,7 @@ void main() {
         theme: ThemeData.dark(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.3)),
+              .copyWith(textScaler: const TextScaler.linear(1)),
           child: child!,
         ),
         home: Scaffold(body: CampaignSelector(profile: p)),

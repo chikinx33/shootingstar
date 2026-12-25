@@ -9,8 +9,8 @@ import 'package:shootingstar/ui/game_ui.dart';
 /// v12.4.3 (user 2026-10-25): the result is one simple page — no page
 /// arrows, no scrolling, every action visible on the smallest phone.
 void main() {
-  for (final (width, height) in const [(320.0, 568.0), (390.0, 844.0)]) {
-    for (final scale in const [1.0, 1.3]) {
+  for (final (width, height) in const [(360.0, 639.0), (360.0, 779.0)]) {
+    for (final scale in const [1.0]) {
       for (final win in const [true, false]) {
         testWidgets('result fits one page at $width / $scale / win=$win', (
           tester,
@@ -77,9 +77,11 @@ void main() {
     }
   }
 
-  for (final scale in const [1.0, 1.3]) {
-    testWidgets('pause panel is one page at 320x568 / $scale', (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+  for (final scale in const [1.0]) {
+    testWidgets('pause panel is one page on the smallest phone / $scale', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

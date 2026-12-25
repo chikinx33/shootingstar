@@ -63,7 +63,11 @@ abstract final class MenuArt {
       source.size,
       target.size,
     );
-    final paint = Paint()..filterQuality = FilterQuality.medium;
+    if (PixelStage.active) {
+      PixelStage.image(canvas, im, target, opacity: opacity, tint: tint);
+      return true;
+    }
+    final paint = Paint()..filterQuality = FilterQuality.none;
     if (!cover) {
       // Generated alpha can contain stray 1..7/255 pixels outside the ink.
       // Suppress those at render time; preserve the original PNG and AA edge.

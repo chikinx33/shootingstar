@@ -78,6 +78,7 @@ abstract final class ShipSpriteArt {
   static Future<void> _load(ShipLayoutStore store) async {
     try {
       final loaded = (await store.load()).book;
+      await PixelStage.load();
       final assets = <String>{
         for (final ship in loaded.ships.values)
           for (final l in ship.layers) ...[l.asset, ...l.frames],
@@ -137,24 +138,13 @@ abstract final class ShipSpriteArt {
 
   /// Draws a combat drone [size] px wide at the canvas origin, facing up.
   static bool paintDrone(Canvas canvas, double size) {
-    if (PixelStage.active) {
-      return PixelStage.sprite(
-        canvas,
-        'drone',
-        Offset.zero,
-        time: PixelStage.clock,
-      );
-    }
-    final image = images[droneAsset];
-    if (image == null) return false;
-    final h = size * image.height / image.width;
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: Offset.zero, width: size, height: h),
-      Paint()..filterQuality = FilterQuality.medium,
+    return PixelStage.sprite(
+      canvas,
+      'drone',
+      Offset.zero,
+      time: PixelStage.clock,
+      scale: PixelStage.active ? 1 : size / 18 / PixelStage.unit,
     );
-    return true;
   }
 
   /// Weapon layers shown for a module loadout: W1 = wing guns, W3 = rear
@@ -227,23 +217,9 @@ abstract final class ShipSpriteArt {
     double flameScale = 1,
   }) {
     final ship = book?.ships[shipId];
-    if (ship == null) return false;
-    final saved = canvas.getSaveCount();
-    final dots = PixelStage.active ? <String, (Offset, double)>{} : null;
-    if (flash > 0 && dots == null) {
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..colorFilter = ColorFilter.mode(
-            Colors.white.withValues(alpha: flash.clamp(0, 1)),
-            BlendMode.srcATop,
-          ),
-      );
-    }
+    if (ship == null || !PixelStage.drawable) return false;
+    final parts = <String, (Offset, double)>{};
     var order = -1;
-    final ink = Paint()
-      ..filterQuality = FilterQuality.medium
-      ..color = Colors.white.withValues(alpha: opacity);
     final drawn = [
       for (final l in ship.resolved)
         if (l.visible &&
@@ -256,12 +232,6 @@ abstract final class ShipSpriteArt {
     if (pilot < 0) pilot = drawn.length ~/ 2;
     final span = math.max(1, math.max(pilot, drawn.length - 1 - pilot));
     final roll = bank.clamp(-1.0, 1.0);
-    if (roll != 0 && dots == null) {
-      canvas.save();
-      canvas.translate(center.dx, 0);
-      canvas.scale(1 - .1 * roll.abs(), 1);
-      canvas.translate(-center.dx, 0);
-    }
     var depth = -1;
     for (final l in ship.resolved) {
       if (!l.visible || hidden.contains(l.id)) continue;
@@ -295,54 +265,17 @@ abstract final class ShipSpriteArt {
         alpha = opacity * math.min(1, t * 4);
       }
       if (roll != 0) dx += roll * (depth - pilot) / span * .1 * side;
-      if (dots != null) {
-        dots[l.id] = (center + Offset(dx, dy), alpha);
-        continue;
-      }
-      // Equipped gear swaps the sprite (a mirror follows its source layer);
-      // the slot keeps its authored width, height follows the new art.
-      final swap = assets[l.mirrorOf ?? l.id];
-      final image = images[swap ?? l.frameAsset(time)];
-      if (image == null) continue;
-      final w = l.width * side;
-      var h = swap == null ? l.height * side : w * image.height / image.width;
-      if (flameScale != 1 && l.id.startsWith('flame')) h *= flameScale;
-      canvas.save();
-      canvas.translate(
-        center.dx + l.x * side + dx,
-        center.dy + l.y * side + dy,
-      );
-      if (l.rotation != 0) canvas.rotate(l.rotation * math.pi / 180);
-      final dst = Rect.fromLTWH(-l.pivotX * w, -l.pivotY * h, w, h);
-      if (l.flipX) {
-        canvas.translate(dst.center.dx, 0);
-        canvas.scale(-1, 1);
-        canvas.translate(-dst.center.dx, 0);
-      }
-      canvas.drawImageRect(
-        image,
-        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-        dst,
-        alpha == opacity
-            ? ink
-            : (Paint()
-                ..filterQuality = FilterQuality.medium
-                ..color = Colors.white.withValues(alpha: alpha)),
-      );
-      canvas.restore();
+      parts[l.id] = (center + Offset(dx, dy), alpha);
     }
-    if (dots != null) {
-      PixelStage.craft(
-        canvas,
-        math.max(0, shipIds.indexOf(shipId)),
-        dots,
-        side,
-        time: time,
-        flash: flash,
-        gear: assets,
-      );
-    }
-    canvas.restoreToCount(saved);
+    PixelStage.craft(
+      canvas,
+      math.max(0, shipIds.indexOf(shipId)),
+      parts,
+      side,
+      time: time,
+      flash: flash,
+      gear: assets,
+    );
     return true;
   }
 

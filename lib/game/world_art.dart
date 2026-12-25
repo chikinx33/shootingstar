@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../art/menu_art.dart';
-import '../art/flight_scene_art.dart';
 import 'engine.dart';
 
 class WorldArt {
@@ -15,22 +14,6 @@ class WorldArt {
       canvas,
       'boss-${world.clamp(0, 9)}',
       Rect.fromCenter(center: Offset.zero, width: size, height: size),
-    );
-  }
-
-  static void background(
-    Canvas canvas,
-    Size size,
-    int world,
-    double time,
-    Offset camera,
-  ) {
-    FlightSceneArt.paint(
-      canvas,
-      size,
-      world: world,
-      time: time,
-      camera: camera,
     );
   }
 

@@ -4,6 +4,8 @@ import 'audio_feedback.dart';
 
 import 'package:flutter/material.dart';
 
+import 'game_theme.dart';
+
 import 'components.dart';
 import '../art/game_icons.dart';
 
@@ -84,7 +86,7 @@ class RuleLine extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: GameUi.body,
-                height: 1.3,
+                height: GameType.line,
                 fontWeight: FontWeight.w700,
               ),
             ),

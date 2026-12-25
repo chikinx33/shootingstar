@@ -12,22 +12,22 @@ class PrologueScreen extends StatefulWidget {
 
   static const pages = [
     (
-      'assets/art/story_v11/story_1.jpg',
+      'assets/art/story_v11/story_1.webp',
       '밤하늘의 별똥별',
       '사실 별똥별은 지구를 지키는 수호묘들의 출격이었습니다.\n고양이가 허공을 빤히 보는 건 제국 정찰기를 감시하는 중이죠.',
     ),
     (
-      'assets/art/story_v11/story_2.jpg',
+      'assets/art/story_v11/story_2.webp',
       '흡입대왕 바큠',
       '은하수 너머에 봉인된 살아 있는 블랙홀.\n봉인이 약해지자 진공 제국 함대가 지구의 온기를 노리고 몰려옵니다.',
     ),
     (
-      'assets/art/story_v11/story_3.jpg',
+      'assets/art/story_v11/story_3.webp',
       '상자 속 비밀 격납고',
       '집사가 출근한 사이, 신참 수호묘 치즈가 출격 명령을 받았습니다.\n상자 속으로 쏙 뛰어들면 격납고가 열립니다.',
     ),
     (
-      'assets/art/story_v11/story_4.jpg',
+      'assets/art/story_v11/story_4.webp',
       '수호묘, 출격!',
       '병아리 친구들과 함께 함대 사령관 10명을 물리치고 봉인을 지키세요.\n집사가 돌아오기 전까지!',
     ),
@@ -54,7 +54,7 @@ class _PrologueScreenState extends State<PrologueScreen> {
     final (image, title, body) = PrologueScreen.pages[_page];
     final last = _page == PrologueScreen.pages.length - 1;
     return Scaffold(
-      backgroundColor: GameColors.outline,
+      backgroundColor: GameColors.night,
       body: SafeArea(
         child: Column(
           children: [
@@ -66,13 +66,12 @@ class _PrologueScreenState extends State<PrologueScreen> {
                   duration: const Duration(milliseconds: 380),
                   child: Padding(
                     key: ValueKey(_page),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: SizedBox.expand(
                       child: Image.asset(
                         image,
                         fit: BoxFit.contain,
-                        filterQuality: FilterQuality.medium,
+                        alignment: Alignment.topCenter,
                       ),
                     ),
                   ),
@@ -99,7 +98,7 @@ class _PrologueScreenState extends State<PrologueScreen> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: GameType.body,
-                      height: 1.4,
+                      height: GameType.line,
                     ),
                   ),
                 ],

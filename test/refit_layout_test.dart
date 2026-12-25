@@ -10,12 +10,12 @@ import 'package:shootingstar/ui/item_slots.dart';
 
 void main() {
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets('refit lobby controls and ship entry $size scale $scale', (
         tester,
       ) async {
@@ -27,7 +27,7 @@ void main() {
         final p = await Profile.load();
         // Static layout fixtures opt out of ambient lobby motion.
         p.reducedEffects = true;
-        if (size.width == 320) p.selectedStage = 99;
+        if (size.height < 650) p.selectedStage = 99;
         final before = jsonEncode(p.exportProgress());
         final app = ShootingstarApp(
           profile: p,

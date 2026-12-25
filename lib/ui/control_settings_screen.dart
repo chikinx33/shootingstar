@@ -138,7 +138,8 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
               onPointerCancel: (_) => release(),
               child: RasterPanel(
                 child: SizedBox(
-                  height: 72,
+                  width: double.infinity,
+                  height: 84,
                   child: Stack(
                     alignment: Alignment.center,
                     children: [

@@ -21,6 +21,7 @@ import 'components.dart';
 import 'item_slots.dart';
 import 'lobby_cat_hero.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// Guardian cat + craft selection (v12.9 redesign, user 2026-10-25: the
 /// old screen was three tiny jet cards on an empty page). The focused cat
@@ -51,7 +52,7 @@ class _ShipHangarState extends State<ShipHangar> {
         actions: [
           IconButton(
             tooltip: tr('조합형 기체 설계'),
-            icon: const Icon(Icons.design_services),
+            icon: const RasterIcon(Icons.design_services),
             onPressed: audible(
               () => Navigator.push(
                 context,
@@ -104,7 +105,7 @@ class _ShipHangarState extends State<ShipHangar> {
       builder: (context, box) {
         final h = box.maxHeight, w = box.maxWidth;
         final pedestal = math.min(w * .62, h * .9);
-        final cat = math.min(h * .92, w * .62);
+        final cat = math.min(h * .74, w * .62);
         final craft = math.min(h * .5, w * .32);
         return Stack(
           clipBehavior: Clip.none,
@@ -124,6 +125,7 @@ class _ShipHangarState extends State<ShipHangar> {
                 '${UiKit.root}pedestal.webp',
                 width: pedestal,
                 filterQuality: FilterQuality.medium,
+                fit: BoxFit.contain,
               ),
             ),
             // the cat stands on the pedestal's top face
@@ -149,6 +151,7 @@ class _ShipHangarState extends State<ShipHangar> {
                       height: cat,
                       filterQuality: FilterQuality.medium,
                       semanticLabel: tr(ships[i].name),
+                      fit: BoxFit.contain,
                     ),
                   ),
                 ),
@@ -247,18 +250,17 @@ class _ShipHangarState extends State<ShipHangar> {
                 // the smallest phones keep the gun line for the stats only
                 if (!compact) ...[
                   const SizedBox(height: 6),
-                  StatGrid([
-                    StatLine(
-                      label: '고유 주포',
-                      value: _guns[i],
-                      color: GameColors.ember,
-                    ),
-                    StatLine(
-                      label: '궁극기',
-                      value: _ultimates[i],
-                      color: GameColors.arcane,
-                    ),
-                  ]),
+                  StatLine(
+                    label: '고유 주포',
+                    value: _guns[i],
+                    color: GameColors.ember,
+                  ),
+                  const SizedBox(height: 4),
+                  StatLine(
+                    label: '궁극기',
+                    value: _ultimates[i],
+                    color: GameColors.arcane,
+                  ),
                 ],
                 if (compact) ...[
                   const SizedBox(height: 6),
@@ -374,11 +376,12 @@ class _ShipHangarState extends State<ShipHangar> {
     title: ships[i].name,
     image: Image.asset(
       LobbyCatHero.faces[i],
-      width: 84,
-      height: 84,
+      width: 76,
+      height: 76,
       filterQuality: FilterQuality.medium,
       color: p.unlockedShips.contains(i) ? null : GameColors.textDim,
       colorBlendMode: BlendMode.modulate,
+      fit: BoxFit.contain,
     ),
     status: p.unlockedShips.contains(i)
         ? (p.selectedShip == i ? '장착 중' : '보유')

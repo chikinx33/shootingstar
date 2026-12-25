@@ -53,7 +53,6 @@ class BattleScreen extends StatefulWidget {
   static Future<void> warmArt(int stageIndex) => Future.wait([
     GameArt.loadBattle(),
     FlightSceneArt.ensureHouse(stageIndex),
-    FlightSceneArt.ensureWorld(stages[stageIndex].worldIndex),
   ]);
 
   const BattleScreen({
@@ -780,9 +779,7 @@ class _BattleScreenState extends State<BattleScreen>
                                         stage: widget.dailyEntry == null
                                             ? game.stageIndex
                                             : null,
-                                        dots: game.pixelStage
-                                            ? game.nightStage
-                                            : null,
+                                        night: game.nightStage,
                                         onCue: sound.play,
                                         onDone: () {
                                           if (mounted) {
@@ -1130,10 +1127,7 @@ class _BattleScreenState extends State<BattleScreen>
               // "체력 … · Lv … / 주포 연사 … · 출력 …" lines.
               const SizedBox(height: 10),
               GameFactRow([
-                GameFact(
-                  '시간',
-                  '${_clock(game.elapsed)} / ${_clock(game.duration)}',
-                ),
+                GameFact('시간', _clock(game.elapsed)),
                 GameFact(
                   '체력',
                   '${game.hp.ceil()}/${game.maxHp.ceil()}',
@@ -1486,6 +1480,7 @@ class _BattleScreenState extends State<BattleScreen>
                           size: 20,
                         ),
                       ),
+                      gap(6),
                       Text(
                         tr(
                           widget.training
@@ -1749,7 +1744,7 @@ class _BattleScreenState extends State<BattleScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: GameType.body,
-                        height: 1.35,
+                        height: GameType.line,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1826,7 +1821,7 @@ class _RoundAction extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: GameType.compact,
-                    height: 1.2,
+                    height: GameType.line,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

@@ -1,6 +1,5 @@
 import '../l10n/app_language.dart';
 
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';

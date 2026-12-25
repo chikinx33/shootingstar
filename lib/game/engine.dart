@@ -12,7 +12,6 @@ export 'world_fields.dart';
 
 import '../data/content.dart' as content;
 import '../data/daily_challenge.dart';
-import '../data/houses.dart' show drawnInDots;
 import '../data/content_catalog.dart' as boss_catalog;
 import 'survival_skills.dart';
 import 'waves.dart';

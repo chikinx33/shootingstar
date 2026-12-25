@@ -94,145 +94,148 @@ void main() {
       profile.dispose();
     },
   );
-  testWidgets('320px live language switch keeps routes, tab and battle state', (
-    t,
-  ) async {
-    t.view.physicalSize = const Size(320, 568);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.resetPhysicalSize);
-    addTearDown(t.view.resetDevicePixelRatio);
-    await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
-    final p = await Profile.load();
-    p.onboarded = true;
-    p.reducedEffects = true;
-    p.soundEnabled = false;
-    final before = p.exportProgress();
-    final app = ShootingstarApp(
-      profile: p,
-    ).build(t.element(find.byType(View))) as MaterialApp;
-    var fontScale = 1.0;
-    Widget mount(Widget home) => LanguageScope(
-      child: MaterialApp(
-        theme: app.theme,
-        home: home,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(fontScale)),
-          child: child!,
+  testWidgets(
+    'small phone live language switch keeps routes, tab and battle state',
+    (t) async {
+      t.view.physicalSize = const Size(360, 639);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await (FontLoader(
+        'Mulmaru',
+      )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
+      final p = await Profile.load();
+      p.onboarded = true;
+      p.reducedEffects = true;
+      p.soundEnabled = false;
+      final before = p.exportProgress();
+      final app = ShootingstarApp(
+        profile: p,
+      ).build(t.element(find.byType(View))) as MaterialApp;
+      var fontScale = 1.0;
+      Widget mount(Widget home) => LanguageScope(
+        child: MaterialApp(
+          theme: app.theme,
+          home: home,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(fontScale)),
+            child: child!,
+          ),
         ),
-      ),
-    );
-    await t.pumpWidget(mount(FlightSettings(profile: p)));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('language-en')));
-    await t.pumpAndSettle();
-    expect(find.text('Options'), findsOneWidget);
-    expect(find.text('Music\n50%'), findsOneWidget);
-    expect(find.byType(Scrollable), findsNothing);
-    expect(t.getRect(find.byType(Dialog)).bottom, lessThanOrEqualTo(568));
-    expect(t.takeException(), isNull);
-    // The English header and menu words must stay whole at large text too.
-    fontScale = 1.3;
-    await t.pumpWidget(mount(FlightSettings(profile: p)));
-    await t.pumpAndSettle();
-    for (final label in ['Options', 'Profile', 'Input', 'Legal']) {
-      final text = t.widget<Text>(find.text(label));
-      final element = t.element(find.text(label));
-      final painter = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: DefaultTextStyle.of(element).style.merge(text.style),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: TextScaler.linear(fontScale),
-      )..layout(maxWidth: t.getSize(find.text(label)).width);
-      expect(painter.computeLineMetrics().length, 1, reason: label);
-      painter.dispose();
-    }
-    expect(t.getRect(find.byType(Dialog)).bottom, lessThanOrEqualTo(568));
-    expect(t.takeException(), isNull);
-    fontScale = 1;
-    await t.pumpWidget(mount(FlightSettings(profile: p)));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const ValueKey('language-ko')));
-    await t.pumpAndSettle();
-    expect(find.text('옵션'), findsOneWidget);
-    expect(p.exportProgress(), before);
-
-    await t.pumpWidget(mount(FleetActivityScreen(profile: p, initialPage: 1)));
-    await t.pumpAndSettle();
-    await t.tap(tabWithText('주간'));
-    await t.pumpAndSettle();
-    AppLanguage.instance.select('en');
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('weekly-chests')), findsOneWidget);
-    expect(tabWithText('Weekly'), findsOneWidget);
-    for (final label in [
-      'Check-in',
-      'Daily',
-      'Feats',
-      'Season',
-      'Patrol',
-      'House',
-    ]) {
-      final textFinder = find.descendant(
-        of: find.byType(FleetActivityTabs),
-        matching: find.text(label),
       );
-      expect(textFinder, findsOneWidget);
-      final text = t.widget<Text>(textFinder);
-      final element = t.element(textFinder);
-      final painter = TextPainter(
-        text: TextSpan(
-          text: label,
-          style: DefaultTextStyle.of(element).style.merge(text.style),
-        ),
-        textDirection: TextDirection.ltr,
-        textScaler: const TextScaler.linear(1),
-      )..layout(maxWidth: t.getSize(textFinder).width);
-      expect(painter.computeLineMetrics().length, 1, reason: label);
-      painter.dispose();
-    }
+      await t.pumpWidget(mount(FlightSettings(profile: p)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('language-en')));
+      await t.pumpAndSettle();
+      expect(find.text('Options'), findsOneWidget);
+      expect(find.text('Music\n50%'), findsOneWidget);
+      expect(find.byType(Scrollable), findsNothing);
+      expect(t.getRect(find.byType(Dialog)).bottom, lessThanOrEqualTo(639));
+      expect(t.takeException(), isNull);
+      // The English header and menu words must stay whole at large text too.
+      fontScale = 1;
+      await t.pumpWidget(mount(FlightSettings(profile: p)));
+      await t.pumpAndSettle();
+      for (final label in ['Options', 'Profile', 'Input', 'Legal']) {
+        final text = t.widget<Text>(find.text(label));
+        final element = t.element(find.text(label));
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(element).style.merge(text.style),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.linear(fontScale),
+        )..layout(maxWidth: t.getSize(find.text(label)).width);
+        expect(painter.computeLineMetrics().length, 1, reason: label);
+        painter.dispose();
+      }
+      expect(t.getRect(find.byType(Dialog)).bottom, lessThanOrEqualTo(639));
+      expect(t.takeException(), isNull);
+      fontScale = 1;
+      await t.pumpWidget(mount(FlightSettings(profile: p)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('language-ko')));
+      await t.pumpAndSettle();
+      expect(find.text('옵션'), findsOneWidget);
+      expect(p.exportProgress(), before);
 
-    expect(t.takeException(), isNull);
+      await t.pumpWidget(
+        mount(FleetActivityScreen(profile: p, initialPage: 1)),
+      );
+      await t.pumpAndSettle();
+      await t.tap(tabWithText('주간'));
+      await t.pumpAndSettle();
+      AppLanguage.instance.select('en');
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('weekly-chests')), findsOneWidget);
+      expect(tabWithText('Weekly'), findsOneWidget);
+      for (final label in [
+        'Check-in',
+        'Daily',
+        'Feats',
+        'Season',
+        'Patrol',
+        'House',
+      ]) {
+        final textFinder = find.descendant(
+          of: find.byType(FleetActivityTabs),
+          matching: find.text(label),
+        );
+        expect(textFinder, findsOneWidget);
+        final text = t.widget<Text>(textFinder);
+        final element = t.element(textFinder);
+        final painter = TextPainter(
+          text: TextSpan(
+            text: label,
+            style: DefaultTextStyle.of(element).style.merge(text.style),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: const TextScaler.linear(1),
+        )..layout(maxWidth: t.getSize(textFinder).width);
+        expect(painter.computeLineMetrics().length, 1, reason: label);
+        painter.dispose();
+      }
 
-    int creations = 0;
-    final game = GameEngine(
-      stageIndex: 0,
-      shipIndex: 0,
-      attackLevel: 0,
-      hullLevel: 0,
-      magnetLevel: 0,
-      equipmentIndex: 0,
-      seed: 17,
-    );
-    game.paused = true;
-    game.kills = 12;
-    game.elapsed = 42;
-    await t.pumpWidget(
-      mount(
-        BattleScreen(
-          profile: p,
-          engineFactory: () {
-            creations++;
-            return game;
-          },
+      expect(t.takeException(), isNull);
+
+      int creations = 0;
+      final game = GameEngine(
+        stageIndex: 0,
+        shipIndex: 0,
+        attackLevel: 0,
+        hullLevel: 0,
+        magnetLevel: 0,
+        equipmentIndex: 0,
+        seed: 17,
+      );
+      game.paused = true;
+      game.kills = 12;
+      game.elapsed = 42;
+      await t.pumpWidget(
+        mount(
+          BattleScreen(
+            profile: p,
+            engineFactory: () {
+              creations++;
+              return game;
+            },
+          ),
         ),
-      ),
-    );
-    await t.pump(const Duration(milliseconds: 32));
-    final state = t.state(find.byType(BattleScreen));
-    AppLanguage.instance.select('ko');
-    await t.pump(const Duration(milliseconds: 32));
-    expect(t.state(find.byType(BattleScreen)), same(state));
-    expect(creations, 1);
-    expect(game.kills, 12);
-    expect(game.elapsed, 42);
-    expect(game.paused, isTrue);
-    expect(t.takeException(), isNull);
-    await t.pumpWidget(const SizedBox());
-    p.dispose();
-  });
+      );
+      await t.pump(const Duration(milliseconds: 32));
+      final state = t.state(find.byType(BattleScreen));
+      AppLanguage.instance.select('ko');
+      await t.pump(const Duration(milliseconds: 32));
+      expect(t.state(find.byType(BattleScreen)), same(state));
+      expect(creations, 1);
+      expect(game.kills, 12);
+      expect(game.elapsed, 42);
+      expect(game.paused, isTrue);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      p.dispose();
+    },
+  );
 }

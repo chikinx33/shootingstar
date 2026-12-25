@@ -66,7 +66,7 @@ void main() {
       );
 
       // Compact notices center the current page and its navigation together.
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       var accepted = false;
       await show(
         Scaffold(
@@ -126,7 +126,7 @@ void main() {
         ),
       );
       final panel = tester.getRect(find.byKey(const Key('game-dialog-panel')));
-      centered(panel.top, panel.bottom, const Rect.fromLTWH(0, 0, 320, 568));
+      centered(panel.top, panel.bottom, const Rect.fromLTWH(0, 0, 360, 639));
       expect(find.byKey(const Key('game-page-next')), findsNothing);
       expect(find.text('완료').hitTestable(), findsOneWidget);
       await tester.pumpWidget(const SizedBox());

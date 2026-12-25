@@ -229,8 +229,8 @@ abstract final class ChickSquadPainter {
     text: const TextSpan(
       text: '삐약!',
       style: TextStyle(
-        fontFamily: 'NotoSansKR',
-        fontSize: 13,
+        fontFamily: 'Mulmaru',
+        fontSize: 16,
         fontWeight: FontWeight.w900,
         color: Color(0xFF3A2410),
       ),

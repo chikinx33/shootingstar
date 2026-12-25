@@ -10,6 +10,7 @@ import '../services/audio_director.dart';
 import 'audio_feedback.dart';
 import 'components.dart';
 import 'skill_cards.dart';
+import 'game_decor.dart';
 import 'game_theme.dart';
 
 /// The level-up draft (user 2026-10-25): illustrated skill cards dealt over
@@ -245,7 +246,9 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                 fontWeight: FontWeight.w800,
                 // the draft lies on a dark veil, not on a cream plate
                 color: GameColors.textOnDark,
-                shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                shadows: [
+                  Shadow(color: Colors.black, offset: Offset(0, 4 / 3)),
+                ],
               ),
             ),
           ],
@@ -396,18 +399,13 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
     double pick,
   ) {
     final style = SkillTier.of(tier);
-    final (frameSize, window) = SkillCardArt.frames[tier - 1];
-    // Windows line up across tiers, but an ornate frame never grows wider
-    // than its slot: richer tiers trade a little art size for their crown.
-    final s = math.min(
-      cardW * .8 / (window.width * frameSize.width),
-      cardW / frameSize.width,
-    );
+    const frameSize = SkillCardArt.frameSize, window = SkillCardArt.window;
+    final s = cardW / frameSize.width;
     final windowW = window.width * frameSize.width * s;
     final frameW = frameSize.width * s, frameH = frameSize.height * s;
     final winTop = window.top * frameSize.height * s;
     final winH = window.height * frameSize.height * s;
-    final boxH = cardW * 1.02;
+    final boxH = frameH;
     final left = cardW / 2 - (window.left * frameSize.width * s + windowW / 2);
     final topY = boxH / 2 - (winTop + winH / 2);
     final windowRect = Rect.fromLTWH(
@@ -458,6 +456,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                               SkillCardArt.fx('vortex'),
                               width: cardW * 1.7,
                               height: cardW * 1.7,
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),
@@ -466,16 +465,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                       Positioned(
                         left: cardW / 2 - cardW * .8,
                         top: boxH / 2 - cardW * .8,
-                        child: Transform.rotate(
+                        child: DotRays(
+                          size: cardW * 1.6,
+                          color: style.color,
                           angle: spin * .5,
-                          child: Opacity(
-                            opacity: .45 + .25 * math.sin(spin * 2),
-                            child: _tinted(
-                              SkillCardArt.fx('rays'),
-                              style.color,
-                              cardW * 1.6,
-                            ),
-                          ),
                         ),
                       ),
                     // window: tier-tinted backdrop, illustration, shine
@@ -487,12 +480,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                           children: [
                             DecoratedBox(
                               decoration: BoxDecoration(
-                                gradient: RadialGradient(
-                                  colors: [
-                                    style.color.withValues(alpha: .55),
-                                    style.deep,
-                                  ],
-                                ),
+                                color: Color.lerp(style.deep, style.color, .2),
                               ),
                             ),
                             Padding(
@@ -538,6 +526,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                               SkillCardArt.fx('sparkle'),
                               width: 24,
                               height: 24,
+                              fit: BoxFit.contain,
                             ),
                           ),
                         ),
@@ -557,10 +546,12 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                 maxLines: 2,
                 style: TextStyle(
                   fontSize: GameType.compact,
-                  height: 1.2,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                   color: chosen ? style.color : GameColors.textOnDark,
-                  shadows: const [Shadow(color: Colors.black, blurRadius: 3)],
+                  shadows: const [
+                    Shadow(color: Colors.black, offset: Offset(0, 4 / 3)),
+                  ],
                 ),
               ),
               const SizedBox(height: 4),
@@ -572,9 +563,11 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: GameType.caption,
-                    height: 1.3,
+                    height: GameType.line,
                     color: GameColors.textOnDark,
-                    shadows: [Shadow(color: Colors.black, blurRadius: 3)],
+                    shadows: [
+                      Shadow(color: Colors.black, offset: Offset(0, 4 / 3)),
+                    ],
                   ),
                 ),
               ),
@@ -598,11 +591,14 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Color(0x00FFFFFF),
-                  Color(0x66FFFFFF),
-                  Color(0x00FFFFFF),
+                  Colors.transparent,
+                  Colors.transparent,
+                  Colors.white30,
+                  Colors.white30,
+                  Colors.transparent,
+                  Colors.transparent,
                 ],
-                stops: [.35, .5, .65],
+                stops: [0, .42, .42, .58, .58, 1],
               ),
             ),
           ),
@@ -634,23 +630,18 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [style.color, Color.lerp(style.color, style.deep, .45)!],
-        ),
+        color: style.color,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: GameColors.outline, width: 2),
-        boxShadow: [
-          BoxShadow(color: style.color.withValues(alpha: .6), blurRadius: 8),
-        ],
       ),
       child: Text(
         label,
         textAlign: TextAlign.center,
         style: const TextStyle(
           fontSize: GameType.caption,
-          height: 1.2,
+          height: GameType.line,
           fontWeight: FontWeight.w900,
-          color: GameColors.outline,
+          color: GameColors.onAction,
         ),
       ),
     );
@@ -748,7 +739,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               angle: pick * 7,
               child: Opacity(
                 opacity: math.sin(math.pi * _span(pick, .1, .9)),
-                child: Image.asset(SkillCardArt.fx('vortex')),
+                child: Image.asset(
+                  SkillCardArt.fx('vortex'),
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           ),
@@ -759,16 +753,11 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
         layers.add(
           at(
             cardW * (1.2 + 2.4 * Curves.easeOut.transform(r)),
-            Transform.rotate(
+            DotRays(
+              size: cardW * (1.2 + 2.4 * Curves.easeOut.transform(r)),
+              color: style.color,
               angle: r * 1.6,
-              child: Opacity(
-                opacity: math.sin(math.pi * r) * (tier >= 5 ? 1 : .7),
-                child: _tinted(
-                  SkillCardArt.fx('rays'),
-                  style.color,
-                  double.infinity,
-                ),
-              ),
+              opacity: math.sin(math.pi * r) * (tier >= 5 ? 1.6 : 1.1),
             ),
           ),
         );
@@ -830,7 +819,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
               height: size,
               child: Opacity(
                 opacity: 1 - f,
-                child: Image.asset(SkillCardArt.fx('sparkle')),
+                child: Image.asset(
+                  SkillCardArt.fx('sparkle'),
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           );
@@ -843,7 +835,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             cardW * (1 + 2.2 * p),
             Opacity(
               opacity: (1 - p) * .95,
-              child: Image.asset(SkillCardArt.fx('particles')),
+              child: Image.asset(
+                SkillCardArt.fx('particles'),
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         );
@@ -866,7 +861,10 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
                 angle: angle,
                 child: Opacity(
                   opacity: math.sin(math.pi * l),
-                  child: Image.asset(SkillCardArt.fx('lightning')),
+                  child: Image.asset(
+                    SkillCardArt.fx('lightning'),
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -878,7 +876,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             cardW * (1 + 2 * fl),
             Opacity(
               opacity: math.sin(math.pi * fl),
-              child: Image.asset(SkillCardArt.fx('flare')),
+              child: Image.asset(SkillCardArt.fx('flare'), fit: BoxFit.contain),
             ),
           ),
         );
@@ -986,11 +984,13 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
     color: color,
     colorBlendMode: BlendMode.modulate,
     filterQuality: FilterQuality.medium,
+    fit: BoxFit.contain,
   );
 
-  /// Big outlined game lettering with a vertical colour gradient.
+  /// Big outlined game lettering in two flat bands of colour.
   static Widget _outlined(String text, double size, List<Color> colors) {
     final label = tr(text);
+    size = GameType.step(size);
     return Stack(
       children: [
         Text(
@@ -999,19 +999,17 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
           style: TextStyle(
             fontSize: size,
             fontWeight: FontWeight.w900,
-            height: 1.1,
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = size * .16
-              ..strokeJoin = StrokeJoin.round
-              ..color = GameColors.outline,
+            height: GameType.line,
+            color: GameColors.goldShadow,
+            shadows: GameType.rim(size),
           ),
         ),
         ShaderMask(
           shaderCallback: (bounds) => LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: colors,
+            colors: [colors.first, colors.first, colors.last, colors.last],
+            stops: const [0, .55, .55, 1],
           ).createShader(bounds),
           child: Text(
             label,
@@ -1019,7 +1017,7 @@ class _UpgradeSlotsState extends State<UpgradeSlots>
             style: TextStyle(
               fontSize: size,
               fontWeight: FontWeight.w900,
-              height: 1.1,
+              height: GameType.line,
               color: GameColors.textOnDark,
             ),
           ),
@@ -1065,7 +1063,7 @@ class _ChoiceDetail extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: GameType.body,
-            height: 1.35,
+            height: GameType.line,
             fontWeight: FontWeight.w800,
           ),
         ),

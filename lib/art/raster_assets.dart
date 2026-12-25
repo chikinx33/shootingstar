@@ -7,6 +7,7 @@ import '../ui/audio_feedback.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+
 import '../ui/game_theme.dart';
 
 import 'pixel_fx.dart';
@@ -14,6 +15,7 @@ import 'ship_sprite_art.dart';
 
 import 'arcade_style.dart';
 import 'toon_assets.dart';
+import 'dot_glyphs.dart';
 import 'game_art.dart';
 import 'game_icons.dart';
 import 'flight_scene_art.dart';
@@ -213,37 +215,14 @@ class RasterIcon extends StatelessWidget {
         child: ExcludeSemantics(child: GameIconImage(asset, size: extent)),
       );
     }
-    final theme = IconTheme.of(context);
-
-    final foreground = color ?? theme.color ?? GameColors.text;
-    final stroke = (extent / 22).clamp(.75, 1.5);
     return Semantics(
       label: tr(semanticLabel),
       image: semanticLabel != null,
       child: ExcludeSemantics(
-        child: SizedBox.square(
-          dimension: extent,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              for (final offset in [
-                Offset(-stroke, 0),
-                Offset(stroke, 0),
-                Offset(0, -stroke),
-                Offset(0, stroke),
-              ])
-                Transform.translate(
-                  offset: offset,
-                  child: Icon(
-                    icon,
-                    size: extent,
-                    color: ArcadeStyle.outline.withValues(alpha: foreground.a),
-                  ),
-                ),
-              Icon(icon, size: extent, color: foreground),
-            ],
-          ),
+        child: DotGlyph(
+          icon,
+          size: extent,
+          color: color ?? IconTheme.of(context).color ?? GameColors.text,
         ),
       ),
     );
@@ -426,6 +405,7 @@ class RasterSkillIcon extends StatelessWidget {
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
+        fit: BoxFit.contain,
       );
     }
     if (id.startsWith('paw:')) {
@@ -435,6 +415,7 @@ class RasterSkillIcon extends StatelessWidget {
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
+        fit: BoxFit.contain,
       );
     }
     // v12.15: skills with their own card illustration use it
@@ -448,6 +429,7 @@ class RasterSkillIcon extends StatelessWidget {
         width: size,
         height: size,
         filterQuality: FilterQuality.medium,
+        fit: BoxFit.contain,
       );
     }
     if (GameArt.ready) {

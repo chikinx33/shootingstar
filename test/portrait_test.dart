@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/battle_painter.dart';
-import 'package:shootingstar/ui/game_dialog.dart';
 
 import 'ui_actions.dart';
 
@@ -29,10 +28,10 @@ void main() {
   }
 
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
     testWidgets(
       'portrait ${size.width}x${size.height}: launch visible, growth fits, battle fills height',
@@ -114,7 +113,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('기기를 세로로 돌려주세요'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(360, 779);
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('launch')), findsOneWidget);
       expect(tester.takeException(), isNull);

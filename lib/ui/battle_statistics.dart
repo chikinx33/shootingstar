@@ -476,7 +476,12 @@ class BattleStatisticsDialog extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 art != null
-                    ? Image.asset(art, width: 44, height: 44)
+                    ? Image.asset(
+                        art,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.contain,
+                      )
                     : const SizedBox.square(dimension: 44),
                 if (i == 0)
                   Positioned(
@@ -488,6 +493,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                         'assets/art/menu_v13/trophy_bosses.webp',
                         width: 28,
                         height: 28,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -647,21 +653,17 @@ class BattleStatisticsDialog extends StatelessWidget {
     ),
   );
 
-  /// Mounted parts in one row; a part still shed in flight is dim + locked.
-  Widget _partsRow() => LayoutBuilder(
-    builder: (context, box) {
-      final n = snapshot.parts.length;
-      final side = math.min(54.0, (box.maxWidth - 6 * (n - 1)) / n);
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < n; i++) ...[
-            if (i > 0) const SizedBox(width: 6),
-            _partSlot(snapshot.parts[i], side),
-          ],
-        ],
-      );
-    },
+  /// Mounted parts, four to a row; a part still shed in flight is dim + locked.
+  Widget _partsRow() => Center(
+    child: SizedBox(
+      width: 4 * 54 + 3 * 12,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 12,
+        runSpacing: 10,
+        children: [for (final part in snapshot.parts) _partSlot(part, 54)],
+      ),
+    ),
   );
 
   Widget _partSlot(BattlePartEntry e, double side) => Tooltip(
@@ -695,7 +697,7 @@ class BattleStatisticsDialog extends StatelessWidget {
               Positioned(
                 left: -4,
                 top: -4,
-                child: GameIconImage(GameIcons.lock, size: side * .36),
+                child: GameIconImage(GameIcons.lock, size: side * .44),
               ),
             if (e.level > 0)
               Positioned(
@@ -939,7 +941,7 @@ class _LvBadge extends StatelessWidget {
         style: TextStyle(
           color: evo ? GameTone.good.color : GameTone.gold.color,
           fontSize: small ? GameUi.minimumLabel : GameUi.caption,
-          height: 1.2,
+          height: GameType.line,
           fontWeight: FontWeight.w900,
         ),
       ),

@@ -142,7 +142,7 @@ void main() {
   });
 
   testWidgets('unlinking lets one side move alone', (tester) async {
-    await openEditor(tester, const Size(390, 844));
+    await openEditor(tester, const Size(360, 779));
     await pick(tester, '미사일 · 좌우 함께');
     await tester.tap(find.byKey(const Key('ship-editor-tab-order')));
     await tester.pump();
@@ -162,7 +162,7 @@ void main() {
   testWidgets('tapping empty background clears the selection; zoom steps', (
     tester,
   ) async {
-    await openEditor(tester, const Size(390, 844));
+    await openEditor(tester, const Size(360, 779));
     expect(find.text('80%'), findsOneWidget);
     final canvas = tester.getRect(find.byKey(const Key('ship-editor-canvas')));
     await tester.tapAt(canvas.bottomRight - const Offset(8, 8));

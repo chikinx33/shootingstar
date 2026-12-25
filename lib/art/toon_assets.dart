@@ -111,67 +111,13 @@ class ToonRarityFrame extends StatelessWidget {
 class _RarityPainter extends CustomPainter {
   _RarityPainter(this.rank);
   final int rank;
-  static const colors = [
-    Color(0xFF9BA3AE),
-    Color(0xFF7AE622),
-    Color(0xFF20AAFF),
-    Color(0xFFBA22FF),
-    Color(0xFFFFC500),
-    Color(0xFFFF4E45),
-  ];
   @override
   void paint(Canvas c, Size size) {
-    // v12.9: the generated rarity slot frames; code drawing is the fallback
-    if (UiKit.paint(
+    UiKit.paint(
       c,
       rank < 0 ? 'slot' : 'slot_r${rank.clamp(0, 5)}',
       Offset.zero & size,
       corner: 22,
-    )) {
-      return;
-    }
-    final r = (Offset.zero & size).deflate(2);
-    final color = colors[rank.clamp(0, 5)];
-    final shape = RRect.fromRectAndRadius(r, const Radius.circular(8));
-    c.drawRRect(
-      shape,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(const Color(0xFF20364D), color, .34)!,
-            const Color(0xFF12263C),
-          ],
-        ).createShader(r),
-    );
-    c.drawRRect(
-      shape,
-      Paint()
-        ..color = const Color(0xFF111318)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5,
-    );
-    c.drawRRect(
-      shape,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5,
-    );
-    c.drawRRect(
-      RRect.fromRectAndRadius(r.deflate(5), const Radius.circular(4)),
-      Paint()
-        ..color = color.withValues(alpha: .45)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    c.drawLine(
-      Offset(r.left + 11, r.top + 5),
-      Offset(r.right - 11, r.top + 5),
-      Paint()
-        ..color = color.withValues(alpha: .6)
-        ..strokeWidth = 2,
     );
   }
 

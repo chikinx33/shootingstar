@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import 'game_theme.dart';
 
 import '../art/game_icons.dart';
@@ -312,7 +313,7 @@ class _Pair extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: GameUi.body,
-            height: 1.3,
+            height: GameType.line,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -336,7 +337,7 @@ class _CompareTable extends StatelessWidget {
         style: TextStyle(
           color: color ?? GameColors.text,
           fontSize: bold ? 18 : GameUi.caption,
-          height: 1.3,
+          height: GameType.line,
           fontWeight: bold ? FontWeight.w900 : FontWeight.w800,
         ),
       ),

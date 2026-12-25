@@ -18,6 +18,7 @@ import 'dot_hud.dart';
 import '../data/fleet_journal.dart';
 import '../data/campaign_rewards.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 class CampaignSelector extends StatelessWidget {
   const CampaignSelector({super.key, required this.profile});
@@ -73,13 +74,16 @@ class CampaignSelector extends StatelessWidget {
                             8,
                           ),
                           leading: ToonTile('worlds', world, size: 56),
-                          trailing: const Icon(Icons.expand_more, size: 32),
+                          trailing: const RasterIcon(
+                            Icons.expand_more,
+                            size: 32,
+                          ),
                           title: Text(
                             '${world + 1}. ${tr(neighborhoodForWorld(world).name)}',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: GameType.subheading,
-                              height: 1.2,
+                              height: GameType.line,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -100,7 +104,7 @@ class CampaignSelector extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     fontSize: GameType.compact,
-                                    height: 1.3,
+                                    height: GameType.line,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -220,7 +224,12 @@ class CampaignSelector extends StatelessWidget {
               Positioned(
                 left: 4,
                 bottom: 0,
-                child: Image.asset(houseOwner(id), width: 72, height: 72),
+                child: Image.asset(
+                  houseOwner(id),
+                  width: 72,
+                  height: 72,
+                  fit: BoxFit.contain,
+                ),
               ),
               Positioned(
                 left: 76,
@@ -231,28 +240,25 @@ class CampaignSelector extends StatelessWidget {
                   child: _OwnerPlate(stages[id].house.owner),
                 ),
               ),
-              if (drawnInDots(id))
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Row(
-                    children: [
-                      _TimeButton(
-                        night: false,
-                        chosen: !night,
-                        onTap: () => onNight(false),
-                      ),
-                      const SizedBox(width: 6),
-                      _TimeButton(
-                        night: true,
-                        chosen: night,
-                        onTap: profile.nightOpen(id)
-                            ? () => onNight(true)
-                            : null,
-                      ),
-                    ],
-                  ),
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Row(
+                  children: [
+                    _TimeButton(
+                      night: false,
+                      chosen: !night,
+                      onTap: () => onNight(false),
+                    ),
+                    const SizedBox(width: 6),
+                    _TimeButton(
+                      night: true,
+                      chosen: night,
+                      onTap: profile.nightOpen(id) ? () => onNight(true) : null,
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
         ),
@@ -275,7 +281,7 @@ class CampaignSelector extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: GameType.label,
-                          height: 1.3,
+                          height: GameType.line,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -360,7 +366,7 @@ class _TimeButton extends StatelessWidget {
                 else
                   const SizedBox.square(
                     dimension: 33,
-                    child: Icon(Icons.lock, size: 26),
+                    child: RasterIcon(Icons.lock, size: 26),
                   ),
                 const SizedBox(width: 4),
                 Text(
@@ -409,7 +415,7 @@ class _OwnerPlate extends StatelessWidget {
                 style: TextStyle(
                   color: GameTone.gold.color,
                   fontSize: GameType.body,
-                  height: 1.25,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                 ),
               ),

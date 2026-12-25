@@ -9,7 +9,7 @@ void main() {
   testWidgets(
     'encounter notices, status and boss transitions keep the battlefield fixed',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

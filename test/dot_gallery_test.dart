@@ -1,0 +1,320 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/art/dot_screen.dart';
+import 'package:shootingstar/data/profile.dart';
+import 'package:shootingstar/game/engine.dart';
+import 'package:shootingstar/main.dart';
+import 'package:shootingstar/ui/account_screen.dart';
+import 'package:shootingstar/ui/battle.dart';
+import 'package:shootingstar/ui/campaign_selector.dart';
+import 'package:shootingstar/ui/catalog_screens.dart';
+import 'package:shootingstar/ui/collection_screen.dart';
+import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/control_settings_screen.dart';
+import 'package:shootingstar/ui/daily_challenge_screen.dart';
+import 'package:shootingstar/ui/fleet_activity_screen.dart';
+import 'package:shootingstar/ui/flight_history_screen.dart';
+import 'package:shootingstar/ui/guild_screen.dart';
+import 'package:shootingstar/ui/pet_bond_screen.dart';
+import 'package:shootingstar/ui/progress_backup_screen.dart';
+import 'package:shootingstar/ui/prologue_screen.dart';
+import 'package:shootingstar/ui/reward_popup.dart';
+import 'package:shootingstar/ui/settings_screen.dart';
+import 'package:shootingstar/ui/ship_hangar.dart';
+import 'package:shootingstar/ui/supporter_screen.dart';
+
+import 'dot_screen_test.dart' show DotTestBinding, smoothDots;
+
+/// Opens the game's other screens on the dot screen. With `PIXEL_SHOTS` set
+/// each one is saved there as `ui-<name>.png` for a look.
+void main() {
+  DotTestBinding();
+  final shots = Platform.environment['PIXEL_SHOTS'];
+  final only = Platform.environment['PIXEL_ONLY']?.split(',');
+
+  testWidgets('screens, popups and the battle lie on whole dots', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final font = FontLoader('Mulmaru')
+      ..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'));
+    late Profile p;
+    await tester.runAsync(() async {
+      await font.load();
+      p = await Profile.load();
+    });
+    p
+      ..runs = 9
+      ..credits = 4321;
+    for (var i = 0; i < 6; i++) {
+      p.clearedStages.add(i);
+      p.cycleClears.add(i);
+    }
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const Key('shot'),
+        child: ShootingstarApp(profile: p),
+      ),
+    );
+
+    Future<void> settle([int beats = 6]) async {
+      for (var i = 0; i < beats; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 40)),
+        );
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    final squeezed = <String>[];
+    Future<void> shot(String name) async {
+      await tester.runAsync(() async {
+        final box = tester.firstRenderObject<RenderRepaintBoundary>(
+          find.byKey(const Key('shot')),
+        );
+        final image = await box.toImage(pixelRatio: 3);
+        expect(await smoothDots(image, 4), 0, reason: name);
+        if (shots != null) {
+          final png = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('$shots/ui-$name.png')
+              .writeAsBytesSync(png!.buffer.asUint8List());
+        }
+      });
+      for (final s in {
+        for (final (w, k, y) in DotCanvas.squeezed)
+          if (k < .97)
+            '$name y${y.round()} w${w.round()} x${k.toStringAsFixed(2)}',
+      }) {
+        squeezed.add(s);
+      }
+      DotCanvas.squeezed.clear();
+    }
+
+    await settle();
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    bool wanted(String name) => only == null || only.contains(name);
+    Future<void> page(String name, Widget Function() build) async {
+      if (!wanted(name)) return;
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => Material(child: build())),
+      );
+      await settle(3);
+      DotCanvas.squeezed.clear();
+      await settle(3);
+      await shot(name);
+      nav.pop();
+      await settle(2);
+    }
+
+    await page('houses', () => CampaignSelector(profile: p));
+    await page('gear', () => ContentHub(profile: p));
+    await page('weapons', () => ContentHub(profile: p, initialPage: 1));
+    await page('chicks', () => ContentHub(profile: p, initialPage: 2));
+    await page('craft', () => ContentHub(profile: p, initialPage: 3));
+    await page('hangar', () => ShipHangar(profile: p));
+    await page('codex', () => CollectionScreen(profile: p));
+    await page('guild', () => GuildScreen(profile: p));
+    await page('account', () => AccountScreen(profile: p));
+    await page('backup', () => ProgressBackupScreen(profile: p));
+    await page('controls', () => ControlSettingsScreen(profile: p));
+    await page('history', () => FlightHistoryScreen(profile: p));
+    await page('supporter', () => SupporterScreen(profile: p));
+    await page('bond', () => PetBondScreen(profile: p, pet: 0));
+    await page('story', () => const PrologueScreen());
+    await page(
+      'daily',
+      () => DailyChallengeScreen(
+        profile: p,
+        onLaunch: (_) async {},
+        onExchange: (_) => false,
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await page(
+        'fleet$i',
+        () => FleetActivityScreen(profile: p, initialPage: i),
+      );
+    }
+    if (wanted('settings')) {
+      showFlightSettings(nav.context, p);
+      await settle();
+      await shot('settings');
+      nav.pop();
+      await settle(2);
+    }
+    // popups and tabs reached by a tap: (name, page, taps)
+    Future<void> tapped(
+      String name,
+      Widget Function() build,
+      List<Finder> taps,
+    ) async {
+      if (!wanted(name)) return;
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => Material(child: build())),
+      );
+      await settle(4);
+      for (final at in taps) {
+        await tester.tap(at.first);
+        await settle(5);
+      }
+      DotCanvas.squeezed.clear();
+      await settle(2);
+      await shot(name);
+      nav.popUntil((route) => route.isFirst);
+      await settle(3);
+    }
+
+    await tapped('exchange', () => SupplyShop(profile: p), [find.text('교환')]);
+    await tapped('shop', () => SupplyShop(profile: p), [find.text('상점')]);
+    await tapped('gear-popup', () => ContentHub(profile: p), [
+      find.byKey(const Key('cat-gear-slot-nose')),
+    ]);
+    await tapped('weapon-popup', () => ContentHub(profile: p, initialPage: 1), [
+      find.byKey(const Key('weapon-slot-W1')),
+    ]);
+    await tapped('pause', () => BattleScreen(profile: p), [
+      find.byTooltip('일시정지'),
+    ]);
+    await tapped('stats', () => BattleScreen(profile: p), [
+      find.byTooltip('일시정지'),
+      find.text('통계'),
+    ]);
+    await tapped('info', () => BattleScreen(profile: p), [
+      find.byTooltip('전투 정보'),
+    ]);
+    if (wanted('reward')) {
+      showDialog<void>(
+        context: nav.context,
+        builder: (_) => const RewardPopup(
+          entries: [
+            RewardEntry(
+              '츄르',
+              300,
+              Icons.star,
+              asset: 'assets/art/icons_v14/coin.webp',
+            ),
+          ],
+        ),
+      );
+      await settle(10);
+      await shot('reward');
+      nav.pop();
+      await settle(2);
+    }
+    if (wanted('battle')) {
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => BattleScreen(profile: p)),
+      );
+      await settle(4);
+      Future<void> fly(double seconds) async {
+        for (var t = 0.0; t < seconds; t += .05) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+      }
+
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(seconds: 1)),
+      );
+      for (final (name, wait) in [
+        ('battle0', .6),
+        ('battle1', 1.6),
+        ('battle2', 1.4),
+        ('battle3', 5.0),
+        ('battle4', 5.0),
+        ('battle5', 4.0),
+      ]) {
+        await fly(wait);
+        DotCanvas.squeezed.clear();
+        await tester.pump(const Duration(milliseconds: 50));
+        await shot(name);
+      }
+    }
+    for (final (name, stage, night, seconds, state) in const [
+      ('fight1', 1, false, 20.0, ''),
+      ('fight2', 12, true, 24.0, ''),
+      ('fight3', 17, false, 14.0, ''),
+      ('cards', 3, false, 0.0, 'cards'),
+      ('cards2', 3, false, 40.0, 'cards'),
+      ('cards3', 3, false, 85.0, 'cards'),
+      ('boss', 4, false, 0.0, 'boss'),
+      ('win', 0, false, 0.0, 'win'),
+      ('lose', 0, false, 0.0, 'lose'),
+    ]) {
+      if (!wanted(name)) continue;
+      final g = GameEngine(
+        stageIndex: stage,
+        shipIndex: stage % 3,
+        aircraft: p.aircraftAssembly,
+        supportLevels: p.aircraftSupportLevels,
+        attackLevel: 0,
+        hullLevel: 0,
+        magnetLevel: 0,
+        equipmentIndex: -1,
+        armament: p.moduleLoadout.signature,
+        armamentLevel: p.moduleLoadout.airframeLevel - 1,
+        challenge: night,
+        chickRoster: const [ChickLoadout(0), ChickLoadout(3)],
+        seed: 31,
+      )..viewportHeight = 820;
+      void run(bool Function() until, double limit) {
+        for (var t = 0.0; t < limit && !until(); t += 1 / 60) {
+          g.hp = g.maxHp;
+          if (g.choices.isNotEmpty) g.chooseUpgrade(g.choices.first.id);
+          g.update(1 / 60);
+        }
+      }
+
+      switch (state) {
+        case 'cards':
+          run(() => false, seconds);
+          for (var t = 0.0; t < 90 && g.choices.isEmpty; t += 1 / 60) {
+            g.hp = g.maxHp;
+            g.update(1 / 60);
+          }
+        case 'boss':
+          run(() => g.enemies.any((e) => e.kind == 3), 400);
+          run(() => false, 6);
+        case 'win' || 'lose':
+          run(() => false, 5);
+          g
+            ..kills = 48
+            ..finished = true
+            ..victory = state == 'win';
+        default:
+          run(() => false, seconds);
+      }
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => BattleScreen(profile: p, engineFactory: () => g),
+        ),
+      );
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 700)),
+      );
+      await settle(state == '' || state == 'boss' ? 2 : 8);
+      DotCanvas.squeezed.clear();
+      await tester.pump(const Duration(milliseconds: 30));
+      await shot(name);
+      nav.pop();
+      await settle(2);
+    }
+    // ignore: avoid_print
+    print('좁은 글자: ${squeezed.join(' / ')}');
+    final errors = <Object>[];
+    for (Object? e; (e = tester.takeException()) != null;) {
+      errors.add(e!);
+    }
+    // ignore: avoid_print
+    print('넘침: ${errors.map((e) => e.toString().split('\n').first)}');
+    await tester.pumpWidget(const SizedBox());
+  });
+}

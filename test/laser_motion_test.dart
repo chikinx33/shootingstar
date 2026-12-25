@@ -98,8 +98,8 @@ void main() {
     final g = arena(empty: true);
     Future<List<int>> pixels() async {
       final r = ui.PictureRecorder();
-      BattlePainter(g).paint(ui.Canvas(r), const ui.Size(320, 568));
-      final p = r.endRecording(), im = await p.toImage(320, 568);
+      BattlePainter(g).paint(ui.Canvas(r), const ui.Size(360, 639));
+      final p = r.endRecording(), im = await p.toImage(360, 639);
       final data = (await im.toByteData())!.buffer.asUint8List().toList();
       im.dispose();
       p.dispose();

@@ -258,7 +258,7 @@ void main() {
     expect(win(book, book.begin(2)!), 0);
   });
 
-  for (final size in [const Size(320, 568), const Size(430, 932)]) {
+  for (final size in [const Size(360, 639), const Size(360, 800)]) {
     testWidgets(
       'daily menu launches captured entries and exchanges safely at $size',
       (tester) async {

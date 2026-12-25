@@ -71,9 +71,11 @@ class GameCompactChoice extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: GameUi.compactLabel,
-                          height: 1.25,
+                          height: GameType.line,
                           fontWeight: FontWeight.w900,
-                          color: selected ? GameColors.goldSoft : GameColors.text,
+                          color: selected
+                              ? GameColors.goldSoft
+                              : GameColors.text,
                         ),
                       ),
                       if (caption != null) ...[
@@ -83,7 +85,7 @@ class GameCompactChoice extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: GameUi.caption,
-                            height: 1.3,
+                            height: GameType.line,
                           ),
                         ),
                       ],

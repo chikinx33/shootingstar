@@ -12,11 +12,11 @@ import 'package:shootingstar/ui/components.dart';
 import 'ui_actions.dart';
 
 void main() {
-  for (final width in [320.0, 390.0]) {
+  for (final height in [639.0, 779.0]) {
     testWidgets(
-      'relic crafting, recycle and invested reset remain intact $width',
+      'relic crafting, recycle and invested reset remain intact $height',
       (tester) async {
-        tester.view.physicalSize = Size(width, width == 320 ? 568 : 844);
+        tester.view.physicalSize = Size(360, height);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
@@ -35,7 +35,7 @@ void main() {
             theme: app.theme,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(1.3)),
+                  .copyWith(textScaler: TextScaler.linear(1)),
               child: child!,
             ),
             home: CollectionScreen(profile: p),

@@ -45,7 +45,7 @@ abstract final class GameArt {
     'module-belt': GameIcons.coin,
     'module-engine': GameIcons.speed,
     for (var w = 0; w < neighborhoods.length; w++)
-      'world-$w': '${houseRoot}house_${w * 10}.jpg',
+      'world-$w': '${houseRoot}house_${w * 10}.webp',
   };
 
   /// Enemy sprites are fetched on the first sortie.
@@ -84,12 +84,7 @@ abstract final class GameArt {
     if (MenuArt.images.containsKey(name)) return;
     final data = await rootBundle.load(asset);
     final codec = await ui.instantiateImageCodec(
-      data.buffer.asUint8List(),
-      targetWidth: name.startsWith('boss-')
-          ? 384
-          : name.startsWith('world-')
-          ? 192
-          : 256,
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
     MenuArt.images[name] = (await codec.getNextFrame()).image;
     MenuArt.bounds[name] = const Rect.fromLTRB(0, 0, 1, 1);

@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 STORE = ROOT / 'store'
-FONT = ROOT / 'assets/fonts/NotoSansKR.ttf'
+FONT = ROOT / 'assets/fonts/Mulmaru.ttf'
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:

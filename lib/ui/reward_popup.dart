@@ -378,8 +378,9 @@ class RewardPopup extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // v12.8: the chest cat opens the haul over turning gold rays
-          if (entries.isNotEmpty)
+          // v12.8: the chest cat opens the haul over turning gold rays;
+          // the smallest phones keep the room for the reward and its button
+          if (entries.isNotEmpty && MediaQuery.sizeOf(context).height >= 600)
             const SizedBox(
               height: 112,
               child: Stack(

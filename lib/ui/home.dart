@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'prologue_screen.dart';
 
 import '../art/game_backdrop.dart';
-import '../art/flight_scene_art.dart';
 import '../art/raster_assets.dart';
 import '../data/profile.dart';
 import 'components.dart';
@@ -136,7 +135,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ]);
       await RasterAssets.load();
       await BattleScreen.warmArt(p.selectedStage);
-      await FlightSceneArt.preloadWorlds();
     } catch (_) {
       // The battle screen loads (and reports) whatever is still missing.
     }
@@ -393,7 +391,11 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             tooltip: tr('설정'),
             onPressed: audible(() => _settings(context)),
-            icon: const Icon(Icons.settings, color: GameColors.text, size: 30),
+            icon: const RasterIcon(
+              Icons.settings,
+              color: GameColors.text,
+              size: 30,
+            ),
           ),
         ],
       ),

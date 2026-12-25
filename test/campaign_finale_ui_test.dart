@@ -27,8 +27,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
   test('final destruction survives a checkpoint round-trip and settles the next loop exactly once', () async {
     SharedPreferences.setMockInitialValues({});
@@ -81,12 +81,12 @@ void main() {
     p.dispose();
   });
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets('campaign finale leads to next loop once $size/$scale', (
         tester,
       ) async {

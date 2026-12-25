@@ -7,9 +7,9 @@ import 'package:shootingstar/ui/battle_hud.dart';
 
 void main() {
   testWidgets(
-    '320px HUD keeps physical modular mounts in the on-demand details',
+    'small phone HUD keeps physical modular mounts in the on-demand details',
     (t) async {
-      t.view.physicalSize = const Size(320, 568);
+      t.view.physicalSize = const Size(360, 639);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);

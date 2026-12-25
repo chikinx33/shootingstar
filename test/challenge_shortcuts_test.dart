@@ -13,15 +13,15 @@ import 'package:shootingstar/ui/survival_meta.dart';
 
 void main() {
   testWidgets(
-    '320px challenge shortcuts stay in one row and keep destinations',
+    'small phone challenge shortcuts stay in one row and keep destinations',
     (t) async {
-      t.view.physicalSize = const Size(320, 568);
+      t.view.physicalSize = const Size(360, 639);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       await (FontLoader(
-        'NotoSansKR',
-      )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+        'Mulmaru',
+      )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
       SharedPreferences.setMockInitialValues({});
       await AppLanguage.instance.load();
       final p = await Profile.load();
@@ -59,7 +59,7 @@ void main() {
           if (i > 0)
             expect(boxes[i].left, greaterThanOrEqualTo(boxes[i - 1].right));
         }
-        expect(boxes.last.right, lessThanOrEqualTo(320));
+        expect(boxes.last.right, lessThanOrEqualTo(360));
         expect(
           find.descendant(of: row, matching: find.byType(LobbyIcon)),
           findsNWidgets(3),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// v12.16 (user 2026-10-27): the airframe ultimate is a small round button
 /// that rides beside the craft. While it charges it stays faint (a thin ring
@@ -89,7 +90,9 @@ class _StarCannonButtonState extends State<StarCannonButton>
             color: GameColors.nightGlass,
             border: Border.all(color: ink, width: ready ? 3 : 1.5),
             boxShadow: ready
-                ? const [BoxShadow(color: Color(0xAAFFC94D), blurRadius: 12)]
+                ? const [
+                    BoxShadow(color: Color(0xAAFFC94D), spreadRadius: 8 / 3),
+                  ]
                 : null,
           ),
         ),
@@ -114,7 +117,7 @@ class _StarCannonButtonState extends State<StarCannonButton>
             filterQuality: FilterQuality.medium,
           )
         else
-          Icon(Icons.bolt, size: size * .52, color: ink),
+          RasterIcon(Icons.bolt, size: size * .52, color: ink),
       ],
     );
     return Semantics(

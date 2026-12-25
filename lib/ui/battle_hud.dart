@@ -67,7 +67,7 @@ class BattleHud extends StatelessWidget {
                             '${game.worldIndex + 1}-${game.stage.sector + 1}',
                             style: const TextStyle(
                               fontSize: GameType.body,
-                              height: 1.2,
+                              height: GameType.line,
                               fontWeight: FontWeight.w900,
                               color: accent,
                             ),
@@ -82,7 +82,7 @@ class BattleHud extends StatelessWidget {
                               timer.split(' / ').first,
                               style: const TextStyle(
                                 fontSize: GameType.body,
-                                height: 1.2,
+                                height: GameType.line,
                                 fontWeight: FontWeight.w800,
                               ),
                               textAlign: TextAlign.center,
@@ -169,7 +169,7 @@ class BattleHud extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: GameType.caption,
-            height: 1.2,
+            height: GameType.line,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -207,8 +207,8 @@ class BattleLoadoutDetails extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: (MediaQuery.textScalerOf(context).scale(12) * 2 + 2).clamp(
-            26.0,
+          width: (MediaQuery.textScalerOf(context).scale(16) * 2 + 2).clamp(
+            34.0,
             48.0,
           ),
           child: Text(
@@ -424,7 +424,7 @@ class BattleHudStatus extends StatelessWidget {
                 message('{0}단계 · {1}', [game.bossPhase + 1, game.bossCue]),
                 style: const TextStyle(
                   fontSize: GameType.micro,
-                  height: 1.2,
+                  height: GameType.line,
                   color: accent,
                   fontWeight: FontWeight.w800,
                 ),

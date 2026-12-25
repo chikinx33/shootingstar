@@ -16,6 +16,7 @@ import 'audio_feedback.dart';
 import 'game_dialog.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// Master-only ship assembly editor (developer mode).
 ///
@@ -551,7 +552,7 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
           backgroundColor: GameColors.nightGlass,
           foregroundColor: GameColors.text,
         ),
-        icon: Icon(icon, size: 26),
+        icon: RasterIcon(icon, size: 26),
       );
 
   // ---- panel ---------------------------------------------------------------
@@ -968,12 +969,12 @@ class _ShipPartEditorScreenState extends State<ShipPartEditorScreen>
               onPressed: audible(
                 (_book?.ships.length ?? 0) > 1 ? _nextShip : null,
               ),
-              icon: const Icon(Icons.swap_horiz, size: 28),
+              icon: const RasterIcon(Icons.swap_horiz, size: 28),
             ),
             IconButton(
               tooltip: tr('되돌리기'),
               onPressed: audible(_history.isEmpty ? null : _undo),
-              icon: const Icon(Icons.undo, size: 28),
+              icon: const RasterIcon(Icons.undo, size: 28),
             ),
           ],
           bottom: PreferredSize(

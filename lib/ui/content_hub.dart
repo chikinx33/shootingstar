@@ -22,6 +22,7 @@ import 'game_decor.dart';
 import 'game_layout.dart';
 import 'game_theme.dart';
 import 'module_workshop.dart';
+import '../art/raster_assets.dart';
 
 class ContentHub extends StatefulWidget {
   const ContentHub({
@@ -245,7 +246,13 @@ class _ContentHubState extends State<ContentHub> {
                           opacity: owned ? 1 : .45,
                           child: GameIconImage(
                             'assets/art/pets_v14/pet_$k.webp',
-                            size: (height - 30).clamp(22.0, 46.0),
+                            // the state line below keeps its own height
+                            size:
+                                (height -
+                                        10 -
+                                        MediaQuery.textScalerOf(context)
+                                            .scale(GameType.micro * 1.34))
+                                    .clamp(16.0, 46.0),
                           ),
                         ),
                         Text(
@@ -261,7 +268,7 @@ class _ContentHubState extends State<ContentHub> {
                     const Positioned(
                       right: 4,
                       top: 4,
-                      child: Icon(
+                      child: RasterIcon(
                         Icons.check_circle,
                         size: 18,
                         color: GameColors.good,
@@ -307,7 +314,7 @@ class _ContentHubState extends State<ContentHub> {
         maxLines: 2,
         style: TextStyle(
           fontSize: GameType.compact,
-          height: 1.3,
+          height: GameType.line,
           color: GameTone.muted.color,
         ),
       ),
@@ -356,6 +363,7 @@ class _ContentHubState extends State<ContentHub> {
             GameActionTile(
               key: const Key('pet-deploy'),
               label: active ? '출전 해제' : '출전',
+              displayLabel: active ? '쉬기' : null,
               icon: Icons.rocket_launch,
               image: 'assets/art/ui_v13/act_launch.webp',
               primary: !active,

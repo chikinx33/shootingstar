@@ -23,13 +23,11 @@ class UltimateBanner extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [GameColors.goldSoft, GameColors.goldDeep],
-                ),
+                color: GameColors.goldSoft,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: GameColors.goldShadow, width: 3),
                 boxShadow: const [
-                  BoxShadow(color: Color(0x99FFC85C), blurRadius: 24),
+                  BoxShadow(color: Color(0x99FFC85C), spreadRadius: 16 / 3),
                 ],
               ),
               child: Column(

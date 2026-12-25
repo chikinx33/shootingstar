@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shootingstar/data/aircraft_assembly.dart';
 import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/game/engine.dart';
-import 'package:shootingstar/game/survival_skills.dart';
 
 import 'support/run_driver.dart' as driver;
 

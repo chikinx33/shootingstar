@@ -158,6 +158,7 @@ class HangarPresets extends StatelessWidget {
           width: size,
           height: size,
           filterQuality: FilterQuality.medium,
+          fit: BoxFit.contain,
         );
 
   /// The two facts a player checks first; the full list opens from '자세히'.
@@ -416,7 +417,7 @@ class _PresetRow extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: GameUi.body,
-                height: 1.35,
+                height: GameType.line,
                 fontWeight: FontWeight.w800,
               ),
             ),

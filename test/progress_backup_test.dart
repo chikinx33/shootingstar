@@ -202,7 +202,7 @@ void main() {
   testWidgets(
     'selecting and cancelling a backup cannot alter progress; confirmed restore and undo use fixed pages',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

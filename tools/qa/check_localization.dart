@@ -59,7 +59,10 @@ void main() {
   final quoted = RegExp(r'''(['"`])((?:\\.|(?!\1)[^\\])*?)\1''', dotAll: true);
   for (final literal in quoted.allMatches(server.readAsStringSync())) {
     var index = 0;
-    final key = literal[2]!.replaceAllMapped(RegExp(r'\$\{[^}]+\}'), (_) => '{${index++}}');
+    final key = literal[2]!.replaceAllMapped(
+      RegExp(r'\$\{[^}]+\}'),
+      (_) => '{${index++}}',
+    );
     if (RegExp(r'[가-힣]').hasMatch(key) && !englishCatalog.containsKey(key)) {
       missing.add('${server.path}: $key');
     }

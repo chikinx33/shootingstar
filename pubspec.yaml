@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 14.0.0+150
+version: 15.0.0+151
 
 environment:
   sdk: ^3.13.4
@@ -89,7 +89,6 @@ flutter:
     - assets/art/shop_v1/
     - assets/art/fx_v15/
     - assets/art/pixel_v1/
-    - assets/fonts/Mulmaru.ttf
     - assets/fonts/Mulmaru-OFL.txt
     - assets/art/enemies_v14/
     - assets/art/pets_v14/
@@ -97,9 +96,20 @@ flutter:
     - assets/data/ship_layouts.json
     - assets/audio/
   fonts:
-    - family: NotoSansKR
+    # the same dots for every weight, so that nothing gets thickened smoothly
+    - family: Mulmaru
       fonts:
-        - asset: assets/fonts/NotoSansKR.ttf
+        - asset: assets/fonts/Mulmaru.ttf
+        - asset: assets/fonts/Mulmaru.ttf
+          weight: 500
+        - asset: assets/fonts/Mulmaru.ttf
+          weight: 600
+        - asset: assets/fonts/Mulmaru.ttf
+          weight: 700
+        - asset: assets/fonts/Mulmaru.ttf
+          weight: 800
+        - asset: assets/fonts/Mulmaru.ttf
+          weight: 900
 
   # To add assets to your application, add an assets section, like this:
   # assets:

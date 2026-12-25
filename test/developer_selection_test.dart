@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/tabs.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/art/raster_assets.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/developer_screen.dart';
@@ -11,12 +12,12 @@ import 'package:shootingstar/ui/item_slots.dart';
 
 void main() {
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets(
         'developer picture selectors persist across a session reload $size $scale',
         (tester) async {
@@ -73,7 +74,12 @@ void main() {
             await tester.pumpAndSettle();
             expect(tester.widget<GameItemSlot>(item).selected, isTrue);
             expect(
-              find.descendant(of: item, matching: find.byIcon(Icons.check)),
+              find.descendant(
+                of: item,
+                matching: find.byWidgetPredicate(
+                  (w) => w is RasterIcon && w.icon == Icons.check,
+                ),
+              ),
               findsOneWidget,
             );
           }

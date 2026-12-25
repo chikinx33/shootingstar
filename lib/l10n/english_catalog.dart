@@ -1981,8 +1981,7 @@ const englishCatalog = <String, String>{
   "출격 펫과 보조 펫 배치가 올바르지 않습니다.": "Invalid active/support pet assignment.",
   "출격 편성": "Loadout",
   "출격 후: 생존이 어렵다면 선체 연구, 적이 쌓이면 화력 연구, 회수가 어렵다면 회수 연구를 확인하세요. 장비와 주무기 강화는 투자 재료를 반환할 수 있습니다.": "After a run: research hull if survival is hard, firepower if enemies pile up, and pickup if collecting is hard. Gear/weapon upgrade materials can be returned.",
-  "출격을 마치면 기록과 다음 목표를 확인할 수 있습니다.":
-      "Finish a run to see records and your next goal.",
+  "아직 출격 기록이 없어요": "Finish a run to see records and your next goal.",
   "출격을 포기할까요?": "Abandon this run?",
   "출력": "Power",
   "출력 P": "Power P",
@@ -2502,6 +2501,7 @@ const englishCatalog = <String, String>{
   "회수 범위": "Pickup range",
   "이동 속도": "Move speed",
   "피해 감소": "Damage reduction",
+  "흡수": "Magnet",
   "화력 +4%": "Firepower +4%",
   "화력 +10%": "Firepower +10%",
   "최대 선체 +6%": "Max hull +6%",

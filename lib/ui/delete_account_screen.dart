@@ -9,6 +9,7 @@ import 'game_decor.dart';
 import '../data/profile.dart';
 import 'components.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 class DeleteAccountScreen extends StatefulWidget {
   const DeleteAccountScreen({super.key, required this.profile});
@@ -87,7 +88,7 @@ class _DeleteAccountState extends State<DeleteAccountScreen> {
             onPressed: audible(
               deleting ? null : () => Navigator.of(context).pop(false),
             ),
-            icon: const Icon(Icons.arrow_back),
+            icon: const RasterIcon(Icons.arrow_back),
           ),
         ),
         body: SafeArea(

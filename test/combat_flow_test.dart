@@ -141,7 +141,7 @@ void main() {
   testWidgets(
     'finger-follow steering reverses with the finger, ignores second finger, freezes for skill choice',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(360, 779);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

@@ -28,10 +28,10 @@ extension HouseWaves on GameEngine {
   bool get screenMode => unifiedModules && !legacyArena;
   static const screenEnemyCap = 32;
 
-  /// v14: this house is fought on the pixel stage.
-  bool get pixelStage => screenMode && drawnInDots(stageIndex);
+  /// Every real battle is drawn on the pixel stage.
+  bool get pixelStage => screenMode;
 
-  /// The hard version of a pixel-stage house is the same place at night.
+  /// The hard version of a house is the same place at night.
   bool get nightStage => pixelStage && challenge;
 
   /// Fixed screen origin in world space: the cat starts in the lower third.

@@ -287,7 +287,7 @@ abstract final class CombatVfx {
       text: TextSpan(
         text: tr(text),
         style: TextStyle(
-          fontFamily: 'NotoSansKR',
+          fontFamily: 'Mulmaru',
           fontSize: size,
           fontWeight: FontWeight.w900,
           color: color.withValues(alpha: alpha),

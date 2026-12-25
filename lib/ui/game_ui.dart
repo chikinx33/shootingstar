@@ -14,31 +14,31 @@ abstract final class GameUi {
   static const primaryHeight = 72.0;
   static const secondaryHeight = 64.0;
   static const actionMaxWidth = 264.0;
-  static const primaryLabel = 22.0;
-  static const secondaryLabel = 20.0;
+  static const primaryLabel = 32.0;
+  static const secondaryLabel = 16.0;
   static const primaryIcon = 36.0;
   static const secondaryIcon = 32.0;
 
   /// A picture inside a button is drawn large (user 2026-10-25): it fills
   /// the panel's height instead of sitting beside the text as a small glyph.
-  static const primaryImage = 60.0;
+  static const primaryImage = 53.0;
   static const secondaryImage = 50.0;
   static const buttonHeight = 60.0;
-  static const buttonLabel = 18.0;
+  static const buttonLabel = 16.0;
   static const compactHeight = 48.0;
-  static const compactLabel = 15.0;
+  static const compactLabel = 16.0;
   static const body = 16.0;
-  static const caption = 14.0;
-  static const minimumLabel = 12.0;
+  static const caption = 16.0;
+  static const minimumLabel = 16.0;
   static const navigationIcon = 44.0;
-  static const navigationLabel = 14.0;
+  static const navigationLabel = 16.0;
 
   /// Only for narrow inventory/research cells, never a screen's main action.
   static ButtonStyle get compactButton => FilledButton.styleFrom(
     minimumSize: const Size(48, compactHeight),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     textStyle: const TextStyle(
-      fontFamily: 'NotoSansKR',
+      fontFamily: 'Mulmaru',
       fontSize: compactLabel,
       fontWeight: FontWeight.w900,
     ),
@@ -69,6 +69,14 @@ class GameActionButton extends StatelessWidget {
   final IconData? icon;
   final bool primary;
   final Color? panelColor;
+
+  /// Big letters are for one or two words; longer actions use one step.
+  bool get _short {
+    final text = tr(displayLabel ?? label);
+    final wide = text.runes.fold(0, (n, c) => n + (c > 0x2000 ? 2 : 1));
+    return wide <= 11;
+  }
+
   final Widget? leading;
 
   /// An illustration asset shown before the label at [GameUi.primaryImage]
@@ -138,6 +146,7 @@ class GameActionButton extends StatelessWidget {
                                 ? GameUi.primaryImage
                                 : GameUi.secondaryImage,
                             filterQuality: FilterQuality.medium,
+                            fit: BoxFit.contain,
                           ),
                           const SizedBox(width: 10),
                         ] else if (leading != null || icon != null) ...[
@@ -147,6 +156,9 @@ class GameActionButton extends StatelessWidget {
                                 size: primary
                                     ? GameUi.primaryIcon
                                     : GameUi.secondaryIcon,
+                                color: primary && onPressed != null
+                                    ? GameColors.onAction
+                                    : null,
                               ),
                           const SizedBox(width: 12),
                         ],
@@ -158,14 +170,17 @@ class GameActionButton extends StatelessWidget {
                               tr(displayLabel ?? label),
                               textAlign: TextAlign.center,
                               style: TextStyle(
+                                fontFamily: 'Mulmaru',
                                 fontSize: compact
                                     ? GameUi.compactLabel
-                                    : primary
+                                    : primary && _short
                                     ? GameUi.primaryLabel
                                     : GameUi.secondaryLabel,
-                                height: 1.25,
+                                height: GameType.line,
                                 fontWeight: FontWeight.w900,
-                                color: GameColors.text,
+                                color: primary && onPressed != null
+                                    ? GameColors.onAction
+                                    : GameColors.text,
                               ),
                             ),
                           ),

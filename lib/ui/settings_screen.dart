@@ -167,6 +167,7 @@ class _FlightSettingsState extends State<FlightSettings> {
                               'assets/art/ui_v13/act_unlock.webp',
                               width: 30,
                               height: 30,
+                              fit: BoxFit.contain,
                             ),
                           ),
                         KitCloseButton(
@@ -588,7 +589,7 @@ class AudioChannelRow extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: GameType.body,
-              height: 1.2,
+              height: GameType.line,
               fontWeight: FontWeight.w900,
               color: Theme.of(context).colorScheme.onSurface,
             ),

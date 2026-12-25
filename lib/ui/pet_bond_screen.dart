@@ -399,7 +399,7 @@ class _TierTable extends StatelessWidget {
         style: TextStyle(
           color: color ?? GameColors.text,
           fontSize: bold ? GameUi.body : GameUi.caption,
-          height: 1.3,
+          height: GameType.line,
           fontWeight: bold ? FontWeight.w900 : FontWeight.w800,
         ),
       ),

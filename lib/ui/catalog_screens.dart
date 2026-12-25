@@ -45,7 +45,7 @@ class CatalogTabs extends StatelessWidget {
         text: TextSpan(
           text: tr(label),
           style: const TextStyle(
-            fontFamily: 'NotoSansKR',
+            fontFamily: 'Mulmaru',
             fontSize: GameType.label,
             fontWeight: FontWeight.w900,
           ),
@@ -193,7 +193,7 @@ class CatalogHeader extends StatelessWidget {
                           ],
                         ),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(height: 1.3),
+                        style: const TextStyle(height: GameType.line),
                       ),
                   ],
                 ),
@@ -209,7 +209,7 @@ class CatalogHeader extends StatelessWidget {
                   localizeStatus ? tr(status) : status,
                   style: const TextStyle(
                     fontSize: GameType.body,
-                    height: 1.3,
+                    height: GameType.line,
                     fontWeight: FontWeight.w800,
                   ),
                   textAlign: TextAlign.center,
@@ -818,7 +818,7 @@ class GameTab extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: selected ? GameColors.text : GameColors.textSoft,
-                  fontFamily: 'NotoSansKR',
+                  fontFamily: 'Mulmaru',
                   fontSize: GameType.label,
                   fontWeight: FontWeight.w900,
                   shadows: const [
@@ -926,7 +926,7 @@ class SupplyShelfCard extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: GameType.caption,
-                            height: 1.3,
+                            height: GameType.line,
                             color: GameColors.muted,
                           ),
                         )
@@ -955,7 +955,7 @@ class SupplyShelfCard extends StatelessWidget {
                                   fontSize: GameType.body,
                                   fontWeight: FontWeight.w900,
                                   color: canOpen
-                                      ? GameColors.goldShadow
+                                      ? GameColors.onAction
                                       : GameColors.text,
                                 ),
                               ),

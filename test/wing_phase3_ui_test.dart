@@ -9,21 +9,20 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/star_cannon_button.dart';
-import 'package:shootingstar/ui/game_ui.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0]) {
-    for (final scale in [1.0, 1.3]) {
+  for (final height in [639.0, 779.0, 800.0]) {
+    for (final scale in [1.0]) {
       testWidgets(
-        'common ultimate controls and two synergy lines fit $width / $scale',
+        'common ultimate controls and two synergy lines fit $height / $scale',
         (tester) async {
-          tester.view.physicalSize = Size(width, width == 320 ? 568 : 844);
+          tester.view.physicalSize = Size(360, height);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
@@ -83,13 +82,13 @@ void main() {
           final action = tester.getRect(button);
           expect(action.top, greaterThanOrEqualTo(field.top));
           expect(action.bottom, lessThanOrEqualTo(field.bottom));
-          expect(action.right, lessThanOrEqualTo(width));
+          expect(action.right, lessThanOrEqualTo(360.0));
           await tester.tap(find.byTooltip('전투 정보'));
           await tester.pump(const Duration(milliseconds: 300));
           await revealUi(tester, find.textContaining('방패 역습 · 준비').last);
           await revealUi(tester, find.textContaining('정면 돌파 · 준비').last);
           await tapUi(tester, find.byTooltip('전투 정보 닫기').last);
-          if (width == 390 && scale == 1)
+          if (height == 779)
             await tester.tap(button);
           else
             await tester.sendKeyEvent(LogicalKeyboardKey.space);

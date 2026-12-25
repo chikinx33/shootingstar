@@ -5,6 +5,7 @@ import '../art/toon_assets.dart';
 import '../l10n/app_language.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// One stat of an item: label, shown value and its colour. [was] is the
 /// value of the piece it would replace (drawn "was → value", green arrow).
@@ -27,6 +28,9 @@ abstract final class StatIcons {
   static const _table = [
     ('보스', GameIcons.bomb),
     ('피해 감소', GameIcons.shield),
+    ('방어', GameIcons.shield),
+    ('무적', GameIcons.hourglass),
+    ('흡수', GameIcons.magnet),
     ('피해', GameIcons.crosshair),
     ('화력', GameIcons.crosshair),
     ('메인건', GameIcons.crosshair),
@@ -69,7 +73,7 @@ class StatLine extends StatelessWidget {
     AppLanguage.watch(context);
     const style = TextStyle(
       fontSize: GameType.body,
-      height: 1.2,
+      height: GameType.line,
       fontWeight: FontWeight.w900,
     );
     return Semantics(
@@ -85,59 +89,56 @@ class StatLine extends StatelessWidget {
           children: [
             GameIconImage(icon ?? StatIcons.of(label), size: 26),
             const SizedBox(width: 6),
-            // label and value share the line; each shrinks rather than
-            // overflowing a narrow half-width cell
-            Flexible(
-              flex: 2,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
+            // label left, value right; both keep their natural width
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) => FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    tr(label),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameUi.caption,
-                      fontWeight: FontWeight.w800,
-                      color: _muted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Flexible(
-              flex: 3,
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (was != null) ...[
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: box.maxWidth),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
                         Text(
-                          tr(was!),
+                          tr(label),
+                          maxLines: 1,
                           textAlign: TextAlign.center,
-                          style: style.copyWith(color: _muted),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3),
-                          child: Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 18,
-                            color: GameColors.good,
+                          style: const TextStyle(
+                            fontSize: GameUi.caption,
+                            fontWeight: FontWeight.w800,
+                            color: _muted,
                           ),
                         ),
+                        const SizedBox(width: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (was != null) ...[
+                              Text(
+                                tr(was!),
+                                textAlign: TextAlign.center,
+                                style: style.copyWith(color: _muted),
+                              ),
+                              const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 3),
+                                child: RasterIcon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 18,
+                                  color: GameColors.good,
+                                ),
+                              ),
+                            ],
+                            Text(
+                              tr(value),
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              style: style.copyWith(color: color),
+                            ),
+                          ],
+                        ),
                       ],
-                      Text(
-                        tr(value),
-                        maxLines: 1,
-                        textAlign: TextAlign.center,
-                        style: style.copyWith(color: color),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -285,7 +286,7 @@ class ItemHero extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: GameType.label,
-                    height: 1.25,
+                    height: GameType.line,
                     fontWeight: FontWeight.w900,
                     color: nameColor,
                   ),
@@ -324,7 +325,7 @@ class ItemPill extends StatelessWidget {
       textAlign: TextAlign.center,
       style: TextStyle(
         fontSize: GameUi.caption,
-        height: 1.3,
+        height: GameType.line,
         fontWeight: FontWeight.w900,
         color: color,
       ),
@@ -389,7 +390,7 @@ class ItemInfoCard extends StatelessWidget {
         textAlign: TextAlign.center,
         style: TextStyle(
           fontSize: GameUi.caption,
-          height: 1.25,
+          height: GameType.line,
           fontWeight: FontWeight.w800,
           color: step.active ? GameColors.good : GameColors.muted,
         ),
@@ -431,7 +432,7 @@ class ItemInfoCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: GameType.label,
-                  height: 1.25,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                   color: nameColor,
                 ),
@@ -483,11 +484,9 @@ class ItemInfoCard extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: GameUi.caption,
-                        height: 1.25,
+                        height: GameType.line,
                         fontWeight: FontWeight.w800,
-                        color: step.active
-                            ? GameColors.good
-                            : GameColors.muted,
+                        color: step.active ? GameColors.good : GameColors.muted,
                       ),
                     ),
                   ),
@@ -502,7 +501,7 @@ class ItemInfoCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: GameUi.caption,
-              height: 1.3,
+              height: GameType.line,
               fontWeight: FontWeight.w800,
               color: GameColors.cheese,
             ),

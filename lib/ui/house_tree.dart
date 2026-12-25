@@ -4,6 +4,7 @@ import '../data/houses.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// v12 neighbourhood map: the ten houses of one neighbourhood as a tech
 /// tree. The road runs from the first house at the top (the one you can
@@ -157,7 +158,7 @@ class HouseNode extends StatelessWidget {
                           if (selected)
                             const BoxShadow(
                               color: Color(0x99FFC93C),
-                              blurRadius: 14,
+                              spreadRadius: 8 / 3,
                             ),
                         ],
                       ),
@@ -190,6 +191,7 @@ class HouseNode extends StatelessWidget {
                         width: 50,
                         height: 50,
                         cacheWidth: 128,
+                        fit: BoxFit.contain,
                       ),
                     ),
                     if (!available || cleared)
@@ -201,7 +203,7 @@ class HouseNode extends StatelessWidget {
                           backgroundColor: cleared
                               ? const Color(0xFF3FAF5A)
                               : GameColors.goldShadow,
-                          child: Icon(
+                          child: RasterIcon(
                             cleared ? Icons.check : Icons.lock,
                             size: 18,
                             color: GameColors.text,
@@ -216,7 +218,7 @@ class HouseNode extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: GameType.body,
-                    height: 1.2,
+                    height: GameType.line,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -225,7 +227,7 @@ class HouseNode extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: GameType.caption,
-                    height: 1.2,
+                    height: GameType.line,
                     fontWeight: FontWeight.w800,
                     color: selected ? GameColors.gold : null,
                   ),

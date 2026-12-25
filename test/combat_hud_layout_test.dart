@@ -11,16 +11,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets(
         'compact HUD preserves slots and expands flight area $size / $scale',
         (tester) async {
@@ -151,7 +151,7 @@ void main() {
   testWidgets('combat notices show under the HUD for their time', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(360, 779);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

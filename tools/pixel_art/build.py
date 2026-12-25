@@ -1,6 +1,7 @@
-"""도트 전투 그림을 한 번에 굽는다: assets/art/pixel_v1/
+"""게임의 모든 도트 그림을 한 번에 굽는다: assets/art/
 
   python tools/pixel_art/build.py            전부 다시 굽기
+  python tools/pixel_art/build.py --menus    집 지도만 빼고 굽기(빠름)
   python tools/pixel_art/build.py --sheet P  확인용 확대 시트를 P에 저장
 
 sprites.json: 이름 → [초당 장수, [x, y, 폭, 높이, 중심x, 중심y], ...]
@@ -12,11 +13,11 @@ import sys
 import numpy as np
 from PIL import Image
 
-import ground
 import sprites
 from palette import COL
 
-OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/art/pixel_v1'
+ART_ROOT = pathlib.Path(__file__).resolve().parents[2] / 'assets/art'
+OUT = ART_ROOT / 'pixel_v1'
 SHEET_W = 512
 FPS = {'enemy': 5, 'boss': 3, 'part': 3, 'pet': 6, 'chick': 4, 'drone': 10, 'item': 2, 'ship': 12}
 
@@ -59,6 +60,42 @@ def save(name, im):
     Image.fromarray(im).save(OUT / f'{name}.webp', 'WEBP', lossless=True, quality=100, method=6, exact=True)
 
 
+def crop(a):
+    y, x = np.nonzero(a != '.')
+    return a[y.min():y.max() + 1, x.min():x.max() + 1]
+
+
+def picture(name, im):
+    f = ART_ROOT / (name + '.webp')
+    f.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(im).save(f, 'WEBP', lossless=True, quality=100, method=6, exact=True)
+    return f
+
+
+def menus():
+    """메뉴 그림: 모듈마다 ART(assets/art 아래 이름 → 칸 배열)."""
+    import cats, icons, parts, people, scenes
+    for m in (icons, cats, people, parts, scenes):
+        for name, a in m.ART.items():
+            whole = m is scenes or name.startswith(('cats_v11/', 'cards_v13/frame', 'houses_v12/owner'))
+            picture(name, rgba(a if whole else crop(a)))
+
+
+def grounds():
+    import houses
+    for n in range(2):
+        g = houses.streets(n)
+        for time, night in (('day', False), ('night', True)):
+            save(f'street_{n}_{time}', g.render(night))
+    for i in range(20):
+        g = houses.build(i)
+        for time, night in (('day', False), ('night', True)):
+            im = g.render(night)
+            save(f'house_{i}_{time}', im)
+            if not night:                                         # 지도·목록에 쓰는 집 사진
+                picture(f'houses_v12/house_{i}', im[116:212, 24:148])
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sheet, book = pack()
@@ -68,11 +105,11 @@ def main():
         return
     save('sprites', sheet)
     (OUT / 'sprites.json').write_text(json.dumps(book, separators=(',', ':')), encoding='utf-8')
-    for name, g in (('street', ground.street()), ('house', ground.minji_house())):
-        for time, night in (('day', False), ('night', True)):
-            save(f'{name}_{time}', g.render(night))
-    for f in sorted(OUT.iterdir()):
-        print(f.name, f.stat().st_size)
+    menus()
+    if '--menus' not in sys.argv:
+        grounds()
+    total = sum(f.stat().st_size for f in ART_ROOT.rglob('*.*'))
+    print(sheet.shape, f'{total / 1024:.0f} KB')
 
 
 if __name__ == '__main__':

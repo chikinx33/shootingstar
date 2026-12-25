@@ -25,6 +25,7 @@ import 'flight_history_screen.dart';
 import 'supporter_screen.dart';
 import 'game_layout.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 Future<void> showModulePicker(
   BuildContext context,
@@ -52,7 +53,7 @@ Future<void> showModulePicker(
                 GameItemSlot(
                   title: '보유한 부품이 없습니다.',
                   status: '보급에서 파츠를 획득하세요.',
-                  image: const Icon(Icons.inventory_2_outlined, size: 48),
+                  image: const RasterIcon(Icons.inventory_2_outlined, size: 48),
                   onTap: null,
                 ),
               for (final part in items)
@@ -69,7 +70,10 @@ Future<void> showModulePicker(
               if (snap.parts.containsKey(mount))
                 GameItemSlot(
                   title: '해제',
-                  image: const Icon(Icons.remove_circle_outline, size: 48),
+                  image: const RasterIcon(
+                    Icons.remove_circle_outline,
+                    size: 48,
+                  ),
                   onTap: () {
                     p.equipModule(mount, null);
                     Navigator.pop(dialogContext);
@@ -448,6 +452,7 @@ class ModuleWorkshop extends StatelessWidget {
                               child: Image.asset(
                                 '${UiKit.root}pedestal.webp',
                                 width: 112,
+                                fit: BoxFit.contain,
                               ),
                             ),
                             Positioned.fill(
@@ -542,7 +547,7 @@ class ModuleWorkshop extends StatelessWidget {
                           ? '빈 모듈'
                           : 'Lv.${profile.moduleLoadout.parts[mount.id]!.level}',
                       image: profile.moduleLoadout.parts[mount.id] == null
-                          ? const Icon(Icons.add, size: 48)
+                          ? const RasterIcon(Icons.add, size: 48)
                           : partIllustration(
                               profile.moduleLoadout.parts[mount.id]!.definition,
                             ),
@@ -610,7 +615,10 @@ class _NameLevel extends StatelessWidget {
         child: Text(
           tr(name),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: size, fontWeight: FontWeight.w900),
+          style: TextStyle(
+            fontSize: GameType.step(size),
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
       const SizedBox(width: 6),

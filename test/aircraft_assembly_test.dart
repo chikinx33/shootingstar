@@ -32,9 +32,9 @@ void main() {
       throwsArgumentError,
     );
   });
-  testWidgets('320px module workshop opens without saving', (t) async {
+  testWidgets('small phone module workshop opens without saving', (t) async {
     // v12.11: the live hangar edits module slots (W1/W2/W3/S1).
-    t.view.physicalSize = const Size(320, 568);
+    t.view.physicalSize = const Size(360, 639);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);

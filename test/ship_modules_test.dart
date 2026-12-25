@@ -321,10 +321,10 @@ void main() {
       expect(report.weapons.any((w) => w.name.contains('발칸 건')), isTrue);
     },
   );
-  testWidgets('320px unified four slots, picker and mount stats', (
+  testWidgets('small phone unified four slots, picker and mount stats', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 568);
+    tester.view.physicalSize = const Size(360, 639);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

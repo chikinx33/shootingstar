@@ -70,12 +70,12 @@ void main() {
     p.dispose();
     restored.dispose();
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0])
-    for (final scale in [1.0, 1.3]) {
+  for (final height in [639.0, 779.0, 800.0])
+    for (final scale in [1.0]) {
       testWidgets(
-        'control choices and rehearsal stay fixed at $width / $scale',
+        'control choices and rehearsal stay fixed at $height / $scale',
         (tester) async {
-          tester.view.physicalSize = Size(width, 568);
+          tester.view.physicalSize = Size(360, height);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);

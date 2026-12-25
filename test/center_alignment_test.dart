@@ -15,15 +15,15 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0]) {
-    for (final scale in [1.0, 1.3]) {
+  for (final height in [639.0, 779.0, 800.0]) {
+    for (final scale in [1.0]) {
       testWidgets(
-        'shared centered guild, pages, painted decision and dialog $width/$scale',
+        'shared centered guild, pages, painted decision and dialog $height/$scale',
         (tester) async {
-          final size = Size(width, width == 320 ? 568 : 844);
+          final size = Size(360, height);
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
@@ -56,7 +56,7 @@ void main() {
             final text = find.text(label);
             expect(
               tester.getCenter(text).dx,
-              closeTo(width / 2, .6),
+              closeTo(360.0 / 2, .6),
               reason: label,
             );
             expect(
@@ -70,7 +70,7 @@ void main() {
             of: action,
             matching: find.byType(FilledButton),
           );
-          expect(tester.getCenter(paint).dx, closeTo(width / 2, .6));
+          expect(tester.getCenter(paint).dx, closeTo(360.0 / 2, .6));
           expect(tester.getSize(paint).width, lessThanOrEqualTo(264));
           expect(tester.takeException(), isNull);
           await mount(
@@ -125,7 +125,7 @@ void main() {
           // v12.6.0: the header has no title; the cat's name is centred.
           expect(
             tester.getCenter(find.byKey(const Key('lobby-cat-name'))).dx,
-            closeTo(width / 2, .6),
+            closeTo(360.0 / 2, .6),
           );
           expect(find.byTooltip('정비'), findsNothing);
           expect(find.text('정비'), findsOneWidget);

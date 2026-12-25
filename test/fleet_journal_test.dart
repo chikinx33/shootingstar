@@ -443,9 +443,9 @@ void main() {
   });
 
   testWidgets(
-    '320px collections show real costs and review fragment crafting',
+    'small phone collections show real costs and review fragment crafting',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

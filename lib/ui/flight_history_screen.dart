@@ -36,7 +36,7 @@ class FlightHistoryScreen extends StatelessWidget {
             child: profile.flightHistory.isEmpty
                 ? Center(
                     child: Text(
-                      tr('출격을 마치면 기록과 다음 목표를 확인할 수 있습니다.'),
+                      tr('아직 출격 기록이 없어요'),
                       textAlign: TextAlign.center,
                     ),
                   )
@@ -147,7 +147,7 @@ class FlightHistoryScreen extends StatelessWidget {
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontSize: GameUi.body,
-                                height: 1.35,
+                                height: GameType.line,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -158,7 +158,7 @@ class FlightHistoryScreen extends StatelessWidget {
                             style: TextStyle(
                               color: GameTone.gold.color,
                               fontSize: GameUi.body,
-                              height: 1.35,
+                              height: GameType.line,
                               fontWeight: FontWeight.w900,
                             ),
                           ),

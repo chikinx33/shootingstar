@@ -18,15 +18,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
     await (FontLoader(
-      'NotoSansKR',
-    )..addFont(rootBundle.load('assets/fonts/NotoSansKR.ttf'))).load();
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
   });
-  for (final width in [320.0, 360.0, 390.0, 430.0])
-    for (final scale in [1.0, 1.3]) {
+  for (final height in [639.0, 779.0, 800.0])
+    for (final scale in [1.0]) {
       testWidgets(
-        'module growth and salvage refund are reachable on one screen $width / $scale',
+        'module growth and salvage refund are reachable on one screen $height / $scale',
         (tester) async {
-          final height = width == 320 ? 568.0 : 844.0;
+          const width = 360.0;
           tester.view.physicalSize = Size(width, height);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);

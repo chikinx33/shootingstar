@@ -69,7 +69,7 @@ void main() {
 
     try {
       FlightSceneArt.lobbyHome = null;
-      expect(await centre(), [0x14, 0x22, 0x36, 255]);
+      expect(await centre(), [0x1C, 0x1E, 0x52, 255]);
       FlightSceneArt.lobbyHome = room;
       expect(await centre(), [255, 0, 0, 255]);
     } finally {

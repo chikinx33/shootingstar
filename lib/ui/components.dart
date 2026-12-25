@@ -153,7 +153,7 @@ class GuideTip extends StatelessWidget {
                       tr(title),
                       style: const TextStyle(
                         fontSize: GameType.label,
-                        height: 1.25,
+                        height: GameType.line,
                         fontWeight: FontWeight.w900,
                       ),
                       textAlign: TextAlign.start,
@@ -162,7 +162,7 @@ class GuideTip extends StatelessWidget {
                       tr(text),
                       style: const TextStyle(
                         fontSize: GameUi.body,
-                        height: 1.35,
+                        height: GameType.line,
                       ),
                       textAlign: TextAlign.start,
                     ),

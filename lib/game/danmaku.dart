@@ -42,8 +42,7 @@ extension Danmaku on GameEngine {
   /// fast; then "더 줄여"): 0 on 1-1, rising to 1 by 1-9. Early houses
   /// fire less often, slower, with fewer shooters and fewer bullets up at
   /// once; 1-9 on and every later world are unchanged.
-  double get earlyEase =>
-      ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
+  double get earlyEase => ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
 
   /// Firing cycles stretch up to 2x on 1-1.
   double get earlyTempo => 2 - earlyEase;

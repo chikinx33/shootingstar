@@ -288,6 +288,7 @@ class _GuildScreenState extends State<GuildScreen> {
                                       width: 72,
                                       height: 72,
                                       filterQuality: FilterQuality.medium,
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
                                 ),
@@ -553,7 +554,10 @@ class _GuildScreenState extends State<GuildScreen> {
     children: const [
       RuleLine(GameIcons.calendar, '매일 출석하면 코인 10'),
       RuleLine(GameIcons.coin, '코인 10으로 길드 경험치 기여'),
-      RuleLine(_flagship, '30초·10격파 이상 출격이 주간 토벌에 자동 기여'),
+      RuleLine(
+        'assets/art/menu_v13/trophy_bosses.webp',
+        '30초·10격파 이상 출격이 주간 토벌에 자동 기여',
+      ),
       RuleLine(GameIcons.bomb, '1격파 = 피해 3 · 1회 최대 3,000'),
       RuleLine(GameIcons.hourglass, '토벌은 매주 월요일 초기화'),
       RuleLine(GameIcons.chest, '보급소는 하루 1회 · 우편으로 지급'),
@@ -631,7 +635,7 @@ class _PerkRow extends StatelessWidget {
       children: [
         perk(GameIcons.calendar, '출석'),
         perk(GameIcons.coin, '기여'),
-        perk(_flagship, '토벌'),
+        perk('assets/art/menu_v13/trophy_bosses.webp', '토벌'),
         perk(GameIcons.chest, '보급'),
       ],
     );

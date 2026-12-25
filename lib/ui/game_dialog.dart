@@ -55,7 +55,7 @@ class GameDialog extends StatelessWidget {
                             tr(title),
                             style: const TextStyle(
                               fontSize: GameType.title,
-                              height: 1.25,
+                              height: GameType.line,
                               fontWeight: FontWeight.w900,
                               color: GameColors.text,
                             ),
@@ -96,7 +96,7 @@ class GameDialog extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodyMedium!
                               .copyWith(
                                 fontSize: GameUi.body,
-                                height: 1.4,
+                                height: GameType.line,
                                 decoration: TextDecoration.none,
                               ),
                           child: child,

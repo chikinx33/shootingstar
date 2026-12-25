@@ -21,6 +21,7 @@ import 'game_layout.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
 import 'dot_hud.dart';
+import '../art/raster_assets.dart';
 
 /// Fixed launch board (v13 L2, user 2026-12-11): the cat on its cushion is
 /// the centre; three shortcuts on the left (missions, patrol, season); the
@@ -54,6 +55,8 @@ class FixedLobby extends StatelessWidget {
           final tight = board.maxHeight < 400;
           final gap = tight ? 4.0 : 8.0;
           final size = tight ? 60.0 : 70.0;
+          // three tall shortcuts with two-step pictures need 292
+          final short = board.maxHeight - _bottom < 292;
           Widget shortcut(
             String art,
             String label,
@@ -73,8 +76,8 @@ class FixedLobby extends StatelessWidget {
               art: art,
               label: label,
               displayLabel: visible,
-              height: size + 6,
-              compact: tight,
+              height: short ? 66 : 92,
+              compact: short,
               width: size,
               onTap: audible(action)!,
             ),
@@ -200,7 +203,7 @@ class FixedLobby extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const Icon(
+                const RasterIcon(
                   Icons.chevron_right,
                   size: 26,
                   color: GameColors.textSoft,
@@ -337,7 +340,7 @@ class FixedLobby extends StatelessWidget {
                 tr(visible),
                 style: const TextStyle(
                   fontSize: GameType.caption,
-                  height: 1.1,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                 ),
                 textAlign: TextAlign.center,

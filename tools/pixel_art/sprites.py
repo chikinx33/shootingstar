@@ -499,6 +499,7 @@ ICONS = dict(                                                    # 상단 표시
 
 def everything():
     """이름 → (글자 배열, 중심 x, 중심 y)"""
+    from bosses import BOSSES
     out = {}
 
     def add(name, a, cx=None, cy=None):
@@ -507,7 +508,9 @@ def everything():
     for t in (0, 1):
         for i, f in enumerate(ENEMIES):
             add(f'enemy-{i}#{t}', f(t))
-        add(f'enemy-mid#{t}', canister_big(t)); add(f'boss-0#{t}', spritz(t), 30.5, 34)
+        add(f'enemy-mid#{t}', canister_big(t)); 
+        for i, f in enumerate(BOSSES):
+            add(f'boss-{i}#{t}', f(t), 30.5, 34)
         add(f'part-1#{t}', turret(t), 9.5, 8.5); add(f'part-2#{t}', generator(t))
         for k in range(9):
             add(f'pet-{k}#{t}', chick(k, t))

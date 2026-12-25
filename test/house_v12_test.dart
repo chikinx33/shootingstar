@@ -41,10 +41,8 @@ void main() {
     expect(stages[14].name, '어린이집');
     expect(stages[19].name, '고양이 카페');
     expect(stages[10].description, contains('츄르'));
-    expect(houseMap(10), endsWith('house_10.jpg'));
+    expect(houseMap(10), endsWith('house_10.webp'));
     expect(houseOwner(19), endsWith('owner_19.webp'));
-    expect(streetMap(10), endsWith('street_1.jpg'));
-    expect(streetMap(3), endsWith('street.jpg'));
     // worlds beyond the drawn neighbourhoods revisit them
     expect(stages[20].name, '민지네 집');
     expect(stages[30].name, '24시 편의점');

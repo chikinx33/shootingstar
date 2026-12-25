@@ -89,13 +89,17 @@ class Ground:
 
 
 # ---------------------------------------------------------------- 소품
+LEAF = ['leaf']                                                  # 동네마다 나뭇잎 재질을 바꾼다
+
+
 def tree(g, cx, cy, r, rnd, flower=False):
+    leaf = LEAF[int(abs(cx) * 7 + abs(cy) * 3) % len(LEAF)]
     m = g.ell(cx, cy, r * .74)
     n = max(5, int(r * K * .55))
     for i in range(n):
         a = i / n * math.tau + rnd.uniform(-.2, .2)
         m |= g.ell(cx + math.cos(a) * r * .6, cy + math.sin(a) * r * .6, r * rnd.uniform(.36, .46))
-    g.solid(m, 'leaf', 1, r * .22, r * .34)
+    g.solid(m, leaf, 1, r * .22, r * .34)
     # 잎 뭉치는 화면 밖에 걸쳐도 같은 난수를 쓰도록 나무 안 좌표로 뽑는다
     tufts = []
     for _ in range(max(7, int(r * r * .09))):
@@ -109,7 +113,7 @@ def tree(g, cx, cy, r, rnd, flower=False):
             for i, c in enumerate(row):
                 px, py = x + i - 1, y + j - 1
                 if c == '#' and 0 <= px < W and 0 <= py < g.h and m[py, px]:
-                    g.px(px, py, 'leaf', max(1, t - 1) if t > 1 and j == len(rows) - 1 else t)
+                    g.px(px, py, leaf, max(1, t - 1) if t > 1 and j == len(rows) - 1 else t)
     if flower:
         for _ in range(max(2, int(r * K * .5))):
             a, d = rnd.uniform(0, math.tau), rnd.uniform(.1, .75) * r
@@ -358,9 +362,9 @@ def _lot(g, rnd, y, left, mat, kind):
         tree(g, fx(d), y + yy, r, rnd)
 
 
-def street():
+def street(hill=False):
     g = Ground(STREET)
-    rnd = random.Random(5)
+    rnd = random.Random(5 + hill)
     for _ in range(26):
         x, y, r = rnd.randrange(-36, 306), rnd.randrange(30, 690), rnd.randint(12, 24)
         g.put(g.ell(x, y, r, r * .5), 'grass', 2)
@@ -386,6 +390,9 @@ def street():
         stamp(g, 152 + (6 if i % 2 else 0), 330 + i * 15, PAW, 'road', 3)
     lots = [(0, True, 'roof', 0), (240, True, 'roofb', 1), (480, True, 'roofg', 2),
             (-120, False, 'roofb', 2), (120, False, 'roof', 1), (360, False, 'roofg', 0)]
+    if hill:
+        lots = [(0, True, 'roofy', 1), (240, True, 'rooft', 2), (480, True, 'roof', 0),
+                (-120, False, 'roof', 2), (120, False, 'rooft', 0), (360, False, 'roofy', 1)]
     for turn in (0, 1, -1):                                       # 위아래 이음매에 걸친 것은 양쪽에 그린다
         g.oy = turn * STREET
         for i, (y, left, mat, kind) in enumerate(lots):

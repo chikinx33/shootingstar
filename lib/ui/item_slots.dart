@@ -10,6 +10,7 @@ import 'reward_flight.dart';
 import 'components.dart';
 import 'game_motion.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// Only repeated item slots scroll. Titles/navigation stay outside this viewport.
 class GameSlotList extends StatelessWidget {
@@ -114,7 +115,7 @@ class GameItemSlot extends StatelessWidget {
     const name = TextStyle(
       fontSize: GameType.compact,
       fontWeight: FontWeight.w900,
-      height: 1.25,
+      height: GameType.line,
     );
     return RewardTarget(
       name: title,
@@ -165,7 +166,7 @@ class GameItemSlot extends StatelessWidget {
                                   color: GameColors.gold,
                                   shape: BoxShape.circle,
                                 ),
-                                child: Icon(
+                                child: RasterIcon(
                                   Icons.check,
                                   size: 24,
                                   color: GameColors.ink,
@@ -188,7 +189,10 @@ class GameItemSlot extends StatelessWidget {
                     const SizedBox(height: 4),
                     _line(
                       tr(status),
-                      const TextStyle(fontSize: GameType.caption, height: 1.2),
+                      const TextStyle(
+                        fontSize: GameType.caption,
+                        height: GameType.line,
+                      ),
                     ),
                   ],
                 ),
@@ -214,7 +218,7 @@ class PickedGlow extends StatelessWidget {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(16),
       boxShadow: on
-          ? const [BoxShadow(color: Color(0xDD4FE3FF), blurRadius: 12)]
+          ? const [BoxShadow(color: Color(0xDD4FE3FF), spreadRadius: 8 / 3)]
           : const [],
     ),
     child: child,
@@ -277,12 +281,19 @@ class GameActionTile extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       image == null
-                          ? RasterIcon(icon, size: 28)
+                          ? RasterIcon(
+                              icon,
+                              size: 28,
+                              color: primary && onPressed != null
+                                  ? GameColors.onAction
+                                  : null,
+                            )
                           : Image.asset(
                               image!,
                               width: 30,
                               height: 30,
                               filterQuality: FilterQuality.medium,
+                              fit: BoxFit.contain,
                             ),
                       ExcludeSemantics(
                         child: Text(
@@ -290,17 +301,11 @@ class GameActionTile extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: GameType.compact,
-                            height: 1.15,
+                            height: GameType.line,
                             fontWeight: FontWeight.w900,
-                            color: GameColors.text,
-                            shadows: [
-                              Shadow(
-                                color: primary
-                                    ? const Color(0x88FFFFFF)
-                                    : GameColors.ink,
-                                offset: Offset(0, primary ? 1 : 2),
-                              ),
-                            ],
+                            color: primary && onPressed != null
+                                ? GameColors.onAction
+                                : GameColors.text,
                           ),
                         ),
                       ),

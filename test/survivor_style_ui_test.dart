@@ -11,7 +11,7 @@ import 'package:shootingstar/ui/home.dart';
 import 'package:shootingstar/ui/game_ui.dart';
 
 void main() {
-  for (final size in [const Size(320, 568), const Size(430, 932)]) {
+  for (final size in [const Size(360, 639), const Size(360, 800)]) {
     testWidgets(
       'three skill cards pause the run and apply a real choice at $size',
       (tester) async {

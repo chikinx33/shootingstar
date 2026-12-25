@@ -2,7 +2,6 @@ import '../art/flight_scene_art.dart';
 import '../l10n/app_language.dart';
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -275,30 +274,7 @@ class BattlePainter extends CustomPainter {
     double angle = 0,
     double opacity = 1,
   }) {
-    if (PixelStage.active) {
-      PixelStage.sprite(
-        canvas,
-        'gear-$name',
-        at,
-        opacity: opacity,
-        turn: angle,
-      );
-      return;
-    }
-    final image = FlightSceneArt.sprite(name);
-    if (image == null || opacity <= 0) return;
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    if (angle != 0) canvas.rotate(angle);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: Offset.zero, width: size, height: size),
-      Paint()
-        ..filterQuality = FilterQuality.medium
-        ..color = Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0)),
-    );
-    canvas.restore();
+    PixelStage.sprite(canvas, 'gear-$name', at, opacity: opacity, turn: angle);
   }
 
   /// Vulcan ultimate: two free-aiming turrets ride on the wing tips.
@@ -594,13 +570,7 @@ class BattlePainter extends CustomPainter {
     double length, {
     String? sprite,
   }) {
-    final image = sprite != null
-        ? FlightSceneArt.sprite(sprite)
-        : FlightSceneArt.partArt(art);
-    if (image == null) return false;
     final dir = Offset(math.sin(angle), -math.cos(angle));
-    final width = length * image.width / image.height;
-    final dots = PixelStage.active;
     if (!reducedEffects) {
       PixelFx.draw(
         canvas,
@@ -610,25 +580,12 @@ class BattlePainter extends CustomPainter {
         rotation: angle,
       );
     }
-    if (dots) {
-      return PixelStage.sprite(
-        canvas,
-        'gear-${sprite ?? (art == 5 ? 'fish' : 'spray')}',
-        at,
-        turn: angle == 0 ? 1e-6 : angle,
-      );
-    }
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    canvas.rotate(angle);
-    canvas.drawImageRect(
-      image,
-      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-      Rect.fromCenter(center: Offset.zero, width: width, height: length),
-      Paint()..filterQuality = FilterQuality.medium,
+    return PixelStage.sprite(
+      canvas,
+      'gear-${sprite ?? (art == 5 ? 'fish' : 'spray')}',
+      at,
+      turn: angle == 0 ? 1e-6 : angle,
     );
-    canvas.restore();
-    return true;
   }
 
   /// Floating vacuum mine: a hot core inside a slowly turning danger ring
@@ -672,10 +629,6 @@ class BattlePainter extends CustomPainter {
     );
   }
 
-  static final _shadowInk = Paint()
-    ..filterQuality = FilterQuality.low
-    ..colorFilter = const ColorFilter.mode(Color(0x4D000814), BlendMode.srcIn);
-
   /// v12.16 (user 2026-10-27): every enemy casts its silhouette on the
   /// ground, offset down-right as if lit from the top-left and a little
   /// smaller (it flies above the street). One tinted image draw each.
@@ -685,7 +638,6 @@ class BattlePainter extends CustomPainter {
     double side,
     double turn, {
     String? name,
-    ui.Image? image,
   }) {
     if (side <= 0) return;
     final ground = at + Offset(side * .16, side * .26);
@@ -697,14 +649,7 @@ class BattlePainter extends CustomPainter {
       width: side * .86,
       height: side * .86,
     );
-    if (image != null) {
-      canvas.drawImageRect(
-        image,
-        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
-        box,
-        _shadowInk,
-      );
-    } else if (name != null) {
+    if (name != null) {
       MenuArt.paint(canvas, name, box, opacity: .3, tint: Colors.black);
     }
     canvas.restore();
@@ -1146,7 +1091,6 @@ class BattlePainter extends CustomPainter {
     final painted = FlightSceneArt.paintHouse(
       canvas,
       Size(420 + sideReach * 2, viewHeight),
-      game.stageIndex,
       scroll: game.mapScroll,
       houseMap: game.houseMapShown,
       time: reducedEffects ? 0 : game.atmosphereTime,
@@ -1166,6 +1110,7 @@ class BattlePainter extends CustomPainter {
       canvas,
       size,
       night: game.nightStage,
+      stage: game.stageIndex,
       body: (small) => _paintField(small, size),
     );
   }
@@ -1174,28 +1119,10 @@ class BattlePainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width / 420);
     final viewHeight = game.viewportHeight;
-    if (!game.screenMode || !_houseGround(canvas, viewHeight))
-      WorldArt.background(
-        canvas,
-        Size(420, viewHeight),
-        game.worldIndex,
-        reducedEffects ? 0 : game.atmosphereTime,
-        // Center the scenic origin at the initial world position. Both camera
-        // axes then move scenery opposite to flight, independently per depth.
-        reducedEffects
-            ? Offset.zero
-            : game.position -
-                  const Offset(
-                    GameEngine.worldWidth / 2,
-                    GameEngine.worldHeight / 2,
-                  ),
-      );
-    // v12.19 S6: the busy daytime street sits a step back from the fight,
-    // so bullets and planes stand out against it
-    if (game.screenMode && !PixelStage.active) {
+    if (!game.screenMode || !_houseGround(canvas, viewHeight)) {
       canvas.drawRect(
         Rect.fromLTWH(0, 0, 420, viewHeight),
-        Paint()..color = const Color(0x2A0B1026),
+        Paint()..color = PixelStage.ink,
       );
     }
     if (!reducedEffects && game.hurtFlash > .4) {
@@ -1279,8 +1206,9 @@ class BattlePainter extends CustomPainter {
             game.worldTactic,
           ]),
           style: const TextStyle(
+            fontFamily: 'Mulmaru',
             color: Color(0xFFFFE7A9),
-            fontSize: 14,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -1455,9 +1383,6 @@ class BattlePainter extends CustomPainter {
       if (!onScreen(supply.position, 20)) continue;
       if (supply.kind >= 7) {
         // v12.4 field drops: bullet / missile power-ups, mid-boss box
-        final art = FlightSceneArt.sprite(
-          const ['item_bullet', 'item_missile', 'item_elite'][supply.kind - 7],
-        );
         final side = supply.kind == 9 ? 54.0 : 40.0;
         final bob = reducedEffects
             ? 0.0
@@ -1471,27 +1396,12 @@ class BattlePainter extends CustomPainter {
             opacity: .35 + .15 * math.sin(game.combatTime * 6),
           );
         }
-        if (PixelStage.active) {
-          PixelStage.sprite(
-            canvas,
-            const ['item-bullet', 'item-missile', 'item-elite'][supply.kind -
-                7],
-            supply.position + Offset(0, bob),
-            time: PixelStage.clock,
-          );
-        } else if (art != null) {
-          canvas.drawImageRect(
-            art,
-            Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
-            // keep the picture's own shape (the treasure chest is wide)
-            Rect.fromCenter(
-              center: supply.position + Offset(0, bob),
-              width: side,
-              height: side * art.height / art.width,
-            ),
-            Paint()..filterQuality = FilterQuality.medium,
-          );
-        }
+        PixelStage.sprite(
+          canvas,
+          const ['item-bullet', 'item-missile', 'item-elite'][supply.kind - 7],
+          supply.position + Offset(0, bob),
+          time: PixelStage.clock,
+        );
         continue;
       }
       if (!reducedEffects) {
@@ -1524,10 +1434,11 @@ class BattlePainter extends CustomPainter {
           text: TextSpan(
             text: tr(['R', 'P', 'N'][supply.kind - 4]),
             style: const TextStyle(
+              fontFamily: 'Mulmaru',
               color: Colors.white,
               fontWeight: FontWeight.w900,
-              fontSize: 14,
-              shadows: [Shadow(color: Colors.black, blurRadius: 3)],
+              fontSize: 16,
+              shadows: [Shadow(color: Colors.black, offset: Offset(0, 1))],
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -1768,61 +1679,6 @@ class BattlePainter extends CustomPainter {
         _dotFoe(canvas, e);
         continue;
       }
-      // house bosses with their own bodies: 3 barrage, 4 duelist
-      final houseBody =
-          e.kind == 3 &&
-              game.screenMode &&
-              game.houseBossKind != HouseBossKind.fortress
-          ? (game.houseBossKind == HouseBossKind.barrage ? 3 : 4)
-          : 0;
-      final artKind = e.partKind > 0 ? e.partKind : houseBody;
-      final partArt = artKind > 0 ? FlightSceneArt.partArt(artKind) : null;
-      if (partArt != null) {
-        final side =
-            e.radius *
-            (houseBody == 3
-                ? 3.4
-                : houseBody == 4
-                ? 3.0
-                : 2.7);
-        final to = game.position - e.position;
-        final turn = e.partKind == 1
-            ? math.atan2(e.aim.dy, e.aim.dx) - math.pi / 2
-            // the sprinkler wheel turns with its spiral
-            : houseBody == 3
-            ? game.houseBossSpin
-            : houseBody == 4
-            ? math.atan2(to.dy, to.dx) + math.pi / 2
-            : 0.0;
-        _shadow(canvas, e.position, side, turn, image: partArt);
-        canvas.save();
-        canvas.translate(e.position.dx, e.position.dy);
-        if (turn != 0) canvas.rotate(turn);
-        canvas.drawImageRect(
-          partArt,
-          Rect.fromLTWH(
-            0,
-            0,
-            partArt.width.toDouble(),
-            partArt.height.toDouble(),
-          ),
-          Rect.fromCenter(center: Offset.zero, width: side, height: side),
-          Paint()..filterQuality = FilterQuality.medium,
-        );
-        canvas.restore();
-        if (houseBody == 0 && e.hp < e.maxHp) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              e.position.dx - e.radius,
-              e.position.dy + e.radius + 4,
-              e.radius * 2 * (e.hp / e.maxHp).clamp(0.0, 1.0),
-              4,
-            ),
-            Paint()..color = const Color(0xFFFF6F7D),
-          );
-        }
-        continue;
-      }
       final turn =
           e.kind == 3 &&
               game.screenMode &&
@@ -1898,10 +1754,11 @@ class BattlePainter extends CustomPainter {
           text: TextSpan(
             text: tr('중간 보스'),
             style: const TextStyle(
+              fontFamily: 'Mulmaru',
               color: Color(0xFFFFE08A),
-              fontSize: 12,
+              fontSize: 16,
               fontWeight: FontWeight.w900,
-              shadows: [Shadow(color: Colors.black, blurRadius: 3)],
+              shadows: [Shadow(color: Colors.black, offset: Offset(0, 1))],
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -1944,7 +1801,7 @@ class BattlePainter extends CustomPainter {
       // the cloud veil passes over the field but under the cat
       canvas.save();
       canvas.translate(game.camera.dx, game.camera.dy);
-      FlightSceneArt.paintCloudVeil(
+      PixelStage.cloudVeil(
         canvas,
         Size(420, viewHeight),
         game.cloudCover,
@@ -2112,7 +1969,7 @@ class BattlePainter extends CustomPainter {
     final name = e.partKind > 0
         ? 'part-${e.partKind}'
         : e.kind == 3
-        ? 'boss-0'
+        ? 'boss-${game.worldIndex.clamp(0, 9)}'
         : e.elite
         ? 'enemy-mid'
         : 'enemy-${e.role.index.clamp(0, 10)}';

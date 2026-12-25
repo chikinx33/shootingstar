@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../art/flight_scene_art.dart';
 import '../art/pixel_fx.dart';
 import '../art/pixel_stage.dart';
 import '../art/ship_sprite_art.dart';
@@ -35,7 +33,7 @@ class SortieIntro extends StatefulWidget {
     required this.onDone,
     this.stage,
     this.onCue,
-    this.dots,
+    this.night = false,
   });
 
   final int hull;
@@ -53,8 +51,8 @@ class SortieIntro extends StatefulWidget {
   /// The house being defended; null for daily runs.
   final int? stage;
 
-  /// A pixel-stage house: whether the sortie flies at night.
-  final bool? dots;
+  /// The sortie flies at night.
+  final bool night;
 
   /// Sound beats: 'launch' on take-off, 'equip' on each attach.
   final void Function(String event)? onCue;
@@ -86,7 +84,6 @@ class _SortieIntroState extends State<SortieIntro>
     vsync: this,
     duration: const Duration(milliseconds: 4800), // [SortieIntro.seconds]
   );
-  static ui.Image? _roof;
   final _cued = <String>{};
   bool _started = false;
 
@@ -103,15 +100,6 @@ class _SortieIntroState extends State<SortieIntro>
   Future<void> _prepare() async {
     try {
       await ShipSpriteArt.load();
-      if (_roof == null) {
-        final data = await rootBundle.load('assets/art/houses_v12/house_9.jpg');
-        final codec = await ui.instantiateImageCodec(
-          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-          targetWidth: 720,
-        );
-        _roof = (await codec.getNextFrame()).image;
-        codec.dispose();
-      }
     } catch (_) {
       // the beat still plays over the sky colour
     }
@@ -163,8 +151,8 @@ class _SortieIntroState extends State<SortieIntro>
                   shed: widget.shed,
                   assets: widget.assets,
                   target: widget.target,
-                  roof: _roof,
-                  dots: widget.dots,
+                  night: widget.night,
+                  stage: widget.stage ?? 0,
                 ),
               ),
               if (widget.stage case final stage? when title > 0)
@@ -186,17 +174,11 @@ class _SortieIntroState extends State<SortieIntro>
                         tr('출격!'),
                         key: const Key('launch-assembly-word'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: GameType.hero,
                           fontWeight: FontWeight.w900,
                           color: GameColors.gold,
-                          shadows: [
-                            Shadow(color: GameColors.goldShadow, blurRadius: 6),
-                            Shadow(
-                              color: GameColors.goldShadow,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
+                          shadows: GameType.rim(GameType.hero),
                         ),
                       ),
                     ),
@@ -231,34 +213,27 @@ class _SortiePainter extends CustomPainter {
     required this.shed,
     required this.assets,
     required this.target,
-    required this.roof,
-    required this.dots,
+    required this.night,
+    required this.stage,
   });
   final double s;
   final int hull;
   final Set<String> hidden, shed;
   final Map<String, String> assets;
   final Offset target;
-  final ui.Image? roof;
-
-  /// On the pixel stage: whether it is night. Null = the painted look.
-  final bool? dots;
-
-  /// The roof's middle on the home map (fractions of house_9.jpg).
-  static const _roofSpot = Offset(.5, .34);
+  final bool night;
+  final int stage;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    if (dots == null || !PixelStage.ready) {
-      _paintBeat(canvas, size);
-      return;
-    }
+    if (!PixelStage.ready) return;
     PixelStage.clock = s;
     PixelStage.render(
       canvas,
       size,
-      night: dots!,
+      night: night,
+      stage: stage,
       body: (small) => _paintBeat(small, size),
     );
   }
@@ -271,47 +246,23 @@ class _SortiePainter extends CustomPainter {
     final park = big * .42;
     final hover = Offset(size.width / 2, size.height * .46);
 
-    // 1. the home map under the roof, receding as the craft climbs
+    // 1. the street below, streaming past as the craft climbs
     final climb = _smooth((s - SortieIntro.takeOff) / 1.2);
     final cover = s < SortieIntro.shrinkAt
         ? _smooth((s - 1.1) / (SortieIntro.cloudsFull - 1.1))
         : 1 - _smooth((s - SortieIntro.shrinkAt) / 1.0);
     if (s < SortieIntro.cloudsFull + .1) {
-      final art = roof;
-      if (PixelStage.active) {
-        PixelStage.ground(
-          canvas,
-          -56 * k,
-          size.height / k,
-          scroll: 60 * s + 160 * climb,
-          houseMap: false,
-        );
-      } else if (art != null) {
-        final scale =
-            math.max(size.width / art.width, size.height / art.height) *
-            (1.55 - .5 * climb);
-        final w = art.width * scale, h = art.height * scale;
-        // the roof sits under the craft, then drifts down (flying forward)
-        final at = Offset(
-          hover.dx - _roofSpot.dx * w,
-          hover.dy - _roofSpot.dy * h + climb * size.height * .35,
-        );
-        canvas.drawImageRect(
-          art,
-          Rect.fromLTWH(0, 0, art.width.toDouble(), art.height.toDouble()),
-          at & Size(w, h),
-          Paint()..filterQuality = FilterQuality.medium,
-        );
-      } else {
-        canvas.drawRect(
-          Offset.zero & size,
-          Paint()..color = const Color(0xFF7FB3D9),
-        );
-      }
+      PixelStage.ground(
+        canvas,
+        -56 * k,
+        size.height / k,
+        scroll: 60 * s + 160 * climb,
+        houseMap: false,
+      );
     }
 
     // 2. clouds stream in (the boss transition's veil) and later clear
-    FlightSceneArt.paintCloudVeil(canvas, size, cover, s * .9);
+    PixelStage.cloudVeil(canvas, size, cover, s * .9);
 
     // 3. the craft: parked → climbing → assembling → shrinking into place
     final shrink = _smooth((s - SortieIntro.shrinkAt) / 1.0);
@@ -426,8 +377,7 @@ class _SortiePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SortiePainter old) =>
-      old.s != s || old.roof != roof || old.target != target;
+  bool shouldRepaint(_SortiePainter old) => old.s != s || old.target != target;
 }
 
 /// "{House} 지키기" and the cat's own resolve for the people living there
@@ -451,6 +401,7 @@ class _Resolve extends StatelessWidget {
               LobbyCatHero.faces[hull.clamp(0, LobbyCatHero.faces.length - 1)],
               width: 56,
               height: 56,
+              fit: BoxFit.contain,
             ),
             const SizedBox(width: 8),
             Flexible(

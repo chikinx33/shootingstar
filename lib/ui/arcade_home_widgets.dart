@@ -56,7 +56,6 @@ class FlightNavigation extends StatelessWidget {
                         art: entry.$3,
                         label: tr(entry.$2),
                         selected: selected == entry.$1,
-                        big: entry.$1 == 0,
                       ),
                     ),
                   ),
@@ -83,16 +82,16 @@ class _NavCell extends StatelessWidget {
     required this.art,
     required this.label,
     required this.selected,
-    required this.big,
   });
   final String art, label;
-  final bool selected, big;
+  final bool selected;
   @override
   Widget build(BuildContext context) {
     final column = Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        MenuArtIcon(art, size: big ? 50 : 42),
+        // 20 dots tall, two steps each
+        MenuArtIcon(art, size: 52),
         Text(
           label,
           maxLines: 1,
@@ -100,7 +99,7 @@ class _NavCell extends StatelessWidget {
             GameUi.navigationLabel,
             weight: FontWeight.w900,
             color: selected ? GameColors.text : GameColors.textSoft,
-            height: 1.15,
+            height: GameType.line,
           ),
           textAlign: TextAlign.center,
         ),
@@ -112,7 +111,7 @@ class _NavCell extends StatelessWidget {
   }
 }
 
-/// v13 menu art (one generated sheet, cut by tools/slice_icon_sheet.py):
+/// Menu art (tools/pixel_art/icons.py):
 /// mission, season, hangar, patrol, guild, achievement, supply, growth,
 /// launch, challenge, research.
 class MenuArtIcon extends StatelessWidget {
@@ -140,13 +139,14 @@ class MenuArtIcon extends StatelessWidget {
     width: size,
     height: size,
     filterQuality: FilterQuality.medium,
+    fit: BoxFit.contain,
   );
 }
 
 /// The three lobby currencies, each with the picture of what it is.
 abstract final class CurrencyArt {
   static const churu = 'assets/art/icons_v11/churu.webp';
-  static const stardust = 'assets/art/icons_v11/stardust.webp';
+  static const stardust = 'assets/art/icons_v14/stardust.webp';
   static const gearTicket = 'assets/art/menu_v13/gear_ticket.webp';
 }
 
@@ -190,6 +190,7 @@ class ResourceCounter extends StatelessWidget {
                     width: 30,
                     height: 30,
                     filterQuality: FilterQuality.medium,
+                    fit: BoxFit.contain,
                   ),
                   const SizedBox(width: 4),
                   Flexible(
@@ -201,7 +202,7 @@ class ResourceCounter extends StatelessWidget {
                         style: const TextStyle(
                           fontWeight: FontWeight.w900,
                           fontSize: GameType.body,
-                          height: 1.2,
+                          height: GameType.line,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -266,13 +267,14 @@ class BridgeAction extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Flexible(child: MenuArtIcon(art, size: 44)),
+                const SizedBox(width: double.infinity),
+                MenuArtIcon(art, size: compact ? 27 : 52),
                 Text(
                   tr(displayLabel ?? label),
                   maxLines: 1,
                   style: TextStyle(
-                    fontSize: compact ? 12 : 13,
-                    height: 1.1,
+                    fontSize: GameType.caption,
+                    height: GameType.line,
                     fontWeight: FontWeight.w900,
                   ),
                   textAlign: TextAlign.center,

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/houses.dart';
+import 'dot_screen.dart';
 
 /// v14 (user 2026-12-26: the whole game becomes pixel art): a battle drawn on
 /// a real [columns]-dot-wide screen and then enlarged with hard square dots.
@@ -18,7 +19,8 @@ import '../data/houses.dart';
 /// dots and never turned or stretched. Text waits until the enlarged picture
 /// is down and is set on half dots, so it stays readable.
 ///
-/// Houses move to this look one by one; see [covers].
+/// Outside a battle (hangar, cards) the same craft are drawn straight onto
+/// the dot screen, one sprite dot being [Dots.cell] wide.
 abstract final class PixelStage {
   static const columns = 135;
 
@@ -44,10 +46,13 @@ abstract final class PixelStage {
   static final _book = <String, _Sprite>{};
   static final _ground = <String, ui.Image>{};
   static Future<void>? _loading;
-  static bool get ready => _sheet != null && _ground.length == 4;
+  static int _house = 0, _street = 0;
 
-  /// Whether [stageIndex] is drawn in dots.
-  static bool covers(int stageIndex) => drawnInDots(stageIndex);
+  /// The sprites are in.
+  static bool get drawable => _sheet != null;
+
+  /// The sprites and the ground last asked for are in.
+  static bool get ready => _sheet != null && _ground.isNotEmpty;
 
   static Future<void> load() => _loading ??= _load();
   static Future<void> _load() async {
@@ -58,25 +63,38 @@ abstract final class PixelStage {
       for (final MapEntry(:key, :value) in book.entries) {
         _book[key] = _Sprite(value as List);
       }
-      final type = FontLoader(font)
-        ..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'));
       await Future.wait([
-        type.load(),
-        for (final name in const [
-          'street_day',
-          'street_night',
-          'house_day',
-          'house_night',
-        ])
-          () async {
-            _ground[name] = await _image(name);
-          }(),
+        () async {
+          _sheet = await _image('sprites');
+        }(),
+        loadHouse(0),
       ]);
-      _sheet = await _image('sprites');
     } catch (_) {
       _loading = null;
       rethrow;
     }
+  }
+
+  static final _houseLoads = <String, Future<void>>{};
+
+  /// Fetches the street and the house of [stageIndex], by day and by night.
+  static Future<void> loadHouse(int stageIndex) {
+    final names = [
+      for (final time in const ['day', 'night']) ...[
+        'street_${neighborhoodOf(stageIndex)}_$time',
+        'house_${houseArt(stageIndex)}_$time',
+      ],
+    ];
+    return Future.wait([
+      for (final name in names)
+        _houseLoads[name] ??= () async {
+          try {
+            _ground[name] = await _image(name);
+          } catch (_) {
+            _houseLoads.remove(name);
+          }
+        }(),
+    ]);
   }
 
   static Future<ui.Image> _image(String name) async {
@@ -99,6 +117,7 @@ abstract final class PixelStage {
     Canvas canvas,
     Size size, {
     bool night = false,
+    int stage = 0,
     required void Function(Canvas) body,
   }) {
     if (size.isEmpty) return;
@@ -107,6 +126,8 @@ abstract final class PixelStage {
     final small = Canvas(recorder)..scale(1 / dot);
     _active = true;
     _night = night;
+    _house = houseArt(stage);
+    _street = neighborhoodOf(stage);
     _texts.clear();
     try {
       body(small);
@@ -142,7 +163,7 @@ abstract final class PixelStage {
   ) {
     final m = c.getTransform();
     final a = m[0], b = m[1], d = m[4], e = m[5], x = m[12], y = m[13];
-    final det = a * e - b * d;
+    final det = (a * e - b * d) / unit;
     if (det.abs() < 1e-9) return;
     c.save();
     c.transform(
@@ -152,16 +173,20 @@ abstract final class PixelStage {
         ..[4] = -d / det
         ..[5] = a / det
         ..[10] = 1
-        ..[12] = (d * y - e * x) / det
-        ..[13] = (b * x - a * y) / det
+        ..[12] = (d * y - e * x) / det / unit
+        ..[13] = (b * x - a * y) / det / unit
         ..[15] = 1,
     );
     draw(
-      (a * at.dx + d * at.dy + x).roundToDouble(),
-      (b * at.dx + e * at.dy + y).roundToDouble(),
+      ((a * at.dx + d * at.dy + x) / unit).roundToDouble(),
+      ((b * at.dx + e * at.dy + y) / unit).roundToDouble(),
     );
     c.restore();
   }
+
+  /// Canvas units one sprite dot covers: 1 on the stage's own small screen,
+  /// a single dot of the app's screen elsewhere.
+  static double get unit => _active ? 1 : Dots.dot;
 
   static bool has(String name) => _book.containsKey(name);
 
@@ -216,6 +241,45 @@ abstract final class PixelStage {
       );
     });
     return true;
+  }
+
+  /// Draws a small dot picture into [box] at the largest whole number of
+  /// dots per dot that fits.
+  static void image(
+    Canvas c,
+    ui.Image im,
+    Rect box, {
+    double opacity = 1,
+    Color? tint,
+  }) {
+    if (opacity <= 0) return;
+    final m = c.getTransform();
+    final zoom = math.sqrt(m[0] * m[0] + m[1] * m[1]) / unit;
+    final w = im.width.toDouble(), h = im.height.toDouble();
+    final fit = math.min(box.width * zoom / w, box.height * zoom / h);
+    final k = math.max(1, (fit * 1.15).floor()).toDouble();
+    final paint = Paint()
+      ..filterQuality = FilterQuality.none
+      ..isAntiAlias = false
+      ..color = Colors.white.withValues(alpha: opacity.clamp(0.0, 1.0));
+    if (tint != null) {
+      paint.colorFilter = ColorFilter.mode(tint, BlendMode.srcIn);
+    }
+    _onDots(
+      c,
+      box.center,
+      (x, y) => c.drawImageRect(
+        im,
+        Rect.fromLTWH(0, 0, w, h),
+        Rect.fromLTWH(
+          x - (w * k / 2).round(),
+          y - (h * k / 2).round(),
+          w * k,
+          h * k,
+        ),
+        paint,
+      ),
+    );
   }
 
   /// Draws [name] outside the stage, every dot [dot] logical pixels wide.
@@ -292,7 +356,7 @@ abstract final class PixelStage {
     final half = width / columns / 2;
     return TextStyle(
       fontFamily: font,
-      fontFamilyFallback: const ['NotoSansKR'],
+      fontFamilyFallback: const ['Mulmaru'],
       fontSize: 12 * half * size,
       height: 1,
       letterSpacing: 0,
@@ -328,7 +392,7 @@ abstract final class PixelStage {
     double time = 0,
   }) {
     final image =
-        _ground['${houseMap ? 'house' : 'street'}_${_night ? 'night' : 'day'}'];
+        _ground['${houseMap ? 'house_$_house' : 'street_$_street'}_${_night ? 'night' : 'day'}'];
     if (image == null) return false;
     final w = image.width.toDouble(), h = image.height.toDouble();
     final source = Rect.fromLTWH(0, 0, w, h);
@@ -453,7 +517,13 @@ abstract final class PixelStage {
     Map<String, String> gear = const {},
   }) {
     final m = c.getTransform();
-    final scale = side * math.sqrt(m[0] * m[0] + m[1] * m[1]) / (78 / cell);
+    final wide = side * math.sqrt(m[0] * m[0] + m[1] * m[1]) / unit;
+    var scale = wide / (78 / cell);
+    if (!_active) {
+      // in menus the whole craft (34 by 40 dots) leaves room round itself
+      scale = math.max(1, (wide / 38).round()).toDouble();
+      if (scale >= 4) scale -= scale % 2;
+    }
     for (final id in _shipOrder) {
       final layer = layers[id];
       if (layer == null) continue;

@@ -9,7 +9,7 @@ import 'package:shootingstar/ui/content_hub.dart';
 /// weapon slots open the shared item popup, pets show details below.
 void main() {
   Future<Profile> load(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(360, 779);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});

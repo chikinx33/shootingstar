@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'dot_glyphs.dart';
+
 /// v12.15 (user 2026-10-26): every item, currency and symbol picture in one
 /// place, current cat-kit art only. Screens ask for a picture by meaning
 /// (`GameIcons.coin`) or by the Material symbol they used to draw
@@ -11,7 +13,7 @@ abstract final class GameIcons {
 
   // currencies and tickets
   static const churu = 'assets/art/icons_v11/churu.webp';
-  static const stardust = 'assets/art/icons_v11/stardust.webp';
+  static const stardust = 'assets/art/icons_v14/stardust.webp';
   static const gearTicket = '${_menu}gear_ticket.webp';
   static const techTicket = 'assets/art/icons_v11/blueprint.webp';
   static const petTicket = 'assets/art/icons_v11/egg.webp';
@@ -101,7 +103,7 @@ abstract final class GameIcons {
   ];
 
   /// The picture for a Material symbol a screen asks for, or null for plain
-  /// controls (close, back, plus, minus) that stay outlined glyphs.
+  /// controls (close, back, plus, minus) drawn by [DotGlyph].
   static String? forIcon(IconData? icon) => _symbols[icon];
 
   static final _symbols = <IconData, String>{
@@ -167,6 +169,19 @@ abstract final class GameIcons {
     Icons.lock: lock,
     Icons.lock_outline: lock,
     Icons.check_circle: check,
+    Icons.lock_open: '${_kit}act_unlock.webp',
+    Icons.upgrade: '${_kit}act_upgrade.webp',
+    Icons.play_arrow: '${_kit}icon_play.webp',
+    Icons.recycling: '${_kit}act_dismantle.webp',
+    Icons.star: season,
+    Icons.key: key,
+    Icons.map: '${_menu}patrol.webp',
+    Icons.timer_outlined: hourglass,
+    Icons.savings: 'assets/art/shop_v1/fund.webp',
+    Icons.medical_services: heal,
+    Icons.privacy_tip: shield,
+    Icons.satellite_alt: 'assets/art/icons_v12/satellite.webp',
+    Icons.sports_soccer: 'assets/art/cards_v13/bounce.webp',
   };
 }
 
@@ -196,7 +211,7 @@ class LobbyIcon extends StatelessWidget {
         ? 'assets/art/menu_v13/season.webp'
         : GameIcons.forIcon(icon);
     return asset == null
-        ? Icon(icon, size: size)
+        ? DotGlyph(icon, size: size)
         : GameIconImage(asset, size: size);
   }
 }

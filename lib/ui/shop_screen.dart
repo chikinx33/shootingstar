@@ -69,13 +69,19 @@ class ShopProductList extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.center,
         children: [
-          Image.asset(ShopArt.of(item), width: 72, height: 72),
+          Image.asset(
+            ShopArt.of(item),
+            width: 72,
+            height: 72,
+            fit: BoxFit.contain,
+          ),
           if (badge != null)
             Positioned(
               top: -4,
               left: -4,
               child: GameTag(
                 badge,
+                solid: true,
                 tone: item == ShopItem.starter
                     ? GameTone.danger
                     : GameTone.gold,
@@ -122,7 +128,12 @@ class ShopProductList extends StatelessWidget {
             _card(
               key: const ValueKey('shop-ad-box'),
               title: adOfferNames[AdOffer.supplyBox]!,
-              image: Image.asset(ShopArt.ad, width: 72, height: 72),
+              image: Image.asset(
+                ShopArt.ad,
+                width: 72,
+                height: 72,
+                fit: BoxFit.contain,
+              ),
               status: message('오늘 {0}회 남음', [p.shop.left(AdOffer.supplyBox)]),
               semantic: '광고 보급 상자 상세',
               onTap: audible(() => _adBox(context))!,
@@ -203,7 +214,12 @@ class ShopProductList extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 12, 12, 12),
           child: Row(
             children: [
-              Image.asset(ShopArt.starter, width: 112, height: 112),
+              Image.asset(
+                ShopArt.starter,
+                width: 112,
+                height: 112,
+                fit: BoxFit.contain,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -248,7 +264,14 @@ class ShopProductList extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: Image.asset(ShopArt.ad, width: 96, height: 96)),
+          Center(
+            child: Image.asset(
+              ShopArt.ad,
+              width: 96,
+              height: 96,
+              fit: BoxFit.contain,
+            ),
+          ),
           gap(8),
           RewardGroup(
             label: '광고 한 편 보면',
@@ -397,7 +420,14 @@ class _ProductDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: Image.asset(ShopArt.of(item), width: 96, height: 96)),
+          Center(
+            child: Image.asset(
+              ShopArt.of(item),
+              width: 96,
+              height: 96,
+              fit: BoxFit.contain,
+            ),
+          ),
           gap(8),
           ..._contents(),
           if (item == ShopItem.growthFund && p.shop.fundOwned) ...[
@@ -503,7 +533,11 @@ class _PricePill extends StatelessWidget {
         tr(text),
         maxLines: 1,
         textAlign: TextAlign.center,
-        style: GameType.style(GameType.compact, weight: FontWeight.w900),
+        style: GameType.style(
+          GameType.compact,
+          weight: FontWeight.w900,
+          color: primary ? GameColors.onAction : GameColors.text,
+        ),
       ),
     ),
   );

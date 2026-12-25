@@ -50,9 +50,9 @@ int changed(Uint8List a, Uint8List b) {
 
 void main() {
   test('every bullet shape, colour and size the game asks for is baked', () {
-    final atlas =
-        jsonDecode(File('assets/art/fx_v15/fx_atlas.json').readAsStringSync())
-            as Map<String, dynamic>;
+    final atlas = jsonDecode(
+      File('assets/art/fx_v15/fx_atlas.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
     final effects = (atlas['effects'] as Map<String, dynamic>).keys.toSet();
     for (final shape in PixelShape.values) {
       for (final color in [
@@ -97,8 +97,7 @@ void main() {
               Shot(
                 game.position +
                     ui.Offset((i % 6 - 3) * 52.0, (i ~/ 6 - 3) * 64.0),
-                ui.Offset(math.cos(angle), math.sin(angle)) *
-                    (i == 0 ? 0 : 85),
+                ui.Offset(math.cos(angle), math.sin(angle)) * (i == 0 ? 0 : 85),
                 1,
                 kind,
                 radius: i % 3 + 3.0,

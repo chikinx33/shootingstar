@@ -340,9 +340,9 @@ void main() {
   );
 
   testWidgets(
-    '320px pet UI gifts, selects real skill and confirms refundable reset',
+    'small phone pet UI gifts, selects real skill and confirms refundable reset',
     (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
+      tester.view.physicalSize = const Size(360, 639);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

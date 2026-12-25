@@ -57,15 +57,23 @@ class GameInset extends StatelessWidget {
 
 /// A small coloured label pill: "노리는 보스", "집사", "공략".
 class GameTag extends StatelessWidget {
-  const GameTag(this.text, {super.key, this.tone = GameTone.gold});
+  const GameTag(
+    this.text, {
+    super.key,
+    this.tone = GameTone.gold,
+    this.solid = false,
+  });
   final String text;
+
+  /// Over a picture: an opaque plate, so the letters stay readable.
+  final bool solid;
   final GameTone tone;
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: tone.color.withValues(alpha: .2),
+        color: solid ? GameColors.ink : tone.color.withValues(alpha: .2),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: tone.color, width: 1.5),
       ),
@@ -78,7 +86,7 @@ class GameTag extends StatelessWidget {
           style: TextStyle(
             color: tone.color,
             fontSize: GameUi.caption,
-            height: 1.35,
+            height: GameType.line,
             fontWeight: FontWeight.w900,
             shadows: const [],
           ),
@@ -125,7 +133,7 @@ class GameFactRow extends StatelessWidget {
                         style: TextStyle(
                           color: facts[i].tone.color,
                           fontSize: GameUi.caption,
-                          height: 1.25,
+                          height: GameType.line,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -139,7 +147,7 @@ class GameFactRow extends StatelessWidget {
                         style: const TextStyle(
                           color: GameColors.text,
                           fontSize: GameType.subheading,
-                          height: 1.25,
+                          height: GameType.line,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -187,7 +195,7 @@ class GameInfoBlock extends StatelessWidget {
               style: const TextStyle(
                 color: GameColors.text,
                 fontSize: GameType.label,
-                height: 1.3,
+                height: GameType.line,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -200,7 +208,7 @@ class GameInfoBlock extends StatelessWidget {
               style: TextStyle(
                 color: GameTone.muted.color,
                 fontSize: GameUi.caption + 1,
-                height: 1.35,
+                height: GameType.line,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -239,7 +247,7 @@ class GameQuote extends StatelessWidget {
                 style: const TextStyle(
                   color: Color(0xFFB2541A),
                   fontSize: GameUi.caption,
-                  height: 1.3,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                   shadows: [],
                 ),
@@ -250,7 +258,7 @@ class GameQuote extends StatelessWidget {
               style: const TextStyle(
                 color: GameColors.goldShadow,
                 fontSize: GameUi.body,
-                height: 1.35,
+                height: GameType.line,
                 fontWeight: FontWeight.w800,
                 shadows: [],
               ),
@@ -276,7 +284,7 @@ class GameHint extends StatelessWidget {
       style: TextStyle(
         color: tone.color,
         fontSize: GameUi.caption + 1,
-        height: 1.35,
+        height: GameType.line,
         fontWeight: FontWeight.w700,
       ),
     );
@@ -313,6 +321,7 @@ class GameRewardChip extends StatelessWidget {
                   width: 30,
                   height: 30,
                   filterQuality: FilterQuality.medium,
+                  fit: BoxFit.contain,
                 ),
                 const SizedBox(width: 4),
               ],
@@ -323,7 +332,7 @@ class GameRewardChip extends StatelessWidget {
                 style: TextStyle(
                   color: GameTone.muted.color,
                   fontSize: GameUi.caption,
-                  height: 1.3,
+                  height: GameType.line,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -334,7 +343,7 @@ class GameRewardChip extends StatelessWidget {
                 style: const TextStyle(
                   color: GameColors.text,
                   fontSize: GameType.label,
-                  height: 1.3,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                 ),
               ),

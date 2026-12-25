@@ -9,7 +9,6 @@ import 'package:shootingstar/art/flight_scene_art.dart';
 import 'package:shootingstar/art/game_art.dart';
 import 'package:shootingstar/art/pixel_stage.dart';
 import 'package:shootingstar/art/raster_assets.dart';
-import 'package:shootingstar/data/houses.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/battle_painter.dart';
 import 'package:shootingstar/game/engine.dart';
@@ -74,17 +73,12 @@ void main() {
     }
   }
 
-  test(
-    'only the first house moved to dots; its night is the hard run',
-    () async {
-      expect(drawnInDots(0), isTrue);
-      expect(drawnInDots(1), isFalse);
-      final day = await run(), night = await run(night: true);
-      expect((day.pixelStage, day.nightStage), (true, false));
-      expect((night.pixelStage, night.nightStage), (true, true));
-      expect((await run(stage: 1, night: true)).nightStage, isFalse);
-    },
-  );
+  test('every house is fought in dots; its night is the hard run', () async {
+    final day = await run(), night = await run(night: true);
+    expect((day.pixelStage, day.nightStage), (true, false));
+    expect((night.pixelStage, night.nightStage), (true, true));
+    expect((await run(stage: 1, night: true)).nightStage, isTrue);
+  });
 
   test('guarding 1-1 by day opens its night', () async {
     SharedPreferences.setMockInitialValues({});
@@ -106,7 +100,7 @@ void main() {
     expect(fly(night: true, id: 'early'), 0);
     fly(night: false, id: 'day');
     expect(p.nightOpen(0), isTrue);
-    expect(p.nightOpen(1), isFalse, reason: '1-2 is not drawn in dots yet');
+    expect(p.nightOpen(1), isFalse, reason: '1-2 is not guarded yet');
     p.selectStage(0, night: true);
     expect(p.nightSortie, isTrue);
     expect(p.exportProgress()['nightSortie'], isTrue);
@@ -182,7 +176,7 @@ void main() {
           target: const Offset(210, 640),
           onDone: () {},
           stage: 0,
-          dots: false,
+          night: false,
         ),
       );
       await tester.runAsync(

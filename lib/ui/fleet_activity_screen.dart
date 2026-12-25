@@ -27,6 +27,7 @@ import 'collection_screen.dart';
 import 'catalog_screens.dart' show CatalogTabs;
 import '../art/game_icons.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 class FleetActivityScreen extends StatefulWidget {
   const FleetActivityScreen({
@@ -598,7 +599,7 @@ class _Arrow extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: audible(onTap),
-        child: KitRound(size: 44, child: Icon(icon, size: 32)),
+        child: KitRound(size: 44, child: RasterIcon(icon, size: 32)),
       ),
     ),
   );
@@ -713,7 +714,7 @@ class QuestRow extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: GameType.compact,
-                              height: 1.25,
+                              height: GameType.line,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -857,9 +858,9 @@ class FleetActivityTabs extends StatelessWidget {
                                 maxLines: 1,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontFamily: 'NotoSansKR',
+                                  fontFamily: 'Mulmaru',
                                   fontSize: GameType.micro,
-                                  height: 1.2,
+                                  height: GameType.line,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),

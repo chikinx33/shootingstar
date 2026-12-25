@@ -15,18 +15,10 @@ abstract final class SkillCardArt {
 
   static String frame(int tier) => '${root}frame_${tier.clamp(1, 6)}.webp';
 
-  /// Each frame's size (px) and its inner window (fractions of that size),
-  /// measured on the cut sheet (v12.9.7: padded 6px for the dark outline,
-  /// tools/outline_card_frames.py). Windows line up across tiers; the richer
-  /// ornaments of higher tiers spill outside them.
-  static const frames = [
-    (Size(312, 379), Rect.fromLTRB(.145, .202, .852, .874)),
-    (Size(312, 378), Rect.fromLTRB(.151, .225, .852, .876)),
-    (Size(312, 396), Rect.fromLTRB(.177, .223, .818, .789)),
-    (Size(312, 343), Rect.fromLTRB(.231, .235, .769, .866)),
-    (Size(312, 329), Rect.fromLTRB(.212, .265, .788, .867)),
-    (Size(312, 346), Rect.fromLTRB(.205, .279, .793, .836)),
-  ];
+  /// Every tier's frame is 42 by 53 dots with the same 28 by 37 window
+  /// (tools/pixel_art/icons.py `frame`); only the ornaments differ.
+  static const frameSize = Size(42, 53);
+  static const window = Rect.fromLTRB(7 / 42, 8 / 53, 35 / 42, 45 / 53);
 
   static const effects = [
     'rays', 'glow', 'sparkle', 'ring', 'vortex', 'particles', 'lightning', //
@@ -161,5 +153,10 @@ Widget partIllustration(ModulePart part, {double size = 72}) {
       : null;
   return art == null
       ? ShipSpriteArt.partSprite(part, size)
-      : Image.asset('${SkillCardArt.root}$art.webp', width: size, height: size);
+      : Image.asset(
+          '${SkillCardArt.root}$art.webp',
+          width: size,
+          height: size,
+          fit: BoxFit.contain,
+        );
 }

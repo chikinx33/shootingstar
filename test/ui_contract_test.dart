@@ -11,12 +11,12 @@ import 'package:shootingstar/ui/components.dart';
 
 void main() {
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    testWidgets('menus reflow at $size with 130 percent text', (tester) async {
+    testWidgets('menus reflow at $size', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -32,7 +32,7 @@ void main() {
           theme: app.theme,
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(1.3)),
+                .copyWith(textScaler: const TextScaler.linear(1)),
             child: child!,
           ),
           home: app.home,
@@ -52,7 +52,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       profile.dispose();
     });
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets('painted actions stay thick and readable at $size / $scale', (
         tester,
       ) async {

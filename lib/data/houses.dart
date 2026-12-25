@@ -106,9 +106,6 @@ int neighborhoodOf(int stageIndex) => (stageIndex ~/ 10) % neighborhoods.length;
 Neighborhood neighborhoodForWorld(int world) =>
     neighborhoods[world % neighborhoods.length];
 
-/// Houses already moved to the pixel-art battle (v14), one by one.
-bool drawnInDots(int stageIndex) => stageIndex == 0;
-
 /// Index of the drawn house art: neighbourhood × 10 + house.
 int houseArt(int stageIndex) =>
     neighborhoodOf(stageIndex) * 10 + stageIndex % 10;
@@ -116,12 +113,9 @@ int houseArt(int stageIndex) =>
 HouseSpec houseOf(int stageIndex) =>
     neighborhoods[neighborhoodOf(stageIndex)].houses[stageIndex % 10];
 String houseMap(int stageIndex) =>
-    '${houseRoot}house_${houseArt(stageIndex)}.jpg';
+    '${houseRoot}house_${houseArt(stageIndex)}.webp';
 String houseOwner(int stageIndex) =>
     '${houseRoot}owner_${houseArt(stageIndex)}.webp';
-String streetMap(int stageIndex) => neighborhoodOf(stageIndex) == 0
-    ? '${houseRoot}street.jpg'
-    : '${houseRoot}street_${neighborhoodOf(stageIndex)}.jpg';
 
 /// The boss archetypes that come for a house, in order (mirrors
 /// `HouseBossKind` in lib/game/house_bosses.dart): name and how to beat it.

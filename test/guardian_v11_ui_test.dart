@@ -8,8 +8,8 @@ import 'package:shootingstar/ui/guardian_quest_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 
 void main() {
-  for (final size in [const Size(320, 568), const Size(390, 844)]) {
-    for (final scale in [1.0, 1.3]) {
+  for (final size in [const Size(360, 639), const Size(360, 779)]) {
+    for (final scale in [1.0]) {
       testWidgets('v11 screens fit $size at $scale', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;

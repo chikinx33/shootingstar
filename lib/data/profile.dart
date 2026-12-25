@@ -26,7 +26,6 @@ import 'content_catalog.dart';
 import 'control_preferences.dart';
 import 'aircraft_assembly.dart';
 import 'ship_modules.dart';
-import 'houses.dart';
 
 part 'module_profile.dart';
 part 'developer_profile.dart';
@@ -914,9 +913,8 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   }
 
   /// v14 (user 2026-12-26): day is the normal run, and guarding a house by
-  /// day opens its night, the hard run. Houses join as they move to dots.
-  bool nightOpen(int index) =>
-      drawnInDots(index) && clearedStages.contains(index);
+  /// day opens its night, the hard run.
+  bool nightOpen(int index) => clearedStages.contains(index);
   bool _night = false;
 
   /// The next sortie flies at night.

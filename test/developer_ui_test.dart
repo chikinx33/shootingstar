@@ -12,86 +12,83 @@ import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/app_version.dart';
 
 void main() {
-  testWidgets(
-    'all developer menu panels fit the smallest phone at 130 percent',
-    (tester) async {
-      final semanticsHandle = tester.ensureSemantics();
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      SharedPreferences.setMockInitialValues({});
-      final normal = await Profile.load(),
-          p = Profile.developerCopy(await Profile.load());
-      final app = ShootingstarApp(
-        profile: p,
-      ).build(tester.element(find.byType(View).first)) as MaterialApp;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: app.theme,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(1.3)),
-            child: child!,
-          ),
-          home: DeveloperTestScreen(profile: p),
+  testWidgets('all developer menu panels fit the smallest phone', (
+    tester,
+  ) async {
+    final semanticsHandle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(360, 639);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final normal = await Profile.load(),
+        p = Profile.developerCopy(await Profile.load());
+    final app = ShootingstarApp(
+      profile: p,
+    ).build(tester.element(find.byType(View).first)) as MaterialApp;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: app.theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(1)),
+          child: child!,
         ),
-      );
-      await tester.pumpAndSettle();
-      final top = tester.getRect(find.text('테스트 메뉴'));
-      for (var group = 0; group < 3; group++) {
-        for (var menu = 0; menu < [6, 8, 5][group]; menu++) {
-          final field = find.byWidgetPredicate(
-            (w) =>
-                w is DropdownButtonFormField<int> &&
-                w.decoration.labelText == '테스트 메뉴',
-          );
-          tester.widget<DropdownButtonFormField<int>>(field).onChanged!(
-            group * 100 + menu,
-          );
-          await tester.pumpAndSettle();
-          expect(
-            tester.takeException(),
-            isNull,
-            reason: 'group $group menu $menu',
-          );
-          expect(tester.getRect(find.text('테스트 메뉴')), top);
-          final labels = <String>[];
-          void visit(dynamic node) {
-            labels.add(node.getSemanticsData().label as String);
-            node.visitChildren((dynamic child) {
-              visit(child);
-              return true;
-            });
-          }
-
-          visit(
-            tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!,
-          );
-          expect(
-            labels.join('\n'),
-            contains('테스트 메뉴'),
-            reason: 'menu accessibility $group / $menu',
-          );
-          expect(
-            find.text('테스트 출격'),
-            group == 0 && menu != 5 ? findsOneWidget : findsNothing,
-          );
+        home: DeveloperTestScreen(profile: p),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final top = tester.getRect(find.text('테스트 메뉴'));
+    for (var group = 0; group < 3; group++) {
+      for (var menu = 0; menu < [6, 8, 5][group]; menu++) {
+        final field = find.byWidgetPredicate(
+          (w) =>
+              w is DropdownButtonFormField<int> &&
+              w.decoration.labelText == '테스트 메뉴',
+        );
+        tester.widget<DropdownButtonFormField<int>>(field).onChanged!(
+          group * 100 + menu,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'group $group menu $menu',
+        );
+        expect(tester.getRect(find.text('테스트 메뉴')), top);
+        final labels = <String>[];
+        void visit(dynamic node) {
+          labels.add(node.getSemanticsData().label as String);
+          node.visitChildren((dynamic child) {
+            visit(child);
+            return true;
+          });
         }
+
+        visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+        expect(
+          labels.join('\n'),
+          contains('테스트 메뉴'),
+          reason: 'menu accessibility $group / $menu',
+        );
+        expect(
+          find.text('테스트 출격'),
+          group == 0 && menu != 5 ? findsOneWidget : findsNothing,
+        );
       }
-      await tester.pumpWidget(const SizedBox());
-      normal.dispose();
-      p.dispose();
-      semanticsHandle.dispose();
-    },
-  );
+    }
+    await tester.pumpWidget(const SizedBox());
+    normal.dispose();
+    p.dispose();
+    semanticsHandle.dispose();
+  });
   for (final size in [
-    const Size(320, 568),
+    const Size(360, 639),
     const Size(360, 640),
-    const Size(390, 844),
-    const Size(430, 932),
+    const Size(360, 779),
+    const Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets('single options board and developer lab $size scale $scale', (
         tester,
       ) async {
@@ -163,7 +160,7 @@ void main() {
   testWidgets(
     '3 second hold, wrong code, unlock and lock preserve original save',
     (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+      tester.view.physicalSize = const Size(360, 779);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);

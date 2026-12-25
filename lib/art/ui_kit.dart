@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../ui/game_theme.dart';
 
-/// v13 sticker kit (user 2026-12-11: the old metal frames were too thick;
-/// chosen style "스티커 플랫"). Every panel, plate, slot, tab, button and
-/// ribbon is drawn in code as a die-cut sticker: a flat pastel fill, the
-/// bold dark-brown outline of the art and a solid offset drop. The piece
-/// names of the v12 raster kit are kept so callers did not change.
+/// Every panel, plate, slot, tab, button and ribbon: a flat night-blue (or
+/// gold) fill inside one cream dot line, its corners cut in steps by the dot
+/// screen (`lib/art/dot_screen.dart`).
 abstract final class UiKit {
   static const root = 'assets/art/ui_v13/';
 
@@ -22,8 +20,8 @@ abstract final class UiKit {
     'tab_on' => GameColors.butter,
     'tab_off' => GameColors.night,
     'btn_yellow' => GameColors.coral,
-    'btn_blue' => GameColors.ink,
-    'slot_r0' => const Color(0xFFEDE3D6),
+    'btn_blue' => GameColors.raised,
+    'slot_r0' => GameColors.steel,
     'slot_r1' => GameColors.mint,
     'slot_r2' => GameColors.skyPale,
     'slot_r3' => GameColors.lavender,
@@ -37,7 +35,7 @@ abstract final class UiKit {
   /// sticker in the caller's colour.
   static String? pieceFor(int skin, Rect target, Color? color) {
     if (color != null) return null;
-    final pill = target.height <= 84 && target.width >= target.height * 1.15;
+    final pill = target.height <= 110 && target.width >= target.height * 1.15;
     return switch (skin) {
       0 => pill ? 'plate' : 'panel',
       1 => pill ? 'tab_on' : 'slot',
@@ -63,7 +61,35 @@ abstract final class UiKit {
       radius: name == 'ribbon' || name == 'track' ? dst.height / 2 : null,
       opacity: opacity,
     );
+    if (name.startsWith('btn_')) _bevel(canvas, dst, fillOf(name), opacity);
     return true;
+  }
+
+  /// A lit row along the top of a button and a dark one along its bottom.
+  static void _bevel(Canvas canvas, Rect dst, Color fill, double opacity) {
+    if (dst.height < 30 || dst.width < 40) return;
+    const row = GameSticker.line;
+    Color a(Color c) => c.withValues(alpha: opacity.clamp(0, 1));
+    final inset = row * 4;
+    canvas
+      ..drawRect(
+        Rect.fromLTWH(
+          dst.left + inset,
+          dst.top + row,
+          dst.width - inset * 2,
+          row,
+        ),
+        Paint()..color = a(Color.lerp(fill, Colors.white, .45)!),
+      )
+      ..drawRect(
+        Rect.fromLTWH(
+          dst.left + inset,
+          dst.bottom - row * 2.5,
+          dst.width - inset * 2,
+          row * 1.5,
+        ),
+        Paint()..color = a(Color.lerp(fill, const Color(0xFF7A2C10), .4)!),
+      );
   }
 
   /// One sticker: solid drop, flat [fill], bold outline. [radius] defaults
@@ -89,7 +115,8 @@ abstract final class UiKit {
     );
     if (body.isEmpty) return;
     final r = math.min(
-      radius ?? (body.height <= 72 ? body.height / 2 : 18.0),
+      // near-square slots keep their corners; strips are rounder
+      radius ?? (body.width < body.height * 1.3 ? 10.0 : 18.0),
       body.shortestSide / 2,
     );
     final shape = RRect.fromRectAndRadius(body, Radius.circular(r));

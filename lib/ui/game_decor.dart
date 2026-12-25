@@ -7,6 +7,7 @@ import '../l10n/app_language.dart';
 import 'game_motion.dart';
 import 'skill_cards.dart';
 import 'game_theme.dart';
+import '../art/raster_assets.dart';
 
 /// v12.8 shared game decoration: ribbon titles, mascots, light rays.
 abstract final class Mascot {
@@ -18,7 +19,7 @@ abstract final class Mascot {
   static const hangar = '${UiKit.root}cat_hangar.webp';
 }
 
-/// Big outlined game lettering with a top-to-bottom colour gradient.
+/// Big outlined game lettering in two flat bands of colour.
 class GameLettering extends StatelessWidget {
   const GameLettering(
     this.text, {
@@ -37,9 +38,9 @@ class GameLettering extends StatelessWidget {
     AppLanguage.watch(context);
     final label = tr(text);
     final style = TextStyle(
-      fontSize: size,
+      fontSize: GameType.step(size),
       fontWeight: FontWeight.w900,
-      height: 1.15,
+      height: GameType.line,
     );
     return Stack(
       children: [
@@ -51,11 +52,8 @@ class GameLettering extends StatelessWidget {
             text: label,
             style: DefaultTextStyle.of(context).style.merge(
               style.copyWith(
-                foreground: Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = size * .18
-                  ..strokeJoin = StrokeJoin.round
-                  ..color = outline,
+                color: outline,
+                shadows: GameType.rim(size, outline),
               ),
             ),
           ),
@@ -64,7 +62,8 @@ class GameLettering extends StatelessWidget {
           shaderCallback: (bounds) => LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: colors,
+            colors: [colors.first, colors.first, colors.last, colors.last],
+            stops: const [0, .55, .55, 1],
           ).createShader(bounds),
           child: Text(
             label,
@@ -115,7 +114,7 @@ class RibbonTitle extends StatelessWidget {
                   style: GameType.style(
                     size,
                     weight: FontWeight.w900,
-                    height: 1.1,
+                    height: GameType.line,
                   ),
 
                   textAlign: TextAlign.center,
@@ -153,8 +152,67 @@ class MascotImage extends StatelessWidget {
       width: size,
       height: size,
       filterQuality: FilterQuality.medium,
+      fit: BoxFit.contain,
     ),
   );
+}
+
+/// Flat light rays round a centre, drawn on the dots at any [angle].
+class DotRays extends StatelessWidget {
+  const DotRays({
+    super.key,
+    required this.size,
+    required this.color,
+    this.angle = 0,
+    this.opacity = 1,
+  });
+  final double size, angle, opacity;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _RaysPainter(color, angle, opacity),
+  );
+}
+
+class _RaysPainter extends CustomPainter {
+  const _RaysPainter(this.color, this.angle, this.opacity);
+  final Color color;
+  final double angle, opacity;
+  static const _count = 12;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.shortestSide / 2;
+    void ring(double reach, double half, double alpha) {
+      final path = Path();
+      for (var i = 0; i < _count; i++) {
+        final a = angle + i * 2 * math.pi / _count;
+        final long = reach * (i.isEven ? 1 : .8);
+        path
+          ..moveTo(c.dx, c.dy)
+          ..lineTo(
+            c.dx + math.cos(a - half) * long,
+            c.dy + math.sin(a - half) * long,
+          )
+          ..lineTo(
+            c.dx + math.cos(a + half) * long,
+            c.dy + math.sin(a + half) * long,
+          )
+          ..close();
+      }
+      canvas.drawPath(
+        path,
+        Paint()..color = color.withValues(alpha: alpha * opacity),
+      );
+    }
+
+    ring(r, .11, .22);
+    ring(r * .7, .11, .3);
+  }
+
+  @override
+  bool shouldRepaint(_RaysPainter old) =>
+      old.angle != angle || old.opacity != opacity || old.color != color;
 }
 
 /// Slowly turning light rays (victory, rewards), tinted [color].
@@ -199,19 +257,11 @@ class _GlowRaysState extends State<GlowRays>
   Widget build(BuildContext context) => IgnorePointer(
     child: AnimatedBuilder(
       animation: _c,
-      builder: (context, child) => Transform.rotate(
-        angle: _c.value * 2 * math.pi,
-        child: Opacity(
-          opacity: widget.opacity * (.75 + .25 * math.sin(_c.value * 12)),
-          child: child,
-        ),
-      ),
-      child: Image.asset(
-        SkillCardArt.fx('rays'),
-        width: widget.size,
-        height: widget.size,
+      builder: (context, _) => DotRays(
+        size: widget.size,
         color: widget.color,
-        colorBlendMode: BlendMode.modulate,
+        angle: _c.value * 2 * math.pi,
+        opacity: widget.opacity,
       ),
     ),
   );
@@ -264,6 +314,7 @@ class SparkleBurst extends StatelessWidget {
                         height: 24,
                         color: color,
                         colorBlendMode: BlendMode.modulate,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -358,7 +409,11 @@ class KitCloseButton extends StatelessWidget {
       tooltip: tr(tooltip),
       style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
       onPressed: onPressed,
-      icon: const Icon(Icons.close_rounded, size: 28, color: GameColors.text),
+      icon: const RasterIcon(
+        Icons.close_rounded,
+        size: 28,
+        color: GameColors.text,
+      ),
     ),
   );
 }

@@ -78,16 +78,17 @@ class GameRewardSlot extends StatelessWidget {
                 opacity: dim ? .5 : 1,
                 child: ToonRarityFrame(
                   rank: reward.rarity < 0 ? 0 : reward.rarity,
+                  // the number lies over the foot of the slot
                   child: Padding(
-                    padding: EdgeInsets.all(size * .12),
+                    padding: EdgeInsets.fromLTRB(4, 4, 4, size * .24),
                     child: GameIconImage(reward.asset, size: size),
                   ),
                 ),
               ),
             ),
             Positioned(
-              right: -2,
-              bottom: -2,
+              right: -4,
+              bottom: -6,
               child: AmountBadge(reward.amount, size: size * .26),
             ),
             if (state == SlotState.claimed)
@@ -119,7 +120,7 @@ class AmountBadge extends StatelessWidget {
     final label = '×$amount';
     final style = TextStyle(
       fontSize: math.max(GameUi.minimumLabel, size),
-      height: 1.1,
+      height: GameType.line,
       fontWeight: FontWeight.w900,
     );
     return DecoratedBox(
@@ -139,10 +140,8 @@ class AmountBadge extends StatelessWidget {
                 text: label,
                 style: DefaultTextStyle.of(context).style.merge(
                   style.copyWith(
-                    foreground: Paint()
-                      ..style = PaintingStyle.stroke
-                      ..strokeWidth = 3
-                      ..color = GameColors.night,
+                    color: GameColors.night,
+                    shadows: GameType.rim(16, GameColors.night),
                   ),
                 ),
               ),
@@ -203,7 +202,7 @@ class GameDayCard extends StatelessWidget {
           width: today || grand ? 3 : 2,
         ),
         boxShadow: today
-            ? const [BoxShadow(color: Color(0x88FFC928), blurRadius: 10)]
+            ? const [BoxShadow(color: Color(0x88FFC928), spreadRadius: 8 / 3)]
             : null,
       ),
       child: Column(
@@ -226,7 +225,7 @@ class GameDayCard extends StatelessWidget {
                 style: TextStyle(
                   color: today ? GameColors.goldShadow : GameColors.text,
                   fontSize: GameUi.caption + 1,
-                  height: 1.3,
+                  height: GameType.line,
                   fontWeight: FontWeight.w900,
                   shadows: const [],
                 ),
@@ -353,7 +352,7 @@ class GameMilestoneTrack extends StatelessWidget {
                   style: TextStyle(
                     color: GameTone.gold.color,
                     fontSize: GameType.heading,
-                    height: 1.1,
+                    height: GameType.line,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -362,7 +361,7 @@ class GameMilestoneTrack extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: GameUi.minimumLabel,
-                    height: 1.1,
+                    height: GameType.line,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -481,7 +480,7 @@ class _MilestoneChest extends StatelessWidget {
               style: TextStyle(
                 color: reached ? GameTone.gold.color : GameTone.muted.color,
                 fontSize: GameUi.minimumLabel + 1,
-                height: 1.2,
+                height: GameType.line,
                 fontWeight: FontWeight.w900,
               ),
             ),

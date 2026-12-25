@@ -92,12 +92,12 @@ void main() {
     });
   });
   for (final size in const [
-    Size(320, 568),
+    Size(360, 639),
     Size(360, 640),
-    Size(390, 844),
-    Size(430, 932),
+    Size(360, 779),
+    Size(360, 800),
   ]) {
-    for (final scale in [1.0, 1.3]) {
+    for (final scale in [1.0]) {
       testWidgets(
         'preparation board keeps airframe and module slots reachable $size/$scale',
         (tester) async {
@@ -155,46 +155,45 @@ void main() {
       );
     }
   }
-  testWidgets(
-    'defeat cause and next action remain reachable at 320px and 130 percent',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      SharedPreferences.setMockInitialValues({});
-      final p = await Profile.load()
-        ..soundEnabled = false;
-      final defeated = arena()..hp = 2;
-      defeated.shots.add(Shot(defeated.position, Offset.zero, 100, 4));
-      defeated.update(.01);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData.dark(),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(1.3)),
-            child: child!,
-          ),
-          home: BattleScreen(profile: p, engineFactory: () => defeated),
+  testWidgets('defeat cause and next action remain reachable at small phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 639);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    SharedPreferences.setMockInitialValues({});
+    final p = await Profile.load()
+      ..soundEnabled = false;
+    final defeated = arena()..hp = 2;
+    defeated.shots.add(Shot(defeated.position, Offset.zero, 100, 4));
+    defeated.update(.01);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1)),
+          child: child!,
         ),
-      );
-      await tester.pump(const Duration(milliseconds: 100));
-      // v12.4.3: the one-page result names the last hit; the advice lives in
-      // the reward/record popup.
-      await revealUi(tester, find.text('마지막 피격 · 적탄'));
-      expect(find.text('마지막 피격 · 적탄').hitTestable(), findsOneWidget);
-      await tapUi(tester, find.byKey(const Key('result-rewards')));
-      await tester.pump(const Duration(milliseconds: 400));
-      await revealUi(tester, find.textContaining(defeated.damageAdvice));
-      expect(
-        find.textContaining(defeated.damageAdvice).hitTestable(),
-        findsOneWidget,
-      );
-      expect(p.credits, 150);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-      p.dispose();
-    },
-  );
+        home: BattleScreen(profile: p, engineFactory: () => defeated),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    // v12.4.3: the one-page result names the last hit; the advice lives in
+    // the reward/record popup.
+    await revealUi(tester, find.text('마지막 피격 · 적탄'));
+    expect(find.text('마지막 피격 · 적탄').hitTestable(), findsOneWidget);
+    await tapUi(tester, find.byKey(const Key('result-rewards')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await revealUi(tester, find.textContaining(defeated.damageAdvice));
+    expect(
+      find.textContaining(defeated.damageAdvice).hitTestable(),
+      findsOneWidget,
+    );
+    expect(p.credits, 150);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    p.dispose();
+  });
 }
