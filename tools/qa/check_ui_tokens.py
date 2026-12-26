@@ -19,7 +19,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / 'tools/qa/ui_token_baseline.json'
-KIT = {'game_theme.dart', 'game_ui.dart', 'game_decor.dart', 'ui_kit.dart'}
+KIT = {'game_theme.dart', 'game_ui.dart', 'game_decor.dart', 'ui_kit.dart', 'kraft.dart'}
 RAW_COLOR = re.compile(r'(?<![\w.])Color\(0x[0-9A-Fa-f]{8}\)')
 RAW_WIDGET = re.compile(
     r'\b(?:FilledButton|TextButton|ElevatedButton|OutlinedButton|AlertDialog|'
@@ -48,10 +48,9 @@ for path in files:
 
 lobby = {
     'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '고양이 상점'",
-    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '격납고'",
+    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '병아리 둥지'",
     'lib/ui/fleet_activity_screen.dart': "LobbyPageHeader(title: '임무'",
     'lib/ui/survival_meta.dart': 'LobbyPageHeader(',
-    'lib/ui/module_workshop.dart': 'LobbyPage(',
 }
 for rel, needle in lobby.items():
     if needle not in (ROOT / rel).read_text(encoding='utf-8'):

@@ -6,12 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/aircraft_assembly.dart';
-import 'package:shootingstar/data/cat_gear.dart';
 import 'package:shootingstar/data/gear_traits.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
-import 'package:shootingstar/l10n/app_language.dart';
-import 'package:shootingstar/ui/content_hub.dart';
 
 const utility = [0, 3, 5, 7, 9, 11];
 GameEngine arena(List<int> specs, {bool safe = true}) =>
@@ -266,75 +263,5 @@ void main() {
         'GEAR_ENDURANCE specs=$specs time=${g.combatTime} peakShots=$peak timers=${timers.length}',
       );
     }
-  });
-  // v12.10: the old inventory filter / card list is gone; each growth slot
-  // opens a popup listing the owned pieces with their own art and the picked
-  // piece's set traits.
-  testWidgets('small phone gear slot popup shows per-item art and set traits', (
-    t,
-  ) async {
-    t.view.physicalSize = const Size(360, 639);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.resetPhysicalSize);
-    addTearDown(t.view.resetDevicePixelRatio);
-    final p = await Profile.load();
-    final night = p.catGear.add('night', CatGearSlot.nose, 2);
-    p.catGear.add('bloom', CatGearSlot.nose, 3);
-    await t.pumpWidget(
-      LanguageScope(
-        child: MaterialApp(
-          theme: ThemeData.dark().copyWith(
-            textTheme: ThemeData.dark().textTheme.apply(fontFamily: 'Mulmaru'),
-          ),
-          home: Scaffold(body: ContentHub(profile: p)),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('cat-gear-slot-nose')));
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    final list = find.byKey(const Key('cat-gear-list-nose'));
-    expect(list, findsOneWidget);
-    final art = find
-        .descendant(of: list, matching: find.byType(Image))
-        .evaluate()
-        .map((e) => ((e.widget as Image).image as AssetImage).assetName)
-        .toSet();
-    expect(art, {
-      for (final set in ['sunshine', 'night', 'bloom'])
-        catGearSet(set).asset(CatGearSlot.nose),
-    });
-    // the wide test font may push the item card onto a later page
-    Future<void> turn(String key) async {
-      final arrow = find.byKey(Key(key));
-      if (arrow.evaluate().isEmpty) return;
-      await t.tap(arrow);
-      await t.pumpAndSettle();
-    }
-
-    Future<bool> reach(Finder f) async {
-      for (var i = 0; i < 4 && f.evaluate().isEmpty; i++) {
-        await turn('game-page-next');
-      }
-      return f.evaluate().isNotEmpty;
-    }
-
-    // the equipped starter is picked first
-    expect(
-      await reach(find.textContaining(catGearSet('sunshine').two)),
-      isTrue,
-    );
-    for (var i = 0; i < 4 && list.evaluate().isEmpty; i++) {
-      await turn('game-page-previous');
-    }
-    await t.tap(find.byKey(ValueKey('cat-gear-item-${night.id}')));
-    await t.pumpAndSettle();
-    expect(await reach(find.textContaining(catGearSet('night').two)), isTrue);
-    expect(t.takeException(), isNull);
-    await t.tap(find.byTooltip('닫기').last);
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-    await t.pumpWidget(const SizedBox());
   });
 }

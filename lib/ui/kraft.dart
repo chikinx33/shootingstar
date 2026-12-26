@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../art/dot_screen.dart';
+import '../art/raster_assets.dart';
+import '../l10n/app_language.dart';
+import 'game_motion.dart';
 import 'game_theme.dart';
 
 /// A sheet of cardboard behind [child]: notched corners, the corrugated cut
@@ -141,22 +144,140 @@ class _KraftPressState extends State<KraftPress> {
 
 /// The slab of cheese the lobby's one big action is cut from.
 class CheeseSlab extends StatelessWidget {
-  const CheeseSlab({super.key, required this.child});
+  const CheeseSlab({super.key, required this.child, this.off = false});
   final Widget child;
+
+  /// Nothing to press: an old, flat piece.
+  final bool off;
 
   @override
   Widget build(BuildContext context) => KraftPress(
-    builder: (pressed) => Padding(
-      padding: EdgeInsets.only(top: pressed ? Dots.cell * 3 : 0),
+    builder: (down) => Padding(
+      padding: EdgeInsets.only(top: down || off ? Dots.cell * 3 : 0),
       child: KraftBox(
-        face: Kraft.cheese,
-        shade: Kraft.cheeseDim,
-        edge: Kraft.cheeseLip,
-        lip: pressed ? 1 : 4,
+        face: off ? Kraft.face : Kraft.cheese,
+        shade: off ? Kraft.shade : Kraft.cheeseDim,
+        edge: off ? Kraft.lip : Kraft.cheeseLip,
+        lip: down || off ? 1 : 4,
         ribs: false,
         holes: true,
         child: child,
       ),
     ),
   );
+}
+
+/// A cardboard key: one word, pressed down under the finger.
+class KraftButton extends StatelessWidget {
+  const KraftButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.face = Kraft.face,
+    this.ink = Kraft.ink,
+    this.height = 48,
+    this.semanticLabel,
+  });
+  final String label;
+  final VoidCallback? onPressed;
+  final Color face, ink;
+  final double height;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onPressed != null,
+    label: tr(semanticLabel ?? label),
+    excludeSemantics: true,
+    onTap: onPressed,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onPressed,
+      child: KraftPress(
+        builder: (down) {
+          final flat = down || onPressed == null;
+          return SizedBox(
+            height: height,
+            child: Padding(
+              padding: EdgeInsets.only(top: flat ? Dots.cell * 2 : 0),
+              child: KraftBox(
+                face: onPressed == null ? Kraft.shade : face,
+                shade: Color.lerp(face, Kraft.lip, .4)!,
+                lip: flat ? 1 : 3,
+                ribs: false,
+                child: Center(
+                  child: Text(
+                    tr(label),
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: GameType.style(
+                      GameType.body,
+                      color: onPressed == null ? Kraft.soft : ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}
+
+/// A sheet of cardboard held up in front of the screen; tapping beside it or
+/// its cross puts it away.
+class KraftSheet extends StatelessWidget {
+  const KraftSheet({super.key, required this.title, required this.child});
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    AppLanguage.watch(context);
+    return PopIn(
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: KraftBox(
+          tape: true,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const SizedBox(width: 48),
+                  Expanded(
+                    child: Text(
+                      tr(title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: GameType.style(GameType.body, color: Kraft.ink),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: tr('닫기'),
+                    onPressed: () => Navigator.pop(context),
+                    icon: const RasterIcon(
+                      Icons.close,
+                      size: 26,
+                      color: Kraft.ink,
+                    ),
+                  ),
+                ],
+              ),
+              Flexible(child: child),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

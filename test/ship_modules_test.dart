@@ -10,14 +10,11 @@ import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/hangar_preset.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/experience_crystals.dart';
-import 'package:shootingstar/ui/module_workshop.dart';
-import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/upgrade_slots.dart';
 import 'package:shootingstar/ui/battle_hud.dart';
 import 'package:shootingstar/ui/battle_statistics.dart';
 
-import 'ui_actions.dart';
 
 GameEngine arena(String mount, {String part = 'gun_vulcan', int level = 3}) =>
     GameEngine(
@@ -321,33 +318,4 @@ void main() {
       expect(report.weapons.any((w) => w.name.contains('발칸 건')), isTrue);
     },
   );
-  testWidgets('small phone unified four slots, picker and mount stats', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 639);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final p = await Profile.load();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(body: ModuleWorkshop(profile: p, embedded: true)),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(GameItemSlot), findsNWidgets(moduleProfiles.length));
-    await tapUi(tester, find.bySemanticsLabel('W1 모듈 편집'));
-    await tester.pumpAndSettle();
-    final id = p.moduleLoadout.parts['W1']!.instanceId;
-    await tapUi(tester, find.byKey(ValueKey('module-item-$id')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('전방 ±15°'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('닫기').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('닫기').last);
-    await tester.pumpAndSettle();
-    await tester.pumpWidget(const SizedBox());
-    p.dispose();
-  });
 }

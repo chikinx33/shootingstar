@@ -26,6 +26,7 @@ import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
+import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
@@ -125,8 +126,7 @@ void main() {
     }
 
     await page('houses', () => CampaignSelector(profile: p));
-    await page('gear', () => ContentHub(profile: p));
-    await page('weapons', () => ContentHub(profile: p, initialPage: 1));
+    await page('gear', () => HangarPage(profile: p));
     await page('chicks', () => ContentHub(profile: p, initialPage: 2));
     await page('craft', () => ContentHub(profile: p, initialPage: 3));
     await page('hangar', () => ShipHangar(profile: p));
@@ -184,11 +184,13 @@ void main() {
 
     await tapped('exchange', () => SupplyShop(profile: p), [find.text('교환')]);
     await tapped('shop', () => SupplyShop(profile: p), [find.text('상점')]);
-    await tapped('gear-popup', () => ContentHub(profile: p), [
-      find.byKey(const Key('cat-gear-slot-nose')),
+    await tapped('gear-popup', () => HangarPage(profile: p), [
+      find.byKey(const Key('hangar-slot-nose')),
+      find.byKey(const Key('hangar-side')),
     ]);
-    await tapped('weapon-popup', () => ContentHub(profile: p, initialPage: 1), [
-      find.byKey(const Key('weapon-slot-W1')),
+    await tapped('weapon-popup', () => HangarPage(profile: p), [
+      find.byKey(const Key('hangar-slot-W1')),
+      find.byKey(const Key('hangar-side')),
     ]);
     await tapped('pause', () => BattleScreen(profile: p), [
       find.byTooltip('일시정지'),

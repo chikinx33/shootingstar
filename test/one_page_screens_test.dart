@@ -8,7 +8,7 @@ import 'package:shootingstar/ui/content_hub.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
 import 'package:shootingstar/ui/delete_account_screen.dart';
 import 'package:shootingstar/ui/guild_screen.dart';
-import 'package:shootingstar/ui/module_workshop.dart';
+import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
@@ -20,13 +20,11 @@ void main() {
     'Account': (p) => AccountScreen(profile: p),
     'Collection': (p) => CollectionScreen(profile: p),
     'ContentHub0': (p) => ContentHub(profile: p),
-    'ContentHub1': (p) => ContentHub(profile: p, initialPage: 1),
-    'ContentHub2': (p) => ContentHub(profile: p, initialPage: 2),
     'ContentHub3': (p) => ContentHub(profile: p, initialPage: 3),
     'ControlSettings': (p) => ControlSettingsScreen(profile: p),
     'DeleteAccount': (p) => DeleteAccountScreen(profile: p),
     'Guild': (p) => GuildScreen(profile: p),
-    'ModuleWorkshop': (p) => ModuleWorkshop(profile: p, embedded: true),
+    'Hangar': (p) => HangarScreen(profile: p),
     'PetBond': (p) => PetBondScreen(profile: p, pet: 0),
     'ProgressBackup': (p) => ProgressBackupScreen(profile: p),
     'Settings': (p) => FlightSettings(profile: p),

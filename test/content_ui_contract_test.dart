@@ -10,8 +10,8 @@ import 'package:shootingstar/data/cat_gear.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/daily_challenge.dart';
 import 'package:shootingstar/main.dart';
+import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/components.dart';
-import 'package:shootingstar/ui/content_hub.dart';
 import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/daily_challenge_screen.dart';
 import 'package:shootingstar/ui/fleet_activity_screen.dart';
@@ -136,21 +136,14 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        await mount(Scaffold(body: ContentHub(profile: p)));
-        // v12.10: the growth screen opens one slot popup (list, details and
-        // equip/upgrade/lock/dismantle tiles) instead of the old inventory
-        // detail with merge; legacy GearItem stock must stay untouched.
+        // growing gear in the hangar leaves the legacy GearItem stock alone
+        await mount(HangarPage(profile: p));
         final nose = p.catGear.equippedIn(CatGearSlot.nose)!;
-        await tap(find.byKey(const Key('cat-gear-slot-nose')));
-        expect(find.byType(GameDialog), findsOneWidget);
-        expect(find.byKey(const Key('cat-gear-list-nose')), findsOneWidget);
-        checkDecisions();
         final cost = nose.upgradeChuru;
-        await tap(find.byKey(const Key('cat-gear-upgrade')));
+        await tap(find.byKey(const Key('hangar-slot-nose')));
+        await tap(find.byKey(const Key('hangar-main')));
         expect(nose.level, 2);
         expect(p.credits, 5000 - cost);
-        await tap(find.byTooltip('닫기').last);
-        expect(find.byType(GameDialog), findsNothing);
         expect(p.inventory.map((g) => g.id).toList(), inventoryIds);
 
         await mount(PetBondScreen(profile: p, pet: 0));

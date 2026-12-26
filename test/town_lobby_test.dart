@@ -11,7 +11,7 @@ import 'package:shootingstar/data/content.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
-import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/fleet_activity_screen.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/town_scene.dart';
@@ -227,7 +227,7 @@ void main() {
     await town();
     await t.tap(find.bySemanticsLabel('내 기체'));
     await arrive();
-    expect(find.byType(ContentHub), findsOneWidget);
+    expect(find.byType(HangarScreen), findsOneWidget);
     await town();
     await t.tap(find.byKey(const Key('lobby-house-name')));
     await arrive();

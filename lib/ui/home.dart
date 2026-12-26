@@ -10,6 +10,7 @@ import 'prologue_screen.dart';
 
 import '../art/game_backdrop.dart';
 import '../art/raster_assets.dart';
+import '../art/hangar_art.dart';
 import '../art/town_art.dart';
 import '../data/profile.dart';
 import 'components.dart';
@@ -28,6 +29,7 @@ import 'content_hub.dart';
 import 'campaign_selector.dart';
 import '../data/guild_client.dart';
 import 'game_theme.dart';
+import 'hangar_screen.dart';
 import 'ship_hangar.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -124,6 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       await Future.wait([
         TownArt.load(p.selectedStage, night: p.nightSortie),
+        HangarArt.load(),
         for (final asset in [
           CatPictures.portraits[p.selectedShip.clamp(0, 2)],
           CurrencyArt.churu,
@@ -233,10 +236,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               children: [
                 Expanded(
-                  child: tab == 0
+                  child: tab == 0 || tab == 2
                       ? Stack(
                           children: [
-                            Positioned.fill(child: _bridge(notch)),
+                            Positioned.fill(
+                              child: tab == 0 ? _bridge(notch) : _hangar(notch),
+                            ),
                             Positioned(
                               left: 0,
                               right: 0,
@@ -275,7 +280,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _page() => switch (tab) {
-    2 => ContentHub(key: const ValueKey('growth'), profile: p),
     5 => ContentHub(
       key: const ValueKey('supply'),
       profile: p,
@@ -335,7 +339,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The three currencies as picture + amount, then settings (the account is
   /// in there). Over the lobby's sky there is no plate behind them.
   Widget _header(double notch) {
-    final Color? sky = tab != 0
+    final Color? sky = tab != 0 && tab != 2
         ? null
         : p.nightSortie
         ? Kraft.tape
@@ -426,6 +430,13 @@ class _HomeScreenState extends State<HomeScreen> {
     onCat: () => _open(ShipHangar(profile: p)),
     onHangar: () => setState(() => tab = 2),
     onNest: () => setState(() => tab = 7),
+  );
+
+  Widget _hangar(double notch) => HangarScreen(
+    key: const ValueKey('hangar-tab'),
+    profile: p,
+    top: notch + 56,
+    onShop: () => setState(() => tab = 5),
   );
 
   Future<void> _settings(BuildContext context) =>

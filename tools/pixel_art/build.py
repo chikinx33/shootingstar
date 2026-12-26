@@ -108,6 +108,8 @@ def main():
     menus()
     import town
     town.bake()
+    import hangar
+    hangar.bake()
     if '--menus' not in sys.argv:
         grounds()
     total = sum(f.stat().st_size for f in ART_ROOT.rglob('*.*'))

@@ -73,6 +73,16 @@ class S:
                 s.a[y0 + j, x0 + i] = g[j, i]
 
 
+class Fine(S):
+    """같은 좌표로 그리되 한 단위를 k칸으로 찍는 판: 큰 그림을 늘리지 않고 새로 찍는다."""
+
+    def __init__(s, w, h, cx, cy, k):
+        super().__init__(round(w * k), round(h * k))
+        yy, xx = np.mgrid[0:s.h, 0:s.w]
+        s.X, s.Y = (xx + .5) / k - cx, (yy + .5) / k - cy
+        s.cx, s.cy = cx * k, cy * k
+
+
 def dots(s, x, y, d, c='U', w=2, h=3):
     """악당 얼굴은 한 색 점눈 둘뿐: 어두운 화면엔 흰 점 U, 밝은 몸엔 까만 점 K.
     눈썹·흰자·눈동자·이빨은 그리지 않는다 (docs/REBUILD_DESIGN.md '악당 얼굴')."""
@@ -330,12 +340,13 @@ SETS = dict(sunshine=dict(I='R', i='r', j='H'), night=dict(I='l', i='a', j='L'),
 SHIP_W, SHIP_H, SHIP_X, SHIP_Y = 37, 48, 18.5, 20.5
 
 
-def ship_layers(hull):
-    """부품 id → 기체 중심 기준 그림. 위치는 assets/data/ship_layouts.json 장착점과 맞춘다."""
+def ship_layers(hull, zoom=1):
+    """부품 id → 기체 중심 기준 그림. 위치는 assets/data/ship_layouts.json 장착점과 맞춘다.
+    zoom > 1이면 그 배수만큼 촘촘한 큰 그림(격납고): 조종석에는 얼굴 대신 빈 유리만 둔다."""
     out = {}
 
     def new():
-        return S(SHIP_W, SHIP_H, SHIP_X, SHIP_Y)
+        return S(SHIP_W, SHIP_H, SHIP_X, SHIP_Y) if zoom == 1 else Fine(SHIP_W, SHIP_H, SHIP_X, SHIP_Y, zoom)
 
     def keep(name, s, colors=None):
         out[name] = recolor(s.a, {**HULLS[hull], **(colors or {})})
@@ -356,7 +367,8 @@ def ship_layers(hull):
         f = recolor(f, dict(O='Z', D='z', W='Z'))
     c = S(SHIP_W, SHIP_H, SHIP_X, SHIP_Y)
     c.win(0, -2.5, f)
-    out['canopy'][c.a != '.'] = c.a[c.a != '.']
+    if zoom == 1:
+        out['canopy'][c.a != '.'] = c.a[c.a != '.']
 
     for name, colors in SETS.items():
         s = new()                                                # 기수: 귀 달린 앞머리

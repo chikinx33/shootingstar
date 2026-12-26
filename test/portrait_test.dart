@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/tabs.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/main.dart';
@@ -47,13 +46,10 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.tap(find.text('격납고'));
         await settleScreen(tester);
-        // v12.10: growth is one gear/weapon screen plus inline chick pets.
-        for (final label in ['장비', '무기', '기체']) {
-          final chip = tabWithText(label).first;
-          expect(tester.getRect(chip).right, lessThanOrEqualTo(size.width));
-          // Larger readable navigation may occupy more height than the old 230px cap.
-          // It must still leave at least half the short screen for page content.
-          expect(tester.getRect(chip).bottom, lessThan(size.height / 2));
+        for (final key in ['hangar-main', 'hangar-side', 'hangar-slot-S1']) {
+          final part = tester.getRect(find.byKey(Key(key)));
+          expect(part.right, lessThanOrEqualTo(size.width));
+          expect(part.bottom, lessThan(size.height - 64));
         }
         expect(tester.takeException(), isNull);
         await tester.tap(find.text('동네').last);

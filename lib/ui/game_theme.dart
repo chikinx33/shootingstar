@@ -232,12 +232,30 @@ abstract final class Kraft {
   static const cheeseDim = Color(0xFFEE8420), cheeseLip = Color(0xFFB8502C);
   static const tomato = Color(0xFFE83A48), leaf = Color(0xFF3F8F58);
   static const white = Color(0xFFFFFFFF), dark = Color(0xFF1A1236);
+
+  /// Behind a part in its box: common, fine, rare, epic, legendary; [plain]
+  /// for parts without a rarity.
+  static const rarity = [
+    Color(0xFFBCB4C8),
+    Color(0xFF7CC454),
+    Color(0xFF62B0F0),
+    Color(0xFFB48AE4),
+    Color(0xFFFFC23C),
+  ];
+  static const plain = Color(0xFF8CB8A4);
+
+  /// Better than what is on, not enough to pay, an empty place.
+  static const good = Color(0xFF1F7440), lack = Color(0xFFB01030);
+  static const hole = Color(0x661A1236);
 }
 
 /// Colours of the lobby's street that are not in its pictures.
 abstract final class GameTown {
   /// The sky above (and until) its picture.
   static const daySky = Color(0xFF4AA4F0), nightSky = Color(0xFF0A0C2C);
+
+  /// The hangar's roof below its picture.
+  static const dayRoof = Color(0xFFE06A4A), nightRoof = Color(0xFF7A4078);
 
   /// Over a house that cannot be reached yet.
   static const unlit = Color(0x99182048);

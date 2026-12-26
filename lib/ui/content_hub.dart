@@ -17,18 +17,16 @@ import 'reward_popup.dart';
 import 'pet_bond_screen.dart';
 import 'catalog_screens.dart';
 import 'item_slots.dart';
-import 'cat_gear_screen.dart';
 import 'game_decor.dart';
 import 'game_layout.dart';
 import 'game_theme.dart';
-import 'module_workshop.dart';
 import '../art/raster_assets.dart';
 
 class ContentHub extends StatefulWidget {
   const ContentHub({
     super.key,
     required this.profile,
-    this.initialPage = 0,
+    this.initialPage = 2,
     this.showNavigation = true,
   });
   final Profile profile;
@@ -93,33 +91,15 @@ class _ContentHubState extends State<ContentHub> {
     AppLanguage.watch(context);
     return Column(
       children: [
-        // v12.21 lobby template: header row, then the three pages
+        // the chicks live in their own nest, the craft in the hangar
         if (widget.showNavigation) ...[
-          // the chicks live in their own nest, the craft in the hangar
-          if (page == 2)
-            const LobbyPageHeader(title: '병아리 둥지', mascot: Mascot.hangar)
-          else ...[
-            const LobbyPageHeader(title: '격납고', mascot: Mascot.hangar),
-            CatalogTabs(
-              labels: const ['장비', '무기', '기체'],
-              selected: page == 5 ? 2 : page,
-              onSelected: (i) {
-                p.refreshContentClock(DateTime.now());
-                setState(() => page = i == 2 ? 5 : i);
-              },
-            ),
-          ],
+          const LobbyPageHeader(title: '병아리 둥지', mascot: Mascot.hangar),
         ],
         Expanded(
-          // v12.10.1: equipment and weapons are one screen whose slots swap
-          child: page <= 1
-              ? CatGearScreen(profile: p, weapons: page == 1)
-              : page == 2
+          child: page == 2
               ? petsPage()
               : page == 3
               ? SupplyShop(profile: p)
-              : page == 5
-              ? ModuleWorkshop(profile: p, embedded: true, slots: false)
               : SeasonMailbox(profile: p),
         ),
       ],

@@ -43,10 +43,6 @@
   "colors": 0,
   "materialWidgets": 0
  },
- "lib/ui/cat_gear_screen.dart": {
-  "colors": 1,
-  "materialWidgets": 0
- },
  "lib/ui/catalog_screens.dart": {
   "colors": 1,
   "materialWidgets": 0
@@ -165,10 +161,6 @@
  },
  "lib/ui/lobby_cat_hero.dart": {
   "colors": 1,
-  "materialWidgets": 0
- },
- "lib/ui/module_workshop.dart": {
-  "colors": 0,
   "materialWidgets": 0
  },
  "lib/ui/pet_bond_screen.dart": {

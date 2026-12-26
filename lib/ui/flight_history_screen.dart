@@ -15,7 +15,7 @@ import '../art/game_icons.dart';
 import 'battle_statistics.dart' show damageSourceLabel;
 import 'components.dart';
 import 'item_slots.dart';
-import 'module_workshop.dart';
+import 'hangar_screen.dart';
 import 'game_theme.dart';
 
 class FlightHistoryScreen extends StatelessWidget {
@@ -168,26 +168,11 @@ class FlightHistoryScreen extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             GameActionButton(
-              label: '영구 연구 보기',
+              label: '격납고 가기',
               onPressed: audible(
                 () => Navigator.of(dialog).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => Scaffold(
-                      appBar: GameAppBar(
-                        title: Text(tr('영구 연구'), textAlign: TextAlign.center),
-                      ),
-                      body: ModuleWorkshop(profile: profile, embedded: true),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            GameActionButton(
-              label: '주무기 강화 보기',
-              onPressed: audible(
-                () => Navigator.of(dialog).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ModuleWorkshop(profile: profile),
+                    builder: (_) => HangarPage(profile: profile),
                   ),
                 ),
               ),

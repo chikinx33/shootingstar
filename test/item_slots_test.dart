@@ -7,7 +7,6 @@ import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/evolution_codex.dart';
-import 'package:shootingstar/ui/module_workshop.dart';
 import 'package:shootingstar/ui/hangar_presets.dart';
 import 'package:shootingstar/ui/game_ui.dart';
 
@@ -53,10 +52,8 @@ void main() {
         // card over two-column product cards and the chicks a fixed 3 x 3.
 
         for (final (child, prepare) in <(Widget, Future<void> Function()?)>[
-          (ModuleWorkshop(profile: p), null),
           (ShipHangar(profile: p), null),
           (const EvolutionCodex(), null),
-          (ModuleWorkshop(profile: p, embedded: true), null),
           (HangarPresets(profile: p), null),
         ]) {
           await mount(child);

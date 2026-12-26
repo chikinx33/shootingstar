@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
-import 'module_workshop.dart';
+import 'flight_history_screen.dart';
+import 'hangar_presets.dart';
+import 'supporter_screen.dart';
 
 import 'package:flutter/material.dart';
 
@@ -21,7 +23,6 @@ import 'components.dart';
 import 'item_slots.dart';
 import 'cat_pictures.dart';
 import 'game_theme.dart';
-import '../art/raster_assets.dart';
 
 /// Guardian cat + craft selection (v12.9 redesign, user 2026-10-25: the
 /// old screen was three tiny jet cards on an empty page). The focused cat
@@ -50,17 +51,28 @@ class _ShipHangarState extends State<ShipHangar> {
       appBar: GameAppBar(
         title: Text(tr('기체 선택'), textAlign: TextAlign.center),
         actions: [
-          IconButton(
-            tooltip: tr('조합형 기체 설계'),
-            icon: const RasterIcon(Icons.design_services),
-            onPressed: audible(
-              () => Navigator.push(
+          PopupMenuButton<String>(
+            tooltip: tr('격납고 메뉴'),
+            onOpened: audible(() {}),
+            onCanceled: audible(() {}, cue: 'back'),
+            onSelected: audibleChange((value) {
+              final page = switch (value) {
+                '편성' => HangarPresets(profile: p),
+                '출격 기록' => FlightHistoryScreen(profile: p),
+                _ => SupporterScreen(profile: p),
+              };
+              Navigator.push(
                 context,
-                MaterialPageRoute<void>(
-                  builder: (_) => ModuleWorkshop(profile: p),
+                MaterialPageRoute<void>(builder: (_) => page),
+              );
+            }),
+            itemBuilder: (_) => [
+              for (final item in ['편성', '출격 기록', '후원 외형'])
+                PopupMenuItem(
+                  value: item,
+                  child: Text(tr(item), textAlign: TextAlign.center),
                 ),
-              ),
-            ),
+            ],
           ),
         ],
       ),

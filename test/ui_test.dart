@@ -9,7 +9,6 @@ import 'package:shootingstar/app_version.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/battle_painter.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/module_workshop.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 
 void main() {
@@ -42,14 +41,10 @@ void main() {
     expect(find.text(AppVersion.label), findsOneWidget);
     await tapUi(tester, find.byTooltip('닫기').last);
     await settleScreen(tester);
-    // v13: 격납고 > 기체 is the embedded workshop without the weapon bays
-    // (those live in 격납고 > 무기); its 기체 선택 opens the ship hangar.
+    // the hangar starts with the craft picked, so its side key changes it
     await tester.tap(find.bySemanticsLabel('격납고'));
     await settleScreen(tester);
-    await tapUi(tester, find.text('기체').last);
-    await settleScreen(tester);
-    expect(find.byType(ModuleWorkshop), findsOneWidget);
-    await tapUi(tester, find.text('기체 선택'));
+    await tapUi(tester, find.byKey(const Key('hangar-side')));
     await settleScreen(tester);
     expect(find.byType(ShipHangar), findsOneWidget);
     expect(tester.takeException(), isNull);

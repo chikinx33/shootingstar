@@ -24,7 +24,7 @@ import 'ship_part_editor_screen.dart';
 import '../game/presentation_replay.dart';
 import 'collection_screen.dart';
 import 'hangar_presets.dart';
-import 'module_workshop.dart';
+import 'hangar_screen.dart';
 import 'fleet_activity_screen.dart';
 import 'daily_challenge_screen.dart';
 import 'evolution_codex.dart';
@@ -120,11 +120,8 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       '연출 즉시 재현',
     ],
     [
-      '주무기 소유·강화',
-      '장비 장착·성장',
+      '격납고',
       '펫 성장·각성',
-      '기술 부품',
-      '영구 진화 연구',
       '아이템 직접 지급',
       '수집품',
       '출격 편성',
@@ -133,7 +130,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
   ];
   static const shortMenus = [
     ['무기·기체', '레벨·주포', '스킬·시너지', '보스·편대', '성능·연출', '연출 재현'],
-    ['주무기', '장비', '펫', '기술 부품', '영구 연구', '아이템 지급', '수집품', '편성'],
+    ['격납고', '펫', '아이템 지급', '수집품', '편성'],
     ['보급', '도전', '출석·보상', '시즌·우편', '진화 도감'],
   ];
   int group = 0, menu = 0, preset = 0, spec = 0, rank = 2, gearLevel = 0;
@@ -361,7 +358,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
                 ),
               ),
               Expanded(
-                child: group == 0 || (group == 1 && menu == 5)
+                child: group == 0 || (group == 1 && menu == 2)
                     ? content()
                     : Semantics(
                         container: true,
@@ -459,15 +456,26 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
     }
     if (group == 1) {
       return switch (menu) {
-        0 => ModuleWorkshop(profile: p),
+        // its own screen like the collection below
+        0 => GamePages(
+          children: [
+            GameActionButton(
+              label: '격납고 가기',
+              onPressed: audible(
+                () => Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => HangarPage(profile: p),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         1 => ContentHub(profile: p, showNavigation: false),
-        2 => ContentHub(profile: p, initialPage: 1, showNavigation: false),
-        3 => ContentHub(profile: p, initialPage: 2, showNavigation: false),
-        4 => ModuleWorkshop(profile: p, embedded: true),
-        5 => GamePages(children: grantFields()),
+        2 => GamePages(children: grantFields()),
         // its own screen (title bar, tabs, pages) would leave a 60px page
         // under the developer headers on a small phone: open it full size
-        6 => GamePages(
+        3 => GamePages(
           children: [
             GameActionButton(
               label: '수집품 화면 열기',

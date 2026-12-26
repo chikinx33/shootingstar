@@ -5,11 +5,9 @@ import 'package:shootingstar/art/game_art.dart';
 import 'package:shootingstar/art/menu_art.dart';
 import 'package:shootingstar/art/raster_assets.dart';
 import 'package:shootingstar/data/profile.dart';
-import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/flight_coach.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/module_workshop.dart';
 
 import 'ui_actions.dart';
 
@@ -91,70 +89,6 @@ void main() {
       );
     });
   });
-  for (final size in const [
-    Size(360, 639),
-    Size(360, 640),
-    Size(360, 779),
-    Size(360, 800),
-  ]) {
-    for (final scale in [1.0]) {
-      testWidgets(
-        'preparation board keeps airframe and module slots reachable $size/$scale',
-        (tester) async {
-          tester.view.physicalSize = size;
-          tester.view.devicePixelRatio = 1;
-          addTearDown(tester.view.resetPhysicalSize);
-          addTearDown(tester.view.resetDevicePixelRatio);
-          SharedPreferences.setMockInitialValues({});
-          final p = await Profile.load();
-          await tester.pumpWidget(
-            MaterialApp(
-              theme: ThemeData.dark(),
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              ),
-              home: Scaffold(
-                body: SafeArea(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 104),
-                      Expanded(
-                        child: ModuleWorkshop(profile: p, embedded: true),
-                      ),
-                      const SizedBox(height: 88),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          // v12.9.2: the cat is the pilot, so there is no pilot choice; the
-          // board is the module workshop with the airframe's mounts (v12.11).
-          for (final label in ['기체 선택', '기체 정보']) {
-            await revealUi(tester, find.text(label));
-            expect(find.text(label).hitTestable(), findsOneWidget);
-          }
-          for (final mount in moduleProfiles) {
-            final slot = find.bySemanticsLabel('${mount.id} 모듈 편집');
-            await revealUi(tester, slot.last);
-            expect(slot.last.hitTestable(), findsOneWidget);
-          }
-          await tapUi(tester, find.bySemanticsLabel('W1 모듈 편집').last);
-          await tester.pumpAndSettle();
-          expect(find.text('W1 · ${moduleProfiles.first.name}'), findsWidgets);
-          expect(p.credits, 150);
-          expect(p.blueprints, 0);
-          expect(tester.takeException(), isNull);
-          await tester.pumpWidget(const SizedBox());
-          p.dispose();
-        },
-      );
-    }
-  }
   testWidgets('defeat cause and next action remain reachable at small phone', (
     tester,
   ) async {
