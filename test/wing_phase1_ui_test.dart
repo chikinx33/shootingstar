@@ -7,8 +7,6 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
 
-import 'ui_actions.dart';
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -66,18 +64,12 @@ void main() {
         await tester.tap(card);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 2100));
-        await tester.tap(find.byTooltip('전투 정보'));
-        await tester.pump(const Duration(milliseconds: 300));
-        // v12.17: the cat main gun is a tag (no 주포 특화 any more).
-        await revealUi(tester, find.textContaining('정밀 냥냥포'));
-        expect(find.textContaining('정밀 냥냥포'), findsOneWidget);
-        await tapUi(tester, find.byTooltip('전투 정보 닫기').last);
-        await tester.pump(const Duration(milliseconds: 300));
         final hud = tester.getRect(find.byKey(const Key('battle-hud-panel')));
         final field = tester.getRect(
           find.byKey(const Key('battle-playing-viewport')),
         );
-        expect(field.top, greaterThanOrEqualTo(hud.bottom));
+        expect(field.top, 0);
+        expect(hud.top, field.top);
         expect(field.height, greaterThan(100));
         expect(g.choices, isEmpty);
         expect(tester.takeException(), isNull);

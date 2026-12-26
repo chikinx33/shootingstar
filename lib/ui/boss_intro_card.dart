@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../art/toon_assets.dart';
+import '../art/dot_screen.dart';
 import '../data/campaign.dart';
 import '../l10n/app_language.dart';
-import 'game_decor.dart';
-import 'game_info.dart';
 import 'game_theme.dart';
+import 'sky_text.dart';
 
-/// Slides in when a Vacuum Empire commander arrives: portrait, name and a
-/// one-line taunt. Never takes input, so steering is not interrupted.
+/// A commander arrives: its name crosses the sky and is gone. The boss itself
+/// is right there, so there is no portrait and nothing covers the fight.
 class BossIntroCard extends StatefulWidget {
   const BossIntroCard({super.key, required this.world, required this.arrival});
 
   final int world;
 
-  /// Changes on every arrival so the card replays for each commander.
+  /// Changes on every arrival so the name crosses for each commander.
   final int arrival;
+
+  static const crossing = Duration(milliseconds: 1400);
 
   @override
   State<BossIntroCard> createState() => _BossIntroCardState();
@@ -25,7 +26,7 @@ class _BossIntroCardState extends State<BossIntroCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _show = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3200),
+    duration: BossIntroCard.crossing,
   );
 
   @override
@@ -48,6 +49,13 @@ class _BossIntroCardState extends State<BossIntroCard>
     super.dispose();
   }
 
+  /// In dots from the middle: rushes in, drifts past, rushes out.
+  static double _at(double t) => t < .18
+      ? 6 + 134 * (1 - Curves.easeOutCubic.transform(t / .18))
+      : t > .84
+      ? -6 - 134 * Curves.easeInCubic.transform((t - .84) / .16)
+      : 6 - 12 * (t - .18) / .66;
+
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -58,53 +66,24 @@ class _BossIntroCardState extends State<BossIntroCard>
         builder: (context, child) {
           final t = _show.value;
           if (t <= 0 || t >= 1) return const SizedBox.shrink();
-          // in 0-.12, hold, out .88-1
-          final slide = t < .12
-              ? Curves.easeOutBack.transform(t / .12)
-              : t > .88
-              ? 1 - Curves.easeIn.transform((t - .88) / .12)
-              : 1.0;
-          return Opacity(
-            opacity: slide.clamp(0, 1),
-            child: Transform.translate(
-              offset: Offset((1 - slide) * -220, 0),
-              child: child,
+          return CustomPaint(
+            painter: _GustPainter(t),
+            child: Align(
+              alignment: const Alignment(0, -.16),
+              child: Transform.translate(
+                offset: Offset(_at(t).roundToDouble() * Dots.cell, 0),
+                child: child,
+              ),
             ),
           );
         },
-        // v12.15 (mobile boss warning): the fortress itself, big, over a
-        // red "보스 출현" tag, its name in outlined lettering and the taunt
-        // in a speech bubble.
-        child: Align(
-          alignment: const Alignment(0, -.55),
-          child: Container(
-            key: const Key('boss-intro-card'),
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            constraints: const BoxConstraints(maxWidth: 340),
-            decoration: BoxDecoration(
-              color: const Color(0xEE2A1640),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFFF4D9A), width: 3),
-              boxShadow: const [
-                BoxShadow(color: Color(0x88000000), offset: Offset(0, 16 / 3)),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const GameTag('보스 출현 · 진공 제국 사령관', tone: GameTone.danger),
-                const SizedBox(height: 4),
-                ToonTile('bosses', w, size: 112),
-                GameLettering(
-                  bossNames[w],
-                  size: 24,
-                  colors: const [GameColors.textOnDark, Color(0xFFFF5FA8)],
-                ),
-                const SizedBox(height: 6),
-                GameQuote(bossTaunts[w]),
-              ],
-            ),
+        child: Padding(
+          key: const Key('boss-intro-card'),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SkyText(
+            bossNames[w],
+            size: GameType.title,
+            color: Kraft.cheeseLit,
           ),
         ),
       ),
@@ -112,8 +91,38 @@ class _BossIntroCardState extends State<BossIntroCard>
   }
 }
 
-/// After each commander falls, the Vacuum King cuts in on the comms — a
-/// shadowy silhouette and one grumble. Never takes input.
+/// The wind the name comes on.
+class _GustPainter extends CustomPainter {
+  _GustPainter(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final cols = size.width / Dots.cell;
+    final y = (size.height / Dots.cell * .42).roundToDouble();
+    final paint = Paint()
+      ..isAntiAlias = false
+      ..color = Kraft.tape;
+    c.save();
+    c.scale(Dots.cell);
+    for (final (row, long, late) in const [
+      (-13.0, 34.0, .0),
+      (-9.0, 20.0, .1),
+      (11.0, 28.0, .05),
+      (15.0, 40.0, .14),
+    ]) {
+      final x = cols * (1.2 - (t * 1.7 - late) * 1.5);
+      c.drawRect(Rect.fromLTWH(x.roundToDouble(), y + row, long, 1), paint);
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GustPainter old) => old.t != t;
+}
+
+/// After each commander falls, the Vacuum King grumbles over the wreck: a
+/// flickering silhouette and one line. The controls are at rest just then.
 class VacuumKingTransmission extends StatefulWidget {
   const VacuumKingTransmission({super.key, required this.defeat});
 
@@ -135,7 +144,7 @@ class _VacuumKingTransmissionState extends State<VacuumKingTransmission>
     with SingleTickerProviderStateMixin {
   late final AnimationController _show = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 3000),
+    duration: const Duration(milliseconds: 2500),
   );
 
   @override
@@ -162,52 +171,28 @@ class _VacuumKingTransmissionState extends State<VacuumKingTransmission>
         animation: _show,
         builder: (context, child) {
           final t = _show.value;
-          if (t <= 0 || t >= 1) return const SizedBox.shrink();
-          final fade = t < .1 ? t / .1 : (t > .85 ? (1 - t) / .15 : 1.0);
-          return Opacity(opacity: fade.clamp(0, 1), child: child);
+          // a bad signal: it blinks on, and blinks off
+          final gone = (t < .08 || t > .92) && (t * 50).floor().isEven;
+          if (t <= 0 || t >= 1 || gone) return const SizedBox.shrink();
+          return child!;
         },
         child: Align(
-          alignment: const Alignment(0, .55),
-          child: Container(
+          alignment: const Alignment(0, -.1),
+          child: Padding(
             key: const Key('vacuum-king-transmission'),
-            margin: const EdgeInsets.symmetric(horizontal: 14),
-            padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
-            constraints: const BoxConstraints(maxWidth: 380),
-            decoration: BoxDecoration(
-              color: const Color(0xEE12061E),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFF9B4DFF), width: 2),
-            ),
-            child: Row(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // a shadowy, flickering silhouette: the King never shows fully
-                Opacity(
-                  opacity: .85,
-                  child: Image.asset(
-                    'assets/art/story_v11/vacuum_king.webp',
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.contain,
-                  ),
+                Image.asset(
+                  'assets/art/story_v11/vacuum_king.webp',
+                  width: 64,
+                  height: 80,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.none,
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const GameTag('흡입대왕 바큠 · 통신', tone: GameTone.danger),
-                      Text(
-                        tr(line),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameType.compact,
-                          color: GameColors.textOnDark,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                const SizedBox(height: 8),
+                SkyText(line),
               ],
             ),
           ),

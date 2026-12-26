@@ -804,13 +804,13 @@ class _HangarScreenState extends State<HangarScreen>
     final empty = _slot != null && spare == null && on == null;
     final Widget main;
     if (spare != null) {
-      main = _CheeseButton(
+      main = CheeseButton(
         key: const Key('hangar-main'),
         label: '붙이기',
         onPressed: () => _attach(spare),
       );
     } else if (empty) {
-      main = _CheeseButton(
+      main = CheeseButton(
         key: const Key('hangar-main'),
         label: '상점 가기',
         onPressed: widget.onShop == null ? null : audible(widget.onShop),
@@ -820,7 +820,7 @@ class _HangarScreenState extends State<HangarScreen>
       final maxed = level >= (on?.maxLevel ?? 40);
       final churu = on?.gear?.upgradeChuru ?? p.moduleUpgradeCredits(level);
       final dust = on?.gear?.upgradeStardust ?? p.moduleUpgradePlans(level);
-      main = _CheeseButton(
+      main = CheeseButton(
         key: const Key('hangar-main'),
         label: maxed ? '최고 레벨' : '강화',
         price: maxed
@@ -900,78 +900,6 @@ List<(String, double, String Function(double))> hangarStats(
     ('발사 수', s.count.toDouble(), (v) => '${v.round()}'),
     if (s.pierce > 0) ('관통', s.pierce.toDouble(), (v) => '+${v.round()}'),
   ];
-}
-
-/// The big cheese button with its price beside the word.
-class _CheeseButton extends StatelessWidget {
-  const _CheeseButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.price = const [],
-  });
-  final String label;
-  final VoidCallback? onPressed;
-
-  /// Picture, name, amount, and whether there is enough of it.
-  final List<(String, String, int, bool)> price;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    enabled: onPressed != null,
-    label: [
-      tr(label),
-      for (final (_, name, amount, _) in price) '${tr(name)} $amount',
-    ].join(' · '),
-    excludeSemantics: true,
-    onTap: onPressed,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onPressed,
-      child: CheeseSlab(
-        off: onPressed == null,
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  tr(label),
-                  maxLines: 1,
-                  softWrap: false,
-                  textAlign: TextAlign.center,
-                  style: GameType.style(GameType.title, color: Kraft.ink),
-                ),
-                for (final (image, _, amount, enough) in price) ...[
-                  const SizedBox(width: 10),
-                  Image.asset(
-                    image,
-                    width: 26,
-                    height: 26,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '$amount',
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    style: GameType.style(
-                      GameType.body,
-                      color: enough ? Kraft.ink : Kraft.lack,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 /// One piece up close: its numbers, its set, and what is done rarely

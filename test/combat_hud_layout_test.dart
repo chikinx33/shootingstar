@@ -88,7 +88,7 @@ void main() {
           );
           expect(notice.top, greaterThanOrEqualTo(field.top));
           expect(notice.bottom, lessThanOrEqualTo(field.bottom));
-          expect(field.height, greaterThan(size.height * .75));
+          expect(field, Offset.zero & size);
           expect(find.textContaining('슬로모션 5%'), findsNothing);
           expect(find.textContaining('손을 떼어'), findsNothing);
           expect(
@@ -113,31 +113,6 @@ void main() {
             tester.getRect(find.byKey(const Key('battle-playing-viewport'))),
             field,
           );
-          final before = game.combatTime;
-          await tester.tap(find.byTooltip('전투 정보'));
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(game.paused, isTrue);
-          await tester.pump(const Duration(milliseconds: 500));
-          expect(game.combatTime, before);
-          expect(find.text('전투 정보'), findsOneWidget);
-          for (final type in ['weapon', 'passive']) {
-            expect(
-              tester.getSize(find.byKey(ValueKey('combat-$type-label'))).height,
-              lessThan(30),
-            );
-            for (var slot = 0; slot < 6; slot++) {
-              final box = tester.getSize(
-                find.byKey(ValueKey('combat-slot-$type-$slot')),
-              );
-              expect(box.height, closeTo(34, .01));
-              // These are decorative 28px slots inside the padded info dialog.
-              expect(box.width, greaterThanOrEqualTo(34));
-            }
-          }
-          expect(tester.takeException(), isNull);
-          await tester.tap(find.byTooltip('전투 정보 닫기'));
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(game.paused, isFalse);
           await tester.tap(find.byTooltip('일시정지'));
           await tester.pump(const Duration(milliseconds: 100));
           expect(find.text('계속 비행'), findsOneWidget);

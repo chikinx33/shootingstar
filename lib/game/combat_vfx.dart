@@ -240,13 +240,16 @@ abstract final class CombatVfx {
             CombatCueKind.evolution => 'EVOLUTION',
             CombatCueKind.level => 'LEVEL UP',
             CombatCueKind.synergy => 'SYNERGY',
-            CombatCueKind.ultimate => '항성포',
+            // the banner and the notice line say these
+            CombatCueKind.ultimate => '',
             CombatCueKind.victory => '항로 확보',
             CombatCueKind.defeat => '비행 종료',
             CombatCueKind.pilot => '능력 발동',
-            _ => v.source == 'open' ? 'CORE OPEN' : 'PHASE',
+            _ => v.source == 'open' ? 'CORE OPEN' : '',
           };
-          _label(c, text, at - Offset(0, 55 + t * 12), fade, tone);
+          if (text.isNotEmpty) {
+            _label(c, text, at - Offset(0, 55 + t * 12), fade, tone);
+          }
       }
     }
   }

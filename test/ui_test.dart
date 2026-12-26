@@ -71,7 +71,8 @@ void main() {
             .byWidgetPredicate(
               (w) =>
                   w is ConstrainedBox &&
-                  (w.constraints.maxWidth == 344 ||
+                  (w.constraints.maxWidth == 328 ||
+                      w.constraints.maxWidth == 344 ||
                       w.constraints.maxWidth == 360),
             )
             .last,

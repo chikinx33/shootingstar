@@ -199,9 +199,6 @@ void main() {
       find.byTooltip('일시정지'),
       find.text('통계'),
     ]);
-    await tapped('info', () => BattleScreen(profile: p), [
-      find.byTooltip('전투 정보'),
-    ]);
     if (wanted('reward')) {
       showDialog<void>(
         context: nav.context,

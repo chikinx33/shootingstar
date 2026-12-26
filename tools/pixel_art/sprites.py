@@ -504,11 +504,18 @@ def gear():
 
 
 ICONS = dict(                                                    # 상단 표시 (절반 크기 칸으로 그린다)
-    heart='_KKK_KKK_ KRRRKRRRK KRHRRRRrK KRHRRRRrK KRRRRRRrK _KRRRRrK_ __KRRrK__ ___KrK___ ____K____',
-    pause='KKKK_KKKK KWWK_KWWK KWWK_KWWK KWWK_KWWK KWWK_KWWK KWWK_KWWK KWWK_KWWK KwwK_KwwK KKKK_KKKK',
-    book='KKKKK_KKKKK KWWWWKWWWWK KWnnWKWnnWK KWWWWKWWWWK KWnnWKWnnWK KWWWWKWWWWK KWnnWKWnnWK KWWWWKWWWWK KKKKKRKKKKK ____KRK____ ____K_K____',
     sun='____K____ _K__T__K_ __KTTTK__ __T111T__ KTT1W1TTK __T111T__ __KTTTK__ _K__T__K_ ____K____',
     moon='__KKKK___ _K22K____ K22K_____ K2TK_____ K22K___K_ K222KKK2K _K22222K_ __KTTTK__ ___KKK___')
+
+HUD = {                                                          # 전투 화면 표시: 한 칸이 화면의 한 칸이다
+    'hud-heart': '__KKK_KKK__ _KRRRKRRRK_ KRHHRRRRRrK KRHRRRRRRrK KRRRRRRRRrK _KRRRRRRrK_ __KRRRRrK__ ___KRRrK___ ____KrK____ _____K_____',
+    'hud-hollow': '__KKK_KKK__ _KVVVKVVVK_ KVVVVVVVVVK KVVVVVVVVVK KVVVVVVVVVK _KVVVVVVVK_ __KVVVVVK__ ___KVVVK___ ____KVK____ _____K_____',
+    'hud-white': '__KKK_KKK__ _KWWWKWWWK_ KWWWWWWWWWK KWWWWWWWWWK KWWWWWWWWWK _KWWWWWWWK_ __KWWWWWK__ ___KWWWK___ ____KWK____ _____K_____',
+    'hud-paw': '____KKK_KKK____ ___KTTTKTTTK___ _KKKTTTKTTTKKK_ KTTKTTTKTTTKTTK KTTTKKKKKKKTTTK KTTTKTTTTTKTTTK _KKKTTTTTTTKKK_ __KTTTTTTTTTK__ __KTTTTTTTTTK__ __KTTTTTTTTtK__ ___KTTtttTtK___ ____KKKKKKK____',
+    'hud-paw-lit': '____KKK_KKK____ ___KWW1KWW1K___ _KKKW11KW11KKK_ KWWK111K111KWWK KW11KKKKKKKW11K KTTTKWW11TKTTTK _KKKWW1111TKKK_ __KWW111111TK__ __KW1111111TK__ __K111111TTTK__ ___K1TTTTTTK___ ____KKKKKKK____',
+    'hud-paw-hollow': '____KKK_KKK____ ___KnnnKnnnK___ _KKKnnnKnnnKKK_ KnnKnnnKnnnKnnK KnnnKKKKKKKnnnK KnnnKnnnnnKnnnK _KKKnnnnnnnKKK_ __KnnnnnnnnnK__ __KnnnnnnnnnK__ __KnnnnnnnnnK__ ___KnnnnnnnK___ ____KKKKKKK____',
+    'hud-pause': 'KKKKK_KKKKK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KwwwK_KwwwK KKKKK_KKKKK',
+}
 
 
 def everything():
@@ -541,6 +548,8 @@ def everything():
         add(f'gear-{k}', a)
     for k, g in ICONS.items():
         add(f'icon-{k}', rows(g))
+    for k, g in HUD.items():
+        add(k, rows(g))
     return out
 
 

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_language.dart';
+import '../art/dot_screen.dart';
 import 'game_theme.dart';
+import 'sky_text.dart';
 
-/// v12 weapon ultimate: a gold name banner over the slowed-down battle
-/// while the weapon transforms. [t] runs 1 → 0.
+/// The name of an ultimate, stamped on the slowed-down battle. [t] runs 1 → 0.
 class UltimateBanner extends StatelessWidget {
   const UltimateBanner({super.key, required this.name, required this.t});
   final String name;
@@ -12,46 +12,18 @@ class UltimateBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final show = (t > .85 ? (1 - t) / .15 : t / .25).clamp(0.0, 1.0);
+    // white and a step high for two beats, then it sits; it blinks away
+    final landing = t > .94;
+    if (t < .12 && (t * 60).floor().isEven) return const SizedBox.shrink();
     return IgnorePointer(
       child: Align(
-        alignment: const Alignment(0, -.35),
-        child: Opacity(
-          opacity: show,
-          child: Transform.scale(
-            scale: .8 + .2 * show,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-              decoration: BoxDecoration(
-                color: GameColors.goldSoft,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: GameColors.goldShadow, width: 3),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x99FFC85C), spreadRadius: 16 / 3),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    tr('궁극 변신!'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameType.caption,
-                      color: GameColors.goldShadow,
-                    ),
-                  ),
-                  Text(
-                    tr(name),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameType.display,
-                      color: GameColors.goldShadow,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+        alignment: const Alignment(0, -.2),
+        child: Transform.translate(
+          offset: Offset(0, landing ? -3 * Dots.cell : 0),
+          child: SkyTitle(
+            name,
+            over: '궁극 변신!',
+            color: landing ? Kraft.white : Kraft.cheeseLit,
           ),
         ),
       ),

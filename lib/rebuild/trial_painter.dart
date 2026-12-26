@@ -478,16 +478,16 @@ class TrialPainter {
       DotArt.box(c, 5 + i * each, 4, each - 3, 1, done ? Kraft.cheese : (now && _beat(3, 2) == 0 ? Kraft.white : const Color(0xFF7466B8)));
     }
     for (var i = 0; i < Rules.life ~/ 2; i++) {
-      final s = art.size('icon-heart'), x = 5 + i * (s.width + 1), left = t.life - i * 2;
-      art.corner(c, 'icon-heart', x, 9, shadow: true);
+      final s = art.size('hud-heart'), x = 5 + i * (s.width + 1), left = t.life - i * 2;
+      art.corner(c, 'hud-heart', x, 9, shadow: true);
       if (left > 0) {
         c.save();
         if (left == 1) c.clipRect(Rect.fromLTWH(x, 9, (s.width / 2).ceilToDouble(), s.height));
-        art.corner(c, 'icon-heart', x, 9 + (t.life <= 2 ? _beat(6, 2).toDouble() : 0));
+        art.corner(c, 'hud-heart', x, 9 + (t.life <= 2 ? _beat(6, 2).toDouble() : 0));
         c.restore();
       }
     }
-    art.corner(c, 'icon-pause', w - 14, 9);
+    art.corner(c, 'hud-pause', w - 14, 9);
     final b = t.boss;
     if (b != null) {
       DotArt.box(c, 14, 24, w - 28, 5, Kraft.dark);
@@ -726,7 +726,7 @@ class TrialPainter {
       DotArt.box(c, x - 14, top + 52, 28, 4, Kraft.lip);
       if (on && home) {
         art.centre(c, 'keep-${k.keep.name}', x, top + 42 - hop, zoom: 1, frame: _beat(8, 2));
-        art.centre(c, 'icon-heart', x, top + 27 - hop);
+        art.centre(c, 'hud-heart', x, top + 27 - hop);
       } else {
         art.say(c, on ? '×' : '', x, top + 32, big: true, color: Kraft.soft, align: .5);
       }

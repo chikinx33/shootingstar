@@ -104,10 +104,10 @@ for path in sorted((ROOT / 'lib/ui').rglob('*.dart')):
 battle = (ROOT / 'lib/ui/battle.dart').read_text(encoding='utf-8')
 decisions = battle[battle.index('  Widget _pausePanel()'):]
 if re.search(r'\b(?:FilledButton|OutlinedButton)\s*[.(]', decisions):
-    errors.append('battle decisions must use GameActionButton')
+    errors.append('battle decisions must use GameActionButton or the cardboard keys')
 # v12.4.3 user rule: pause/result are one fixed page (no pager, no scroll);
 # secondary facts live in the result's reward popup.
-if 'GamePages(' in decisions or 'return _scrim(' not in decisions or 'Widget _result()' not in decisions or decisions.count('GameActionButton(') + decisions.count('AdOfferButton(') < 3 or "label: '조작·음향 설정'" not in decisions or "label: '보상 내역'" not in decisions or 'AdOfferButton(' not in decisions or 'AdOffer.runBonus' not in decisions:
+if 'GamePages(' in decisions or 'CheeseButton(' not in decisions or 'Widget _result()' not in decisions or decisions.count('GameActionButton(') + decisions.count('AdOfferButton(') < 3 or "'조작·음향 설정'" not in decisions or "label: '보상 내역'" not in decisions or 'AdOfferButton(' not in decisions or 'AdOffer.runBonus' not in decisions:
     errors.append('pause/result must retain bounded decisions, shared actions, battle save/receipt and the configured optional reward action')
 for filename, marker in [('fixed_lobby.dart', "key: const Key('launch')")]:
     source = (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8')

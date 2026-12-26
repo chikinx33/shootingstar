@@ -1,5 +1,3 @@
-import 'ui_actions.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,18 +70,12 @@ void main() {
           // The choice lands after the card's pick celebration (≤2 s).
           await tester.pump(const Duration(milliseconds: 2100));
           expect(g.choices, isEmpty);
-          await tester.tap(find.byTooltip('전투 정보'));
-          await tester.pump(const Duration(milliseconds: 300));
-          // v12.17: the cat main gun is a tag with its name.
-          await revealUi(tester, find.text('냥냥 연사포').last);
-          expect(find.text('냥냥 연사포'), findsWidgets);
-          await tapUi(tester, find.byTooltip('전투 정보 닫기').last);
-          await tester.pump(const Duration(milliseconds: 300));
           final hud = tester.getRect(find.byKey(const Key('battle-hud-panel'))),
               field = tester.getRect(
                 find.byKey(const Key('battle-playing-viewport')),
               );
-          expect(field.top, greaterThanOrEqualTo(hud.bottom));
+          expect(field.top, 0);
+          expect(hud.top, field.top);
           expect(field.height, greaterThan(100));
           g.setPaused(true);
           final snapshot = BattleStatisticsSnapshot.fromGame(g);

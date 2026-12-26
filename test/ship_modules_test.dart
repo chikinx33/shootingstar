@@ -12,7 +12,6 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/experience_crystals.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/upgrade_slots.dart';
-import 'package:shootingstar/ui/battle_hud.dart';
 import 'package:shootingstar/ui/battle_statistics.dart';
 
 
@@ -299,12 +298,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2100));
       expect(g.enh('part:W3'), 1);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(body: BattleLoadoutDetails(game: g)),
-        ),
-      );
-      await tester.pumpAndSettle();
       expect(g.combatSkill('part:W3').name, contains('발칸 건'));
       expect(g.evolutionHint('part:W3'), contains('장착 파츠'));
       expect(g.synergyDetails.join(), contains('W3'));

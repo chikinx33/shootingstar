@@ -211,10 +211,6 @@
   "colors": 8,
   "materialWidgets": 0
  },
- "lib/ui/star_cannon_button.dart": {
-  "colors": 2,
-  "materialWidgets": 0
- },
  "lib/ui/storage_help_screen.dart": {
   "colors": 0,
   "materialWidgets": 0

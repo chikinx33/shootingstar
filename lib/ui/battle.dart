@@ -22,7 +22,7 @@ import '../main.dart';
 import 'components.dart';
 import 'battle_hud.dart';
 import 'dot_hud.dart';
-import '../art/pixel_stage.dart';
+import '../art/dot_screen.dart';
 import 'boss_intro_card.dart';
 import 'launch_assembly.dart';
 import 'ultimate_banner.dart';
@@ -42,7 +42,9 @@ import '../data/houses.dart';
 import '../data/fleet_journal.dart';
 import '../art/game_icons.dart';
 import 'game_slots.dart';
-import 'star_cannon_button.dart';
+import 'paw_button.dart';
+import 'kraft.dart';
+import 'sky_text.dart';
 import '../data/control_preferences.dart';
 import 'game_theme.dart';
 
@@ -88,6 +90,10 @@ class _BattleScreenState extends State<BattleScreen>
   late final GameSound sound;
   Duration _previous = Duration.zero;
   double _fpsTime = 0, _fps = 0;
+
+  /// Real seconds of flight: the signs on the field keep their pace while the
+  /// flight itself is slowed down.
+  double _wall = 0;
   int _fpsFrames = 0;
   final FocusNode _focus = FocusNode();
   final Set<LogicalKeyboardKey> _keys = {};
@@ -98,7 +104,7 @@ class _BattleScreenState extends State<BattleScreen>
   FlightCoach? _coach;
   bool _rewarded = false;
   bool _returning = false;
-  bool _statisticsOpen = false, _hudDetailsOpen = false;
+  bool _statisticsOpen = false;
   String? _selectedUpgrade;
   int reward = 0;
   CampaignRewardReceipt? _campaignReceipt;
@@ -283,14 +289,13 @@ class _BattleScreenState extends State<BattleScreen>
     }
   }
 
-  bool get _dots => game.pixelStage && PixelStage.ready;
-
   void _tick(Duration time) {
     final dt = (time - _previous).inMicroseconds / 1000000;
     _previous = time;
     if (!mounted) return;
     final wasActive = !blocked;
     if (!blocked) {
+      _wall += dt.clamp(0.0, .05);
       sound.startMusic(boss: game.boss != null && !game.finished);
       final dev = p.developerMode ? widget.developerConfig : null;
       _coach?.observe(
@@ -423,7 +428,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   void _resume() {
-    if (_statisticsOpen || _hudDetailsOpen || game.finished) return;
+    if (_statisticsOpen || game.finished) return;
     setState(() {
       game.setPaused(false);
       _clearInput();
@@ -462,7 +467,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (_statisticsOpen || _hudDetailsOpen) return KeyEventResult.ignored;
+    if (_statisticsOpen) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.space && game.hasCommonUltimate) {
       if (event is KeyDownEvent && !controlsLocked) {
@@ -585,390 +590,261 @@ class _BattleScreenState extends State<BattleScreen>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Column(
-                      children: [
-                        ColoredBox(
-                          color: GameColors.panel,
-                          child: SafeArea(
-                            bottom: false,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _hud(),
-                                if (p.developerMode &&
-                                    widget.developerConfig?.showPerformance ==
-                                        true)
-                                  Text(
-                                    message(
-                                      "TEST · {0} FPS · 적 {1} · 탄 {2} · 효과 {3}",
-                                      [
-                                        _fps.toStringAsFixed(0),
-                                        game.enemies.length,
-                                        game.shots.length,
-                                        game.sparks.length,
-                                      ],
+                    LayoutBuilder(
+                      builder: (context, bounds) {
+                        game.viewportHeight =
+                            bounds.maxHeight * 420 / bounds.maxWidth;
+                        return ClipRect(
+                          key: const Key('battle-playing-viewport'),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Listener(
+                                key: const Key('battle-touch-field'),
+                                onPointerDown: (e) {
+                                  if (controlsLocked || _pointer != null) {
+                                    return;
+                                  }
+                                  _focus.requestFocus();
+                                  _pointer = e.pointer;
+                                  if (_followTouch) {
+                                    _follow(
+                                      e.localPosition,
+                                      bounds.maxWidth,
+                                      e.kind,
+                                    );
+                                    return;
+                                  }
+                                  if (_dragSteer) {
+                                    _dragFinger = e.localPosition;
+                                    _dragCat = game.position;
+                                    game.steerTarget = game.position;
+                                    _stick = e.localPosition;
+                                    return;
+                                  }
+                                  _anchor = e.localPosition;
+                                  _stick = _anchor;
+                                },
+                                onPointerMove: (e) {
+                                  if (controlsLocked || e.pointer != _pointer) {
+                                    return;
+                                  }
+                                  if (_followTouch) {
+                                    _follow(
+                                      e.localPosition,
+                                      bounds.maxWidth,
+                                      e.kind,
+                                    );
+                                    return;
+                                  }
+                                  if (_dragSteer) {
+                                    _drag(e.localPosition, bounds.maxWidth);
+                                    return;
+                                  }
+                                  if (_anchor == null) return;
+                                  // Keep the captured drag alive at the edge.
+                                  // Clearing it here abruptly switched flight to 5% time.
+                                  final local = Offset(
+                                    e.localPosition.dx.clamp(
+                                      0.0,
+                                      bounds.maxWidth,
                                     ),
-                                    key: const Key('developer-performance'),
-                                    style: const TextStyle(
-                                      fontSize: GameType.caption,
+                                    e.localPosition.dy.clamp(
+                                      0.0,
+                                      bounds.maxHeight,
                                     ),
-
-                                    textAlign: TextAlign.center,
+                                  );
+                                  final steering = p.controls.steer(
+                                    _anchor!,
+                                    local,
+                                  );
+                                  _anchor = steering.anchor;
+                                  _stick = local;
+                                  game.input = steering.input;
+                                },
+                                onPointerUp: (e) {
+                                  if (e.pointer == _pointer) {
+                                    _clearInput();
+                                  }
+                                },
+                                onPointerCancel: (e) {
+                                  if (e.pointer == _pointer) {
+                                    _clearInput();
+                                  }
+                                },
+                                child: MouseRegion(
+                                  onExit: (_) {
+                                    if (_pointer != null) _clearInput();
+                                  },
+                                  child: Semantics(
+                                    label: tr('전투 영역'),
+                                    container: true,
+                                    child: RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: BattlePainter(
+                                          game,
+                                          reducedEffects: p.reducedEffects,
+                                          hideHero: _intro,
+                                          showHitCore:
+                                              _pointer != null ||
+                                              _keys.isNotEmpty,
+                                        ),
+                                        size: Size.infinite,
+                                      ),
+                                    ),
                                   ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: LayoutBuilder(
-                            builder: (context, bounds) {
-                              game.viewportHeight =
-                                  bounds.maxHeight * 420 / bounds.maxWidth;
-                              return ClipRect(
-                                key: const Key('battle-playing-viewport'),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    Listener(
-                                      key: const Key('battle-touch-field'),
-                                      onPointerDown: (e) {
-                                        if (controlsLocked ||
-                                            _pointer != null) {
-                                          return;
-                                        }
-                                        _focus.requestFocus();
-                                        _pointer = e.pointer;
-                                        if (_followTouch) {
-                                          _follow(
-                                            e.localPosition,
-                                            bounds.maxWidth,
-                                            e.kind,
-                                          );
-                                          return;
-                                        }
-                                        if (_dragSteer) {
-                                          _dragFinger = e.localPosition;
-                                          _dragCat = game.position;
-                                          game.steerTarget = game.position;
-                                          _stick = e.localPosition;
-                                          return;
-                                        }
-                                        _anchor = e.localPosition;
-                                        _stick = _anchor;
-                                      },
-                                      onPointerMove: (e) {
-                                        if (controlsLocked ||
-                                            e.pointer != _pointer) {
-                                          return;
-                                        }
-                                        if (_followTouch) {
-                                          _follow(
-                                            e.localPosition,
-                                            bounds.maxWidth,
-                                            e.kind,
-                                          );
-                                          return;
-                                        }
-                                        if (_dragSteer) {
-                                          _drag(
-                                            e.localPosition,
-                                            bounds.maxWidth,
-                                          );
-                                          return;
-                                        }
-                                        if (_anchor == null) return;
-                                        // Keep the captured drag alive at the edge.
-                                        // Clearing it here abruptly switched flight to 5% time.
-                                        final local = Offset(
-                                          e.localPosition.dx.clamp(
-                                            0.0,
-                                            bounds.maxWidth,
-                                          ),
-                                          e.localPosition.dy.clamp(
-                                            0.0,
-                                            bounds.maxHeight,
-                                          ),
-                                        );
-                                        final steering = p.controls.steer(
-                                          _anchor!,
-                                          local,
-                                        );
-                                        _anchor = steering.anchor;
-                                        _stick = local;
-                                        game.input = steering.input;
-                                      },
-                                      onPointerUp: (e) {
-                                        if (e.pointer == _pointer) {
-                                          _clearInput();
-                                        }
-                                      },
-                                      onPointerCancel: (e) {
-                                        if (e.pointer == _pointer) {
-                                          _clearInput();
-                                        }
-                                      },
-                                      child: MouseRegion(
-                                        onExit: (_) {
-                                          if (_pointer != null) _clearInput();
-                                        },
-                                        child: Semantics(
-                                          label: tr('전투 영역'),
-                                          container: true,
-                                          child: RepaintBoundary(
-                                            child: CustomPaint(
-                                              painter: BattlePainter(
-                                                game,
-                                                reducedEffects:
-                                                    p.reducedEffects,
-                                                hideHero: _intro,
-                                                showHitCore:
-                                                    _pointer != null ||
-                                                    _keys.isNotEmpty,
-                                              ),
-                                              size: Size.infinite,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Positioned(
-                                      top: 6,
-                                      left: 8,
-                                      right: 8,
-                                      child: IgnorePointer(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            BattleHudStatus(game: game),
-                                            if (_waveBannerShown) _waveBanner(),
-                                            if (_combatNotice.isNotEmpty)
-                                              _noticeLine(_combatNotice)
-                                            else if (_coachHint.isNotEmpty &&
-                                                !_waveBannerShown)
-                                              _coachLine(_coachHint),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    if (!widget.presentationAutoplay)
-                                      BossIntroCard(
-                                        world: game.worldIndex,
-                                        arrival: game.bossArrivals,
-                                      ),
-                                    if (!widget.presentationAutoplay)
-                                      VacuumKingTransmission(
-                                        defeat: game.bossDefeats,
-                                      ),
-                                    if (game.ultimateShow > 0)
-                                      UltimateBanner(
-                                        name: game.ultimateBanner,
-                                        t: game.ultimateShow / 1.6,
-                                      ),
-                                    if (_intro)
-                                      SortieIntro(
-                                        key: ValueKey('launch-$_runId'),
-                                        hull: game.shipIndex,
-                                        hidden: ShipSpriteArt.hiddenFor(
-                                          game.moduleLoadout,
-                                        ),
-                                        shed: game.assembleInFlight
-                                            ? InFlightAssembly.allLayers
-                                            : const {},
-                                        assets: ShipSpriteArt.battleAssets,
-                                        target: game.position - game.camera,
-                                        stage: widget.dailyEntry == null
-                                            ? game.stageIndex
-                                            : null,
-                                        night: game.nightStage,
-                                        onCue: sound.play,
-                                        onDone: () {
-                                          if (mounted) {
-                                            setState(() => _intro = false);
-                                          }
-                                        },
-                                      ),
-                                    if (game.resolvingBoss)
-                                      IgnorePointer(
-                                        child: Center(
-                                          child: Opacity(
-                                            opacity:
-                                                game.bossResolution!.time <
-                                                    BossResolution.clearAt
-                                                ? 0
-                                                : ((game.bossResolution!.time -
-                                                              BossResolution
-                                                                  .clearAt) *
-                                                          4)
-                                                      .clamp(0.0, 1.0),
-                                            child: Semantics(
-                                              liveRegion: true,
-                                              child: Container(
-                                                key: const Key(
-                                                  'boss-clear-banner',
-                                                ),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 18,
-                                                      vertical: 14,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0xE80B2134,
-                                                  ),
-                                                  border: Border.symmetric(
-                                                    horizontal: BorderSide(
-                                                      color: cyan,
-                                                      width: 2,
-                                                    ),
-                                                  ),
-                                                ),
-                                                child: Text(
-                                                  tr(
-                                                    game
-                                                        .bossResolution!
-                                                        .message,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                  style: const TextStyle(
-                                                    fontSize: GameType.display,
-                                                    color: cyan,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    if (_anchor != null && !controlsLocked)
-                                      Positioned(
-                                        left: _anchor!.dx - 44,
-                                        top: _anchor!.dy - 44,
-                                        child: IgnorePointer(
-                                          child: _dots
-                                              ? const DotRing(88)
-                                              : Container(
-                                                  width: 88,
-                                                  height: 88,
-                                                  decoration: RasterDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: cyan.withValues(
-                                                      alpha: .05,
-                                                    ),
-                                                    border: Border.all(
-                                                      color: cyan.withValues(
-                                                        alpha: .3,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                        ),
-                                      ),
-                                    if (_stick != null && !controlsLocked)
-                                      Positioned(
-                                        left: _stick!.dx - 15,
-                                        top: _stick!.dy - 15,
-                                        child: IgnorePointer(
-                                          child: _dots
-                                              ? const DotRing(30)
-                                              : Container(
-                                                  width: 30,
-                                                  height: 30,
-                                                  decoration: RasterDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: cyan.withValues(
-                                                      alpha: .4,
-                                                    ),
-                                                  ),
-                                                ),
-                                        ),
-                                      ),
-                                    if (!widget.presentationAutoplay &&
-                                        !controlsLocked &&
-                                        game.hasCommonUltimate)
-                                      // v12.16: small, beside the craft;
-                                      // faint while charging, vivid when full
-                                      Positioned(
-                                        left:
-                                            ((game.position - game.camera).dx *
-                                                        bounds.maxWidth /
-                                                        420 +
-                                                    (p.controls.leftActions
-                                                        ? -90
-                                                        : 44))
-                                                .clamp(
-                                                  4.0,
-                                                  bounds.maxWidth - 50,
-                                                ),
-                                        top:
-                                            ((game.position - game.camera).dy *
-                                                        bounds.maxWidth /
-                                                        420 -
-                                                    23)
-                                                .clamp(
-                                                  4.0,
-                                                  bounds.maxHeight - 50,
-                                                ),
-                                        child: StarCannonButton(
-                                          key: const Key('common-ultimate'),
-                                          size: 46,
-                                          emblem:
-                                              CommonUltimate.ultimateAssets[game
-                                                  .ultimateKind],
-                                          charge: game.ultimateCharge,
-                                          ready: game.ultimateReady,
-                                          firing: game.ultimateRemaining > 0,
-                                          onPressed: !game.ultimateReady
-                                              ? null
-                                              : () {
-                                                  setState(() {
-                                                    game.activateCommonUltimate();
-                                                    _clearInput();
-                                                  });
-                                                  _focus.requestFocus();
-                                                },
-                                        ),
-                                      ),
-                                    if (!controlsLocked && game.pilotHasActive)
-                                      Positioned(
-                                        right: p.controls.leftActions
-                                            ? null
-                                            : 12,
-                                        left: p.controls.leftActions
-                                            ? 12
-                                            : null,
-                                        bottom: 64,
-                                        child: GameActionButton(
-                                          compact: true,
-                                          label: game.pilotAbilityCooldown > 0
-                                              ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
-                                              : game.pilotAbilityLabel,
-                                          onPressed:
-                                              game.pilotAbilityCooldown > 0
-                                              ? null
-                                              : () {
-                                                  setState(() {
-                                                    game.activatePilotAbility();
-                                                    _clearInput();
-                                                  });
-                                                  _focus.requestFocus();
-                                                },
-                                        ),
-                                      ),
-                                  ],
                                 ),
-                              );
-                            },
+                              ),
+                              if (!widget.presentationAutoplay)
+                                BossIntroCard(
+                                  world: game.worldIndex,
+                                  arrival: game.bossArrivals,
+                                ),
+                              if (!widget.presentationAutoplay)
+                                VacuumKingTransmission(
+                                  defeat: game.bossDefeats,
+                                ),
+                              if (game.ultimateShow > 0)
+                                UltimateBanner(
+                                  name: game.ultimateBanner,
+                                  t: game.ultimateShow / 1.6,
+                                ),
+                              if (_intro)
+                                SortieIntro(
+                                  key: ValueKey('launch-$_runId'),
+                                  hull: game.shipIndex,
+                                  hidden: ShipSpriteArt.hiddenFor(
+                                    game.moduleLoadout,
+                                  ),
+                                  shed: game.assembleInFlight
+                                      ? InFlightAssembly.allLayers
+                                      : const {},
+                                  assets: ShipSpriteArt.battleAssets,
+                                  target: game.position - game.camera,
+                                  stage: widget.dailyEntry == null
+                                      ? game.stageIndex
+                                      : null,
+                                  night: game.nightStage,
+                                  onCue: sound.play,
+                                  onDone: () {
+                                    if (mounted) {
+                                      setState(() => _intro = false);
+                                    }
+                                  },
+                                ),
+                              // over the sortie too: the pause sign is always there
+                              Positioned(
+                                top: MediaQuery.paddingOf(context).top,
+                                left: 0,
+                                right: 0,
+                                child: _hud(),
+                              ),
+                              if (game.resolvingBoss)
+                                IgnorePointer(
+                                  child: Center(
+                                    child: Opacity(
+                                      opacity:
+                                          game.bossResolution!.time <
+                                              BossResolution.clearAt
+                                          ? 0
+                                          : ((game.bossResolution!.time -
+                                                        BossResolution
+                                                            .clearAt) *
+                                                    4)
+                                                .clamp(0.0, 1.0),
+                                      child: SkyTitle(
+                                        game.bossResolution!.message,
+                                        key: const Key('boss-clear-banner'),
+                                        color: Kraft.cheeseLit,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (_anchor != null && !controlsLocked)
+                                Positioned(
+                                  left: _anchor!.dx - 44,
+                                  top: _anchor!.dy - 44,
+                                  child: IgnorePointer(
+                                    child: const DotRing(88),
+                                  ),
+                                ),
+                              if (_stick != null && !controlsLocked)
+                                Positioned(
+                                  left: _stick!.dx - 15,
+                                  top: _stick!.dy - 15,
+                                  child: IgnorePointer(
+                                    child: const DotRing(30),
+                                  ),
+                                ),
+                              if (!widget.presentationAutoplay &&
+                                  !controlsLocked &&
+                                  game.hasCommonUltimate)
+                                // v12.16: small, beside the craft;
+                                // faint while charging, vivid when full
+                                Positioned(
+                                  left:
+                                      ((game.position - game.camera).dx *
+                                                  bounds.maxWidth /
+                                                  420 +
+                                              (p.controls.leftActions
+                                                  ? -92
+                                                  : 44))
+                                          .clamp(0.0, bounds.maxWidth - 48),
+                                  top:
+                                      ((game.position - game.camera).dy *
+                                                  bounds.maxWidth /
+                                                  420 -
+                                              24)
+                                          .clamp(0.0, bounds.maxHeight - 48),
+                                  child: PawButton(
+                                    key: const Key('common-ultimate'),
+                                    time: _wall,
+                                    charge: game.ultimateCharge,
+                                    ready: game.ultimateReady,
+                                    firing: game.ultimateRemaining > 0,
+                                    onPressed: !game.ultimateReady
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              game.activateCommonUltimate();
+                                              _clearInput();
+                                            });
+                                            _focus.requestFocus();
+                                          },
+                                  ),
+                                ),
+                              if (!controlsLocked && game.pilotHasActive)
+                                Positioned(
+                                  right: p.controls.leftActions ? null : 12,
+                                  left: p.controls.leftActions ? 12 : null,
+                                  bottom: 64,
+                                  width: 128,
+                                  child: KraftButton(
+                                    label: game.pilotAbilityCooldown > 0
+                                        ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
+                                        : game.pilotAbilityLabel,
+                                    onPressed: game.pilotAbilityCooldown > 0
+                                        ? null
+                                        : () {
+                                            setState(() {
+                                              game.activatePilotAbility();
+                                              _clearInput();
+                                            });
+                                            _focus.requestFocus();
+                                          },
+                                  ),
+                                ),
+                            ],
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                     if (game.choices.isNotEmpty &&
                         !game.finished &&
                         !game.paused)
                       SafeArea(child: _upgrades()),
                     if (_overlayUp) _bottomShade(context),
-                    if (game.paused && !game.finished && !_hudDetailsOpen)
-                      SafeArea(child: _pausePanel()),
+                    if (game.paused && !game.finished) _pausePanel(),
                     if (game.finished) SafeArea(child: _result()),
                   ],
                 ),
@@ -1007,10 +883,7 @@ class _BattleScreenState extends State<BattleScreen>
     return game.pickupNotice;
   }
 
-  bool get _overlayUp =>
-      game.finished ||
-      game.choices.isNotEmpty ||
-      (game.paused && !_hudDetailsOpen);
+  bool get _overlayUp => game.finished || game.choices.isNotEmpty;
 
   /// The dark sheets stop at the safe area; this fills the phone's own strip.
   Widget _bottomShade(BuildContext context) => Positioned(
@@ -1021,186 +894,80 @@ class _BattleScreenState extends State<BattleScreen>
     child: ColoredBox(color: ink.withValues(alpha: .94)),
   );
 
-  Widget _noticeLine(String text) => Padding(
-    padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
-    child: Center(
-      child: Semantics(
-        liveRegion: true,
-        child: Container(
-          key: const Key('battle-combat-notice'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: GameColors.cheese,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: GameColors.outline,
-              width: GameSticker.line,
-            ),
-          ),
-          child: Text(
-            tr(text),
-            style: const TextStyle(
-              color: GameColors.ink,
-              fontSize: GameType.compact,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    ),
-  );
-
-  /// v12.20 F1: the coach's one line, in the wave banner's shape.
-  Widget _coachLine(String text) => Padding(
-    padding: const EdgeInsets.only(top: 6, left: 20, right: 20),
-    child: Center(
-      child: Container(
-        key: const Key('battle-coach-hint'),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: GameColors.butter,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: GameColors.outline,
-            width: GameSticker.line,
-          ),
-        ),
-        child: Text(
-          tr(text),
-          style: const TextStyle(
-            color: GameColors.text,
-            fontSize: GameType.compact,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    ),
-  );
-
-  Widget _waveBanner() => IgnorePointer(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Center(
-        child: Container(
-          key: const Key('battle-wave-banner'),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: game.bossIncoming ? GameColors.peach : GameColors.ink,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: GameColors.outline,
-              width: GameSticker.line,
-            ),
-          ),
-          child: Text(
-            tr(game.waveLabel),
-            style: TextStyle(
-              color: game.bossIncoming ? GameColors.danger : GameColors.text,
-              fontSize: GameType.caption,
-            ),
-
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    ),
-  );
-  Widget _hud() => BattleHud(
-    game: game,
-    title: widget.training
-        ? '45초 훈련'
-        : widget.dailyEntry?.name ?? stages[game.stageIndex].name,
-    timer: '${_clock(game.elapsed)} / ${_clock(game.duration)}',
-    onPause: game.finished ? null : _pause,
-    onDetails: controlsLocked ? null : _showHudDetails,
-  );
-
-  Future<void> _showHudDetails() async {
-    if (controlsLocked || _hudDetailsOpen) return;
-    _hudDetailsOpen = true;
-    _pause();
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (_) => GameDialog(
-          title: '전투 정보',
-          closeLabel: '전투 정보 닫기',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GameSectionTitle(
-                widget.training
-                    ? '45초 훈련'
-                    : widget.dailyEntry?.name ?? stages[game.stageIndex].name,
-              ),
-              BattleLoadoutDetails(game: game),
-              // v12.14: labelled fact tiles and groups, not a stack of
-              // "체력 … · Lv … / 주포 연사 … · 출력 …" lines.
-              const SizedBox(height: 10),
-              GameFactRow([
-                GameFact('시간', _clock(game.elapsed)),
-                GameFact(
-                  '체력',
-                  '${game.hp.ceil()}/${game.maxHp.ceil()}',
-                  tone: GameTone.danger,
-                ),
-                GameFact('레벨', 'Lv.${game.level}', tone: GameTone.gold),
-              ]),
-              const SizedBox(height: 8),
-              GameFactRow([
-                GameFact('주포 연사', '${game.mainRate}/5', tone: GameTone.gold),
-                GameFact('주포 출력', '${game.mainPower}/5', tone: GameTone.gold),
-                GameFact(
-                  '발사 수',
-                  game.evolved.contains('gun')
-                      ? '${game.mainProjectiles} EVO'
-                      : '${game.mainProjectiles}',
-                  tone: GameTone.gold,
-                ),
-              ]),
-              // v12.15: states as small tags, the tactic as one quiet hint;
-              // the owned skills are the slot strip above (no text list)
-              ...[
-                const SizedBox(height: 8),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    GameTag(
-                      armaments
-                          .firstWhere(
-                            (a) => a.id == game.armament,
-                            orElse: () => armaments.first,
-                          )
-                          .name,
-                    ),
-                    for (final s in game.synergyHudText.split('\n'))
-                      if (s.trim().isNotEmpty)
-                        GameTag(s.trim(), tone: GameTone.good),
-                    if (game.pilotStateText.isNotEmpty)
-                      GameTag(game.pilotStateText, tone: GameTone.sky),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 8),
-              GameHint(game.worldTactic),
-            ],
-          ),
-        ),
+  /// One thing at a time: what just happened, who is coming, what the boss is
+  /// up to, or the coach's hint.
+  Widget _word() {
+    if (_combatNotice.isNotEmpty) {
+      return SkyLine(
+        _combatNotice,
+        key: const Key('battle-combat-notice'),
+        color: Kraft.cheeseLit,
       );
-    } finally {
-      if (mounted) {
-        _hudDetailsOpen = false;
-        final state = WidgetsBinding.instance.lifecycleState;
-        if (state == null || state == AppLifecycleState.resumed) {
-          _resume();
-        } else {
-          setState(() {});
-        }
-      }
     }
+    if (_waveBannerShown) {
+      final near = game.bossIncoming;
+      return SkyLine(
+        game.waveLabel,
+        key: const Key('battle-wave-banner'),
+        hop: near ? 'boss' : null,
+        color: near && (_wall * 3).floor().isEven ? Kraft.tomato : Kraft.tape,
+      );
+    }
+    if (_bossWord.isNotEmpty) {
+      return SkyLine(_bossWord, key: const Key('battle-boss-cue'));
+    }
+    if (_coachHint.isNotEmpty) {
+      return SkyLine(_coachHint, key: const Key('battle-coach-hint'));
+    }
+    return const SizedBox.shrink();
   }
+
+  /// How to hurt this boss: said once its name has crossed, and again when
+  /// the answer changes.
+  String _bossSaid = '';
+  double _bossSaidAt = 0;
+  String get _bossWord {
+    if (!game.screenMode || game.boss == null || controlsLocked) {
+      _bossSaid = '';
+      return '';
+    }
+    if (_bossSaid != game.bossCue) {
+      _bossSaidAt = _wall + (_bossSaid.isEmpty ? 1.5 : 0);
+      _bossSaid = game.bossCue;
+    }
+    final since = _wall - _bossSaidAt;
+    return since >= 0 && since < 2.6 ? _bossSaid : '';
+  }
+
+  Widget _hud() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      BattleHud(
+        game: game,
+        time: _wall,
+        quiet: _intro,
+        onPause: game.finished ? null : _pause,
+      ),
+      IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: _word(),
+        ),
+      ),
+      if (p.developerMode && widget.developerConfig?.showPerformance == true)
+        IgnorePointer(
+          child: SkyText(
+            message("TEST · {0} FPS · 적 {1} · 탄 {2} · 효과 {3}", [
+              _fps.toStringAsFixed(0),
+              game.enemies.length,
+              game.shots.length,
+              game.sparks.length,
+            ]),
+            key: const Key('developer-performance'),
+          ),
+        ),
+    ],
+  );
 
   Future<void> _replacePassive() async {
     final newId = await showDialog<String>(
@@ -1246,18 +1013,6 @@ class _BattleScreenState extends State<BattleScreen>
     }
   }
 
-  /// Dim overlay with one fixed, centered page (no paging, no scrolling).
-  Widget _scrim(Widget child) => Container(
-    color: ink.withValues(alpha: .94),
-    alignment: Alignment.center,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 344),
-        child: child,
-      ),
-    ),
-  );
   Future<void> _chooseUpgrade(String id) async {
     if (_selectedUpgrade != null || !game.choices.any((c) => c.id == id)) {
       return;
@@ -1286,77 +1041,142 @@ class _BattleScreenState extends State<BattleScreen>
         : null,
   );
 
-  /// v12.15 (user 2026-10-26, mobile-game menus): the pause sign cat, a
-  /// ribbon, one big resume button and the rest as round picture buttons.
+  /// The flight at rest: the cat with its stop sign on a sheet of cardboard,
+  /// one big way back and three small ones out.
   Widget _pausePanel() {
     final daily = widget.dailyEntry != null;
-    return _scrim(
-      PopIn(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const MascotImage(Mascot.pause, size: 112),
-            const RibbonTitle('일시정지', width: 320, height: 64),
-            gap(6),
-            UiKitFrame(
-              'panel',
-              corner: 26,
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+    Widget small(String key, String label, String full, VoidCallback onTap) =>
+        Expanded(
+          child: KraftButton(
+            key: Key(key),
+            label: label,
+            semanticLabel: full,
+            height: 56,
+            onPressed: audible(onTap, cue: buttonCue(full)),
+          ),
+        );
+    return ColoredBox(
+      color: Kraft.dark.withValues(alpha: .72),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 328),
+            child: PopIn(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  StaggerIn(
-                    index: 1,
-                    child: GameActionButton(
-                      label: '계속 비행',
-                      primary: true,
-                      image: 'assets/art/ui_v13/icon_play.webp',
-                      onPressed: audible(_resume),
-                    ),
-                  ),
-                  gap(14),
-                  StaggerIn(
-                    index: 2,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  const MascotImage(Mascot.pause, size: 112),
+                  KraftBox(
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _RoundAction(
-                          key: const Key('pause-battle-statistics'),
-                          label: '전투 통계',
-                          short: '통계',
-                          image: 'assets/art/ui_v13/icon_stats.webp',
-                          onPressed: _showStatistics,
-                        ),
-                        if (_recordsRun)
-                          _RoundAction(
-                            key: const Key('pause-settings'),
-                            label: '조작·음향 설정',
-                            short: '설정',
-                            image: GameIcons.settings,
-                            onPressed: () async {
-                              _clearInput();
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      ControlSettingsScreen(profile: p),
-                                ),
-                              );
-                              if (mounted) {
-                                _clearInput();
-                                setState(() {});
-                              }
-                            },
+                        Text(
+                          tr('일시정지'),
+                          textAlign: TextAlign.center,
+                          style: GameType.style(
+                            GameType.title,
+                            color: Kraft.ink,
                           ),
-                        _RoundAction(
-                          key: const Key('pause-return'),
-                          label: daily ? '도전 중단 · 토큰 보상 없음' : '귀환 · 현재 보상 정산',
-                          short: daily ? '도전 중단' : '귀환',
-                          image: 'assets/art/ui_v13/icon_home.webp',
-                          onPressed: () => setState(() {
-                            game.abandon();
-                            _clearInput();
-                          }),
+                        ),
+                        gap(8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            DotIcon(
+                              game.nightStage ? 'icon-moon' : 'icon-sun',
+                              dot: Dots.cell,
+                              cells: 9,
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                tr(
+                                  widget.training
+                                      ? '45초 훈련'
+                                      : widget.dailyEntry?.name ??
+                                            stages[game.stageIndex].name,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: GameType.style(
+                                  GameType.body,
+                                  color: Kraft.ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              'Lv.${game.level}',
+                              textAlign: TextAlign.center,
+                              style: GameType.style(
+                                GameType.body,
+                                color: Kraft.cheeseLip,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Text(
+                              _clock(game.elapsed),
+                              textAlign: TextAlign.center,
+                              style: GameType.style(
+                                GameType.body,
+                                color: Kraft.soft,
+                              ),
+                            ),
+                          ],
+                        ),
+                        gap(16),
+                        SizedBox(
+                          height: 80,
+                          child: CheeseButton(
+                            label: '계속 비행',
+                            onPressed: audible(_resume),
+                          ),
+                        ),
+                        gap(12),
+                        Row(
+                          children: [
+                            small(
+                              'pause-battle-statistics',
+                              '통계',
+                              '전투 통계',
+                              _showStatistics,
+                            ),
+                            if (_recordsRun) ...[
+                              const SizedBox(width: 8),
+                              small(
+                                'pause-settings',
+                                '설정',
+                                '조작·음향 설정',
+                                () async {
+                                  _clearInput();
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          ControlSettingsScreen(profile: p),
+                                    ),
+                                  );
+                                  if (mounted) {
+                                    _clearInput();
+                                    setState(() {});
+                                  }
+                                },
+                              ),
+                            ],
+                            const SizedBox(width: 8),
+                            small(
+                              'pause-return',
+                              daily ? '도전 중단' : '귀환',
+                              daily ? '도전 중단 · 토큰 보상 없음' : '귀환 · 현재 보상 정산',
+                              () => setState(() {
+                                game.abandon();
+                                _clearInput();
+                              }),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -1364,7 +1184,7 @@ class _BattleScreenState extends State<BattleScreen>
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -1,5 +1,3 @@
-import 'ui_actions.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +6,7 @@ import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/star_cannon_button.dart';
+import 'package:shootingstar/ui/paw_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,9 +67,9 @@ void main() {
           final button = find.byKey(const Key('common-ultimate'));
           // v12.16: small round button riding beside the craft
           expect(g.ultimateReady, isTrue);
-          expect(tester.widget<StarCannonButton>(button).ready, isTrue);
-          expect(tester.widget<StarCannonButton>(button).onPressed, isNotNull);
-          expect(tester.getSize(button), const Size(46, 46));
+          expect(tester.widget<PawButton>(button).ready, isTrue);
+          expect(tester.widget<PawButton>(button).onPressed, isNotNull);
+          expect(tester.getSize(button), const Size(48, 48));
           final ignore = tester.widget<IgnorePointer>(
             find.descendant(of: button, matching: find.byType(IgnorePointer)),
           );
@@ -83,19 +81,14 @@ void main() {
           expect(action.top, greaterThanOrEqualTo(field.top));
           expect(action.bottom, lessThanOrEqualTo(field.bottom));
           expect(action.right, lessThanOrEqualTo(360.0));
-          await tester.tap(find.byTooltip('전투 정보'));
-          await tester.pump(const Duration(milliseconds: 300));
-          await revealUi(tester, find.textContaining('방패 역습 · 준비').last);
-          await revealUi(tester, find.textContaining('정면 돌파 · 준비').last);
-          await tapUi(tester, find.byTooltip('전투 정보 닫기').last);
           if (height == 779)
             await tester.tap(button);
           else
             await tester.sendKeyEvent(LogicalKeyboardKey.space);
           await tester.pump(const Duration(milliseconds: 32));
           expect(g.ultimateRemaining, greaterThan(0));
-          expect(tester.widget<StarCannonButton>(button).onPressed, isNull);
-          expect(tester.widget<StarCannonButton>(button).firing, isTrue);
+          expect(tester.widget<PawButton>(button).onPressed, isNull);
+          expect(tester.widget<PawButton>(button).firing, isTrue);
           // while firing (not ready) it lets drags pass through to steering
           expect(
             tester

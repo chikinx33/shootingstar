@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/data/profile.dart';
@@ -65,9 +64,10 @@ void main() {
         final painter =
             tester.widget<CustomPaint>(field).painter! as BattlePainter;
         expect(rect.width, size.width);
-        // The HUD owns real space; combat fills the area below it.
+        // Combat fills the whole screen; the HUD floats on it.
         final hud = tester.getRect(find.byKey(const Key('battle-hud-panel')));
-        expect(rect.top, greaterThanOrEqualTo(hud.bottom));
+        expect(rect.top, 0);
+        expect(hud.top, 0);
         expect(rect.left, 0);
         expect(rect.bottom, size.height);
         expect(rect.height, greaterThan(size.height * .4));

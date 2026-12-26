@@ -8,6 +8,7 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/components.dart';
+import 'package:shootingstar/ui/kraft.dart';
 
 void main() {
   for (final size in [
@@ -88,8 +89,7 @@ void main() {
         );
         await tester.pump(const Duration(milliseconds: 400));
 
-        // Pause: resume, statistics, return. v12.8 result: next sortie and a
-        // row of rewards, statistics and lobby.
+        // Result: next sortie, and a row of rewards, statistics and lobby.
         Future<void> checkActions(int count) async {
           final actions = find.byType(GameActionButton, skipOffstage: false);
           expect(actions, findsNWidgets(count));
@@ -132,8 +132,17 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        // v12.15: resume is the one big button; the rest are round icons
-        await checkActions(1);
+        // v15.3: pause is one cardboard sheet with one cheese button
+        expect(find.byType(GameActionButton), findsNothing);
+        final resume = tester.getRect(find.byType(CheeseButton));
+        expect(resume.height, greaterThanOrEqualTo(72));
+        expect(resume.width / resume.height, lessThanOrEqualTo(4.25));
+        expect(resume.left, greaterThanOrEqualTo(16));
+        expect(resume.right, lessThanOrEqualTo(size.width - 16));
+        expect(
+          tester.widget<Text>(find.text('계속 비행')).style!.fontSize,
+          greaterThanOrEqualTo(22),
+        );
         await revealUi(tester, find.text('계속 비행'));
         await tester.tap(find.text('계속 비행'));
         await tester.pump(const Duration(milliseconds: 32));

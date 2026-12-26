@@ -85,17 +85,12 @@ void main() {
           // The choice lands after the card's pick celebration (≤2 s).
           await tester.pump(const Duration(milliseconds: 2100));
           expect(g.upgrades['missile'], 1);
-          await tester.tap(find.byTooltip('전투 정보'));
-          await tester.pump(const Duration(milliseconds: 300));
-          await revealUi(tester, find.textContaining('폭발 확산 · 준비').last);
-          expect(find.textContaining('폭발 확산 · 준비'), findsWidgets);
-          await tapUi(tester, find.byTooltip('전투 정보 닫기').last);
-          await tester.pump(const Duration(milliseconds: 300));
           final hud = tester.getRect(find.byKey(const Key('battle-hud-panel')));
           final field = tester.getRect(
             find.byKey(const Key('battle-playing-viewport')),
           );
-          expect(field.top, greaterThanOrEqualTo(hud.bottom));
+          expect(field.top, 0);
+          expect(hud.top, field.top);
           expect(field.height, greaterThan(100));
           expect(tester.takeException(), isNull);
           final snap = BattleStatisticsSnapshot.fromGame(g);

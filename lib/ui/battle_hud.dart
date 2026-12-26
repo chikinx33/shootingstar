@@ -1,432 +1,261 @@
-import '../l10n/app_language.dart';
-
-import 'audio_feedback.dart';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../art/ship_sprite_art.dart';
-import '../art/game_icons.dart';
 import '../art/pixel_stage.dart';
-
 import '../game/engine.dart';
-import '../data/aircraft_assembly.dart';
-import '../data/ship_modules.dart';
-import '../game/survival_skills.dart';
-import 'components.dart';
+import '../l10n/app_language.dart';
+import 'audio_feedback.dart';
 import 'dot_hud.dart';
 import 'game_theme.dart';
 
-/// Essential flight information only; the loadout belongs in the info dialog.
-class BattleHud extends StatelessWidget {
+/// What a flight has to say, laid straight over the street: a thin line that
+/// fills up to the next card, five hearts, the pause sign and, while a boss
+/// is here, its bar. Everything else is the sky's.
+class BattleHud extends StatefulWidget {
   const BattleHud({
     super.key,
     required this.game,
-    required this.title,
-    required this.timer,
+    required this.time,
     required this.onPause,
-    required this.onDetails,
+    this.quiet = false,
   });
   final GameEngine game;
-  final String title, timer;
-  final VoidCallback? onPause, onDetails;
-  static const accent = GameColors.gold;
+
+  /// Seconds on the wall, whatever the flight's own time does.
+  final double time;
+  final VoidCallback? onPause;
+
+  /// Only the pause sign: the sortie is still being shown.
+  final bool quiet;
+
+  /// Picture dots from the top: the hearts' row, and all of it with a boss.
+  static const rows = 20, bossRows = 28;
+
+  @override
+  State<BattleHud> createState() => _BattleHudState();
+}
+
+class _BattleHudState extends State<BattleHud> {
+  /// Where the hearts and the boss bar stood a moment ago; what was lost
+  /// stays white until these catch up.
+  late double _life = _hp, _boss = _bossHp;
+  late double _time = widget.time;
+  double _bossIn = 0;
+
+  double get _hp => (widget.game.hp / widget.game.maxHp).clamp(0.0, 1.0);
+  double get _bossHp => widget.game.bossHealth.clamp(0.0, 1.0);
+
+  @override
+  void didUpdateWidget(BattleHud old) {
+    super.didUpdateWidget(old);
+    final g = widget.game;
+    if (!identical(old.game, g)) {
+      _life = _hp;
+      _time = widget.time;
+    }
+    final dt = (widget.time - _time).clamp(0.0, .1);
+    _time = widget.time;
+    _life = g.hurtFlash > .3 ? _life : _life - dt * .8;
+    _life = math.max(_life, _hp);
+    if (g.boss == null) {
+      _bossIn = 0;
+      _boss = 1;
+    } else {
+      _bossIn = math.min(1, _bossIn + dt / .4);
+      _boss = math.max(_bossHp, _boss - dt * .12);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return Semantics(
-      label: tr('전투 HUD'),
-      container: true,
-      explicitChildNodes: true,
-      child: game.pixelStage && PixelStage.ready
-          ? DotHud(
-              game: game,
-              title: title,
-              timer: timer,
-              onPause: onPause,
-              onDetails: onDetails,
-            )
-          : Container(
-              key: const Key('battle-hud-panel'),
-              decoration: const BoxDecoration(
-                color: GameColors.ink,
-                border: Border(bottom: BorderSide(color: GameColors.steel)),
-              ),
-              padding: const EdgeInsets.fromLTRB(10, 0, 6, 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: 48,
-                    child: Row(
-                      children: [
-                        Semantics(
-                          header: true,
-                          label: tr(title),
-                          excludeSemantics: true,
-                          child: Text(
-                            '${game.worldIndex + 1}-${game.stage.sector + 1}',
-                            style: const TextStyle(
-                              fontSize: GameType.body,
-                              height: GameType.line,
-                              color: accent,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                        Expanded(
-                          child: Semantics(
-                            label: tr(timer),
-                            excludeSemantics: true,
-                            child: Text(
-                              timer.split(' / ').first,
-                              style: const TextStyle(
-                                fontSize: GameType.body,
-                                height: GameType.line,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: tr('전투 정보'),
-                          onPressed: audible(onDetails),
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          // v12.15: kit pictures, not system glyphs
-                          icon: const GameIconImage(GameIcons.codex, size: 30),
-                        ),
-                        IconButton(
-                          tooltip: tr('일시정지'),
-                          onPressed: audible(onPause),
-                          style: IconButton.styleFrom(
-                            minimumSize: const Size(48, 48),
-                          ),
-                          icon: const GameIconImage(GameIcons.pause, size: 28),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    // Only font scale changes this row's height, never game state.
-                    height:
-                        MediaQuery.textScalerOf(context).scale(14) * 1.25 + 8,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _meter(
-                            '체력',
-                            'HP ${game.hp.ceil()}/${game.maxHp.ceil()}',
-                            '${game.hp.ceil()}',
-                            game.hp / game.maxHp,
-                            GameColors.good,
-                            const Key('combat-hp'),
-                            image: GameIcons.heart,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _meter(
-                            '경험치',
-                            'Lv.${game.level} · XP ${(game.xp / game.xpNeeded * 100).clamp(0, 100).floor()}%',
-                            'Lv.${game.level}',
-                            game.xp / game.xpNeeded,
-                            GameColors.sky,
-                            const Key('combat-xp'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    final g = widget.game;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final dot = box.maxWidth / PixelStage.columns;
+        Widget told(String label, Rect at, Key key) => Positioned.fromRect(
+          rect: Rect.fromLTWH(
+            at.left * dot,
+            at.top * dot,
+            at.width * dot,
+            at.height * dot,
+          ),
+          child: IgnorePointer(
+            child: Semantics(
+              key: key,
+              label: label,
+              child: const SizedBox.expand(),
             ),
-    );
-  }
-
-  Widget _meter(
-    String name,
-    String full,
-    String visible,
-    double value,
-    Color color,
-    Key key, {
-    String? image,
-  }) => Semantics(
-    label: message('{0} · {1}', [name, full]),
-    excludeSemantics: true,
-    child: Row(
-      children: [
-        if (image != null) ...[
-          GameIconImage(image, size: 18),
-          const SizedBox(width: 4),
-        ],
-        Text(
-          visible,
-          key: key,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: GameType.caption,
-            height: GameType.line,
           ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: RasterGauge(
-            value: value.clamp(0, 1),
-            minHeight: 7,
-            color: color,
-            backgroundColor: GameColors.night,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// The same physical mounts and skill slots remain available on demand.
-class BattleLoadoutDetails extends StatelessWidget {
-  const BattleLoadoutDetails({super.key, required this.game});
-  final GameEngine game;
-  static const accent = BattleHud.accent;
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (game.modular) _modules() else _skills(context, false),
-      _skills(context, true),
-    ],
-  );
-  Widget _skills(BuildContext context, bool passive) {
-    final entries = (passive ? game.passives : game.upgrades).entries
-        .where((e) => e.key != 'gun')
-        .toList();
-    return Row(
-      children: [
-        SizedBox(
-          width: (MediaQuery.textScalerOf(context).scale(16) * 2 + 2).clamp(
-            34.0,
-            48.0,
-          ),
-          child: Text(
-            tr(passive ? '보조' : '무기'),
-            key: ValueKey('combat-${passive ? 'passive' : 'weapon'}-label'),
-            style: const TextStyle(fontSize: GameType.micro),
-
-            textAlign: TextAlign.center,
-          ),
-        ),
-        for (var i = 0; i < 6; i++)
-          Expanded(
-            child: _slot(passive, i, i < entries.length ? entries[i] : null),
-          ),
-      ],
-    );
-  }
-
-  Widget _modules() => game.unifiedModules
-      ? Row(
-          children: [
-            for (final mount in moduleProfiles)
-              Expanded(
-                child: Tooltip(
-                  message: tr(
-                    '${mount.id} · ${game.moduleLoadout!.parts[mount.id]?.definition.name ?? '빈 슬롯'}',
-                  ),
-                  child: SizedBox(
-                    key: ValueKey('combat-module-${mount.id}'),
-                    height: 36,
-                    child: game.moduleLoadout!.parts[mount.id] == null
-                        ? const Center(
-                            child: Text('·', textAlign: TextAlign.center),
-                          )
-                        : ShipSpriteArt.partSprite(
-                            game.moduleLoadout!.parts[mount.id]!.definition,
-                            32,
-                          ),
-                  ),
-                ),
-              ),
-          ],
-        )
-      : Row(
-          children: [
-            SizedBox(
-              width: 26,
-              child: Text(
-                tr('부품'),
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: GameType.micro),
-              ),
-            ),
-            for (final mount in const [
-              AircraftMount.main,
-              AircraftMount.auxiliary,
-              AircraftMount.wings,
-              AircraftMount.rear,
-              AircraftMount.ground,
-              AircraftMount.armor,
-            ])
-              Expanded(child: _moduleSlot(mount)),
-          ],
         );
-
-  Widget _moduleSlot(AircraftMount mount) {
-    final id = game.aircraft!.parts[mount];
-    final part = id == null ? null : aircraftPart(id);
-    final group = moduleSkillGroups[mount] ?? const <String>[];
-    final rank = mount == AircraftMount.main
-        ? (game.upgrades['gun'] ?? 1)
-        : 1 + group.fold<int>(0, (v, k) => v + (game.upgrades[k] ?? 0));
-    final evolved = group.any(game.evolved.contains);
-    final label = part == null ? '빈 장착부' : '${part.name} · $rank';
-    return Semantics(
-      label: tr(label),
-      image: part != null,
-      child: Tooltip(
-        message: tr(label),
-        child: Container(
-          key: ValueKey('combat-module-${mount.name}'),
-          height: 32,
-          margin: const EdgeInsets.all(1),
-          decoration: BoxDecoration(
-            color: part == null ? GameColors.ink : GameColors.raised,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: evolved ? accent : GameColors.steel),
-          ),
-          child: part == null
-              ? const Center(child: Text('·', textAlign: TextAlign.center))
-              : Stack(
-                  children: [
-                    Center(
-                      child: GameIconImage(
-                        mount == AircraftMount.main
-                            ? GameIcons.crosshair
-                            : GameIcons.shield,
-                        size: 28,
-                      ),
-                    ),
-                    Positioned(
-                      right: 2,
-                      bottom: 2,
-                      child: Text(
-                        evolved ? 'E' : '$rank',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameType.micro,
-                          height: 1,
-                          color: accent,
+        return Semantics(
+          label: tr('전투 HUD'),
+          container: true,
+          explicitChildNodes: true,
+          child: SizedBox(
+            key: const Key('battle-hud-panel'),
+            height: BattleHud.bossRows * dot,
+            child: Stack(
+              children: [
+                if (!widget.quiet) ...[
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _HudPainter(
+                          life: _hp,
+                          lost: _life,
+                          hurt: g.hurtFlash,
+                          card: (g.xp / g.xpNeeded).clamp(0.0, 1.0),
+                          boss: g.boss == null ? null : _bossHp,
+                          bossLost: _boss,
+                          bossIn: _bossIn,
+                          shielded: !g.bossExposed,
+                          time: widget.time,
                         ),
                       ),
                     ),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _slot(bool passive, int index, MapEntry<String, int>? entry) {
-    final evolved = entry != null && game.evolved.contains(entry.key);
-    final name = entry == null
-        ? '빈 슬롯'
-        : '${skillFor(entry.key).name} · ${entry.value}단계${evolved ? ' · 진화' : ''}\n${game.weaponRoleLabel(entry.key)}';
-    return Semantics(
-      label: message("{0} {1}: {2}", [passive ? '보조' : '무기', index + 1, name]),
-      image: entry != null,
-      child: Tooltip(
-        message: tr(name),
-        child: Container(
-          key: ValueKey('combat-slot-${passive ? 'passive' : 'weapon'}-$index'),
-          height: 32,
-          margin: const EdgeInsets.all(1),
-          decoration: BoxDecoration(
-            color: entry == null ? GameColors.ink : GameColors.raised,
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: evolved ? accent : GameColors.steel),
-          ),
-          child: entry == null
-              ? Center(
-                  child: Text(
-                    tr('·'),
-                    style: TextStyle(
-                      fontSize: GameType.caption,
-                      color: GameColors.textDim,
-                    ),
-
-                    textAlign: TextAlign.center,
                   ),
-                )
-              : Stack(
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 2),
-                        child: RasterSkillIcon(entry.key, size: 28),
-                      ),
+                  told(
+                    message('{0} · {1}', [
+                      '경험치',
+                      'Lv.${g.level} · XP ${(g.xp / g.xpNeeded * 100).clamp(0, 100).floor()}%',
+                    ]),
+                    const Rect.fromLTWH(3, 1, 129, 5),
+                    const Key('combat-xp'),
+                  ),
+                  told(
+                    message('{0} · {1}', [
+                      '체력',
+                      'HP ${g.hp.ceil()}/${g.maxHp.ceil()}',
+                    ]),
+                    const Rect.fromLTWH(3, 8, 60, 10),
+                    const Key('combat-hp'),
+                  ),
+                  if (g.boss != null)
+                    told(
+                      message('보스 {0}단계, {1}', [g.bossPhase + 1, g.bossCue]),
+                      const Rect.fromLTWH(14, 21, 107, 6),
+                      const Key('combat-boss'),
                     ),
-                    Positioned(
-                      right: 2,
-                      bottom: 2,
-                      child: Text(
-                        tr(evolved ? 'E' : '${entry.value}'),
-                        style: const TextStyle(
-                          fontSize: GameType.micro,
-                          height: 1,
-                          color: accent,
-                        ),
-
-                        textAlign: TextAlign.center,
-                      ),
+                ],
+                Positioned(
+                  right: 0,
+                  top: 13 * dot - 24,
+                  child: IconButton(
+                    tooltip: tr('일시정지'),
+                    onPressed: audible(widget.onPause),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      padding: EdgeInsets.zero,
                     ),
-                  ],
+                    icon: DotIcon('hud-pause', dot: dot),
+                  ),
                 ),
-        ),
-      ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// Only actionable boss information remains over the battlefield.
-class BattleHudStatus extends StatelessWidget {
-  const BattleHudStatus({super.key, required this.game});
-  final GameEngine game;
-  static const accent = BattleHud.accent;
+class _HudPainter extends CustomPainter {
+  _HudPainter({
+    required this.life,
+    required this.lost,
+    required this.hurt,
+    required this.card,
+    required this.boss,
+    required this.bossLost,
+    required this.bossIn,
+    required this.shielded,
+    required this.time,
+  });
+  final double life, lost, hurt, card, bossLost, bossIn, time;
+  final double? boss;
+  final bool shielded;
+
+  /// Quarters of a heart, so that being alive never shows none.
+  static int _quarters(double v) => (v * 20 - .001).ceil().clamp(0, 20);
+
+  /// How much of a heart's 11 columns its quarters cover.
+  static const _reach = [0.0, 4.0, 6.0, 8.0, 11.0];
+
   @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    if (game.boss == null) return const SizedBox.shrink();
-    return ColoredBox(
-      color: GameColors.nightGlass,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              label: message('보스 {0}단계, {1}', [
-                game.bossPhase + 1,
-                game.bossCue,
-              ]),
-              child: Text(
-                message('{0}단계 · {1}', [game.bossPhase + 1, game.bossCue]),
-                style: const TextStyle(
-                  fontSize: GameType.micro,
-                  height: GameType.line,
-                  color: accent,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-            RasterGauge(
-              value: game.bossHealth.clamp(0, 1),
-              minHeight: 6,
-              color: game.bossExposed ? accent : GameColors.danger,
-            ),
-          ],
-        ),
-      ),
-    );
+  void paint(Canvas c, Size size) {
+    final paint = Paint()..isAntiAlias = false;
+    void cell(double x, double y, double w, double h, Color color) {
+      if (w > 0) c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
+    }
+
+    /// A trough with cut corners.
+    void trough(double x, double y, double w, double h) {
+      cell(x + 1, y, w - 2, h, Kraft.dark);
+      cell(x, y + 1, w, h - 2, Kraft.dark);
+      cell(x + 1, y + 1, w - 2, h - 2, Kraft.tape);
+    }
+
+    c.save();
+    c.scale(size.width / PixelStage.columns);
+
+    // to the next card
+    trough(3, 2, 129, 4);
+    final reach = (127 * card).floorToDouble();
+    cell(4, 3, reach, 1, Kraft.cheeseLit);
+    cell(4, 4, reach, 1, Kraft.cheese);
+    if (reach > 0) cell(3 + reach, 3, 1, 2, Kraft.white);
+
+    // hearts
+    final now = _quarters(life), was = _quarters(lost);
+    final shake = hurt > .4 ? ((hurt * 40).floor().isEven ? 1.0 : -1.0) : 0.0;
+    final beat = now <= 4 && (time * 3).floor().isEven ? -1.0 : 0.0;
+    for (var i = 0; i < 5; i++) {
+      final x = 3.0 + i * 12 + shake, y = 8.0 + (i == 0 ? beat : 0);
+      void part(String name, int quarters) {
+        final n = (quarters - i * 4).clamp(0, 4);
+        if (n == 0) return;
+        c.save();
+        c.clipRect(Rect.fromLTWH(x, y, _reach[n], 10), doAntiAlias: false);
+        PixelStage.picture(c, name, Offset(x + 5.5, y + 5), 1);
+        c.restore();
+      }
+
+      part('hud-hollow', 20);
+      if (was > now) part('hud-white', was);
+      part('hud-heart', now);
+    }
+
+    // the boss: its bar opens from the middle
+    final health = boss;
+    if (health != null) {
+      final half = (54 * bossIn).roundToDouble();
+      if (half > 2) {
+        c.save();
+        c.clipRect(
+          Rect.fromLTWH(68 - half, 21, half * 2, 6),
+          doAntiAlias: false,
+        );
+        trough(14, 21, 107, 6);
+        double x(double v) => (105 * v).ceilToDouble();
+        final (face, lit, dim) = shielded
+            ? (PixelStage.growth, Kraft.white, PixelStage.bandEdge)
+            : (Kraft.tomato, Kraft.cheeseLit, Kraft.lack);
+        cell(15, 22, x(bossLost), 4, Kraft.white);
+        cell(15, 22, x(health), 4, face);
+        cell(15, 22, x(health), 1, Color.lerp(face, lit, .5)!);
+        cell(15, 25, x(health), 1, Color.lerp(face, dim, .6)!);
+        // where it changes its ways
+        for (final at in const [.3, .65]) {
+          cell(15 + x(at), 22, 1, 4, Kraft.dark);
+        }
+        c.restore();
+      }
+    }
+    c.restore();
   }
+
+  @override
+  bool shouldRepaint(_HudPainter old) => true;
 }

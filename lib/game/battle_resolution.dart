@@ -28,7 +28,7 @@ class BossResolution {
   String get message => time < clearAt
       ? '보스 격파'
       : finalBoss
-      ? '항로 클리어'
+      ? '집을 지켰다냥!'
       : '보스 격파 · 다음 교전 준비';
 }
 

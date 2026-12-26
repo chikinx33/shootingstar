@@ -14,7 +14,6 @@ import 'package:shootingstar/game/battle_painter.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/ui/battle_hud.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
-import 'package:shootingstar/ui/dot_hud.dart';
 import 'package:shootingstar/ui/house_tree.dart';
 import 'package:shootingstar/ui/launch_assembly.dart';
 
@@ -148,10 +147,8 @@ void main() {
         children: [
           BattleHud(
             game: g,
-            title: '민지네 집',
-            timer: '0:12 / 4:00',
+            time: 0,
             onPause: () {},
-            onDetails: () {},
           ),
           Expanded(
             child: CustomPaint(painter: BattlePainter(g), size: Size.infinite),
@@ -159,7 +156,7 @@ void main() {
         ],
       ),
     );
-    expect(find.byType(DotHud), findsOneWidget);
+    expect(find.byType(BattleHud), findsOneWidget);
     expect(find.byTooltip('일시정지'), findsOneWidget);
     expect(find.byKey(const Key('combat-hp')), findsOneWidget);
     expect(tester.takeException(), isNull);
