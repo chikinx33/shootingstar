@@ -12,32 +12,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from palette import COL                                          # noqa: E402
-from sprites import S, rows, spritz, robot_vacuum, sprayer       # noqa: E402
+from sprites import S, dots, rows, spritz, robot_vacuum, sprayer # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / 'assets/art/rebuild'
-
-
-# ---------------------------------------------------------------- 악당 얼굴
-def dots(s, x, y, d, c='K', w=2, h=3):
-    """점눈: 눈썹·흰자·눈동자 없이 한 색 점 둘. 밝은 몸엔 K, 어두운 화면엔 U."""
-    for k in (-1, 1):
-        s.win(x + k * d, y, ' '.join([c * w] * h))
-
-
-def screen(a, x0, y0, x1, y1, d, c='U'):
-    """이미 그린 어두운 얼굴 창을 비우고 점눈만 켠다."""
-    a = a.copy()
-    m = np.isin(a[y0:y1, x0:x1], list('KqMWm'))
-    a[y0:y1, x0:x1][m] = 'q'
-    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
-    for x in (cx - d - 1, cx + d - 1):
-        a[cy - 1:cy + 2, x:x + 2] = c
-    return a
-
-
-def spritz_face(s):
-    dots(s, 0, -1, 9, w=4, h=6)
-    s.win(0, 4, 'KKKK')
 
 
 # ---------------------------------------------------------------- 살림
@@ -78,7 +55,7 @@ def dust(t):                                                     # 먼지봉투:
     s = S(17, 17, 8.5, 9)
     s.part(s.poly((-5, -6), (5, -6), (7, 5), (4.6, 7), (-4.6, 7), (-7, 5)), 'E', (s.X > 3, 'e'), (s.Y < -4, 'n'))
     s.part(s.box(-3, -8 + t, 3, -5), 'N')
-    dots(s, 0, 0, 3)
+    dots(s, 0, 0, 3, 'K')
     s.win(0, 5, 'M.M.M' if t else '.M.M.')
     return s.a
 
@@ -216,9 +193,9 @@ def everything():
         add(f'keep-fan#{t}', stand_fan(t))
         add(f'dust#{t}', dust(t)); add(f'thief#{t}', thief(t), 11.5, 9); add(f'spinner#{t}', spinner(t)); add(f'shot#{t}', shot(t))
     for t in (0, 1):
-        add(f'boss#{t}', spritz(t, spritz_face), 30, 34)
-        add(f'robot#{t}', screen(robot_vacuum(t), 6, 6, 17, 11, 3), 11, 10)
-        add(f'sprayer#{t}', screen(sprayer(t), 4, 7, 15, 12, 2), 9, 9)
+        add(f'boss#{t}', spritz(t), 30, 34)
+        add(f'robot#{t}', robot_vacuum(t), 11, 10)
+        add(f'sprayer#{t}', sprayer(t), 9, 9)
     for t in range(3):
         add(f'yarn#{t}', yarn(t)); add(f'back-yarn#{t}', reflected(t))
     for t in range(3):

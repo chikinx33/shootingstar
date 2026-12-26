@@ -213,9 +213,8 @@ def king(s, x, y, k=1.0):
             q, b = (12 + t * .45) * k, a + t * .09
             m |= s.ell(x + math.cos(b) * q, y + math.sin(b) * q * .82, 1.6 * k)
         s.part(m, 'P', ink=False)
-    for q in (-1, 1):
-        s.part(s.poly((x + q * 2.6 * k, y), (x + q * 10 * k, y - 5 * k), (x + q * 9 * k, y + 2 * k)), 'M', (s.Y < y - 2, 'P'), ink=False)
-    s.win(x, y + 7 * k, 'P_P_P_P_P PPPPPPPPP _P_P_P_P_')
+    for q in (-1, 1):                                            # 점눈 (sprites.dots와 같은 규칙)
+        s.part(s.box(x + q * 6 * k - 1.6 * k, y - 2.4 * k, x + q * 6 * k + 1.6 * k, y + 3 * k), 'U', ink=False)
     s.part(s.poly((x - 15 * k, y - 17 * k), (x - 17 * k, y - 33 * k), (x - 8 * k, y - 26 * k), (x, y - 37 * k), (x + 8 * k, y - 26 * k), (x + 17 * k, y - 33 * k), (x + 15 * k, y - 17 * k)), 'T', (s.X < x - 6 * k, '2'), (s.X > x + 7 * k, 't'))
     for q in (-8, 0, 8):
         s.part(s.box(x + q * k - 1.5, y - 22 * k, x + q * k + 1.5, y - 19 * k), 'M', ink=False)

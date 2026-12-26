@@ -25,6 +25,7 @@ Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`�
 - 게임에 들어가는 그림은 전부 **코드로 한 칸씩 찍는다.** 생성형 그림은 컨셉에만 쓴다. 구운 파일을 손으로 고치지 않는다. 형식은 무손실 WebP.
 - `tools/pixel_art`: `palette`(색표) · `ground`(거리) · `houses`(집 20채) · `people`(집주인) · `sprites`(기체·적·보스·병아리) · `bosses` · `parts`(기체 부품·메뉴용 적 그림) · `cats` · `icons` · `scenes`(로비·메뉴 배경·프롤로그). 굽기 `python tools/pixel_art/build.py`(전부, 몇 분) / `--menus`(집 지도 빼고) / `--sheet 경로`(한 장에 모아 보기).
 - 효과는 `tools/pixelfx_fx`(한 칸 = 한 텍셀, 색 2단계·빛 3단계): `node tools/pixelfx_fx/build.mjs` 뒤 `python tools/png_to_webp.py assets/art/fx_v15`. 크기가 그때그때 정해지는 빔·고리·예고선은 `lib/art/pixel_ink.dart`.
+- **악당 얼굴은 점눈**: 한 색 점 둘(밝은 몸은 까만 점, 어두운 화면은 흰 점)과 짧은 입 한 줄까지만. 눈썹·흰자·눈동자·이빨은 그리지 않는다. `sprites.dots`, `bosses.face`를 쓴다.
 - 삭제한 옛 그림(파스텔 스티커, 매끈한 집·보스 그림, 생성 UI 키트, 옛 아이콘 시트)은 되살리거나 참고하지 않는다.
 - 정보는 문장이 아니라 **그림 슬롯**으로 보인다. 슬롯은 큰 그림+`×수량`, 상태는 슬롯 위 표시(`받음`·`오늘`·`잠김`). 상세는 팝업 하나에 스크롤 없이 담는다.
 

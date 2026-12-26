@@ -73,16 +73,19 @@ class S:
                 s.a[y0 + j, x0 + i] = g[j, i]
 
 
-ANGRY = 'KKqqqqqKK qKKqqqKKq qMMKqKMMq qMWMqMWMq'
-ANGRY_S = 'KKqqqKK qMKqKMq qMWqWMq'
+def dots(s, x, y, d, c='U', w=2, h=3):
+    """악당 얼굴은 한 색 점눈 둘뿐: 어두운 화면엔 흰 점 U, 밝은 몸엔 까만 점 K.
+    눈썹·흰자·눈동자·이빨은 그리지 않는다 (docs/REBUILD_DESIGN.md '악당 얼굴')."""
+    for k in (-1, 1):
+        s.win(x + k * d, y, ' '.join([c * w] * h))
 
 
 # ---------------------------------------------------------------- 적 (역할 번호 순)
 def robot_vacuum(t):
     body = rows('''
 ______KKKKKKK______ ____KKWWWWWWWKK____ ___KWWWWWWWWWEEK___ __KWWWWWKMKWWEEEK__ _KWWWWWWWWWWWEEEEK_
-_KWWWWvvvvvvvVEEEK_ KWWWvKKKKKKKKKVEEEK KWWWvKKKqqqKKKVEEEK KWWWvKMKKKKKMKVEEeK KWWEvKMWMKMMMKVEeeK
-KWEEvKqmmmmmqKVeeeK KEEEEvvvvvvvVeeeeeK KKEEEEEEEEEeeeeeeKK KnKKEEEEEEEeeeeKKNK _KnnKKKKKKKKKKKNNK_
+_KWWWWvvvvvvvVEEEK_ KWWWvqqqqqqqqqVEEEK KWWWvqUUqqqUUqVEEEK KWWWvqUUqqqUUqVEEeK KWWEvqUUqqqUUqVEeeK
+KWEEvqqqqqqqqqVeeeK KEEEEvvvvvvvVeeeeeK KKEEEEEEEEEeeeeeeKK KnKKEEEEEEEeeeeKKNK _KnnKKKKKKKKKKKNNK_
 _KnnnnnnnnnnNNNNNK_ __KKnnnnnnnNNNNKK__ ____KKKKKKKKKKK____''')
     br = [rows('_KKK_ KnnnK KvnvK v_v_v v_v_v'), rows('_KKK_ KnnnK KnvnK _v_v_ _v_v_')]
     s = S(23, 20)
@@ -105,7 +108,7 @@ def duster(t):                                                   # 먼지떨이:
         a = i / 9 * math.tau + t * .35 + .35
         s.part(s.ell(math.cos(a) * 6.4, math.sin(a) * 5.4, .8), 'm', ink=False)
     s.part(s.ell(0, .4, 5.4, 3.4, 3), 'q', ink=False)
-    s.win(0, .5, ANGRY)
+    dots(s, 0, .5, 2.5)
     return s.a
 
 
@@ -116,7 +119,7 @@ def canister(t):                                                 # 통 청소기
     s.part(s.box(-5, -11, 5, -5) & ~s.box(-3, -9, 3, -5), 'n', (s.X > 3, 'N'))
     s.part(s.ell(0, 1, 8.7, 8.7, 5), 'E', ((s.Y < -5) | (s.X < -7), 'W'), ((s.X > 6.4) | (s.Y > 8), 'e'))
     s.part(s.box(-6, -4, 7, 2.6), 'q')
-    s.win(.5, -.5, ANGRY)
+    dots(s, 0, -.5, 3)
     m = s.box(-5, 5, 6, 7)
     s.part(m, 'K', ((np.floor(s.X) + t) % 2 == 0, 'M'), ink=False)
     return s.a
@@ -129,7 +132,7 @@ def canister_big(t):                                             # 중간 보스
     s.part(s.box(-7.5, -18, 7.5, -9) & ~s.box(-4.5, -15, 4.5, -9), 'n', (s.X > 4.5, 'N'))
     s.part(s.ell(0, 2, 13.5, 13, 5), 'E', ((s.Y < -8) | (s.X < -11), 'W'), ((s.X > 10) | (s.Y > 12), 'e'))
     s.part(s.box(-10, -7, 10, 5), 'q')
-    s.win(0, -1.5, '''KKK__________KKK KKKKK______KKKKK _qKKKKK__KKKKKq_ _qMMKKKqqKKKMMq_ _qMWMMqqqqMMWMq_ _qmMMmqqqqmMMmq_''')
+    dots(s, 0, -1, 5, w=4, h=5)
     m = s.box(-9, 8, 9, 11)
     s.part(m, 'K', ((np.floor(s.X) + t) % 2 == 0, 'M'), ink=False)
     return s.a
@@ -139,7 +142,7 @@ def sprayer(t):                                                  # 꼬마 분무
     s = S(19, 23, 9.5, 9)
     s.part(s.ell(0, 0, 7, 7.4, 3), 'S', (s.Y > (-1 if t else 0), 'l'), (s.X + s.Y > 7, 'a'), (s.ell(-4, -4, 1.4), 'W'))
     s.part(s.ell(0, .5, 5, 2.6, 3), 'q', ink=False)
-    s.win(0, .5, ANGRY)
+    dots(s, 0, .5, 2.5)
     s.part(s.box(-4, 8, 4, 10), 'T', (s.X > 2, 't'))
     s.part(s.box(-6, 10.6, 6, 13), 'M', (s.X > 3, 'm'))
     if t:
@@ -151,7 +154,7 @@ def sprayer(t):                                                  # 꼬마 분무
 def hand_vacuum(t):
     a = rows('''
 _____KKKKK_____ ____KnnnnNK____ ____KnKKKNK____ ____KnK_KNK____ ____KnK_KNK____ ___KKnKKKNKK___
-__KWWWEEEEEeK__ __KWKKqqqKKeK__ __KWqKKqKKqeK__ __KWqMMqMMqeK__ __KEqMWqWMqeK__ __KEEqqqqqeeK__
+__KWWWEEEEEeK__ __KWqqqqqqqeK__ __KqUUqqqUUqK__ __KqUUqqqUUqK__ __KqUUqqqUUqK__ __KEqqqqqqqeK__
 __KEEEEEEEeeK__ ___KEEEEEeeK___ __KEEEEEEeeeK__ _KWEEEEEEEeeeK_ KWWEEEEEEEEeeeK KMMMMMMMMMmmmmK
 KKKKKKKKKKKKKKK KWKWKWKWKWKWKWK _K_K_K_K_K_K_K_''')
     return np.vstack([a[:18], a[19:], np.full((1, 15), '.', '<U1')]) if t else a
@@ -163,8 +166,8 @@ def fan(t):                                                      # 선풍기: �
     s.part(s.ell(0, 0, 7.2), 'q', ink=False)
     an = np.arctan2(s.Y, s.X) + t * math.pi / 4
     s.part(s.ell(0, 0, 7.2) & (np.sin(an * 4) > .1), 'L', (s.ell(0, 0, 4.4), 'l'), ink=False)
-    s.part(s.ell(0, 0, 3.5, 3), 'M', (s.Y > 1, 'm'))
-    s.win(0, 0, 'KK_KK _KKK_ KWKWK')
+    s.part(s.ell(0, 0, 4.6, 3.6), 'M', (s.Y > 2, 'm'))
+    dots(s, 0, 0, 2, 'U', 1, 3)
     return s.a
 
 
@@ -174,7 +177,7 @@ def bucket(t):                                                   # 비누 거품
         s.part(s.ell(x, y, r), 'S', (s.X + s.Y > x + y + 1, 'L'))
     s.part(s.poly((-9, -3), (9, -3), (6.5, 8), (-6.5, 8)), 'T', (s.X > 3, 't'), (s.Y < -1, '2'))
     s.part(s.ell(0, 2.4, 5, 2.6, 3), 'q', ink=False)
-    s.win(0, 2.4, ANGRY)
+    dots(s, 0, 2.4, 2.5)
     return s.a
 
 
@@ -185,7 +188,7 @@ def clippers(t):                                                 # 두 머리 �
         s.part(s.ell(x, 0, 5, 6.6, 3), 'A', (s.X > x + 2, 'u'), (s.ell(x - 2, -4, 1.4), 'P'))
         s.part(s.box(x - 4, 5, x + 4, 7), 'E', ((np.floor(s.X) + t) % 2 == 0, 'V'))
         s.part(s.ell(x, 0, 3.4, 2.4, 3), 'q', ink=False)
-        s.win(x, -.2, 'KK_KK qKKKq qMWMq' if k < 0 else 'KK_KK qKKKq qMWMq')
+        dots(s, x, 0, 1.4, w=1)
     s.part(s.box(-2, -2, 2, 2), 'M', (s.X > 0, 'm'))
     return s.a
 
@@ -197,7 +200,7 @@ def dryer(t):                                                    # 드라이기:
     s.part(s.poly((6, -2), (10, 1), (8, 9), (5, 6)), 'M', (s.X > 7.5, 'm'))
     s.part(s.ell(0, 0, 7.4, 6.4, 2.4), 'R', (s.X + s.Y > 4, 'r'), (s.ell(-3, -4, 2.4, 1.2), 'H'))
     s.part(s.ell(0, .4, 5, 2.6, 3), 'q', ink=False)
-    s.win(0, .4, ANGRY)
+    dots(s, 0, .4, 2.5)
     return s.a
 
 
@@ -206,7 +209,7 @@ def carrier(t):                                                  # 이동장: �
     s.part(s.box(-4, -11, 4, -6) & ~s.box(-2, -9, 2, -6), 'n')
     s.part(s.ell(0, 1, 11, 8.6, 5), 'l', (s.Y < -4, 'L'), ((s.X > 8) | (s.Y > 7), 'a'))
     s.part(s.box(-8, -4, 8, 6), 'q')
-    s.win(0, 1, 'KKK_____KKK qqKKK_KKKqq qMMKKqKKMMq qMWMqqqMWMq qmMqqqqqMmq')
+    dots(s, 0, 1, 4.5, h=4)
     for x in (-6, -3, 0, 3, 6):
         s.part(s.box(x - .5, -4, x + .5, 6), 'v' if t else 'e', ink=False)
     return s.a
@@ -221,7 +224,8 @@ def alarm(t):                                                    # 자명종: �
     s.part(s.box(-1 + k, -10.4, 1 + k, -6), 'n')
     s.part(s.ell(0, 0, 7.8), 'R', (s.X + s.Y > 5, 'r'), (s.ell(-4, -4, 1.6), 'H'))
     s.part(s.ell(0, 0, 5.8), 'W', (s.X + s.Y > 4.4, 'w'), ink=False)
-    s.win(0, 0, 'KK_____KK _KKK_KKK_ _MKK_KKM_ __M___M__ _________ __KKKKK__ __WKWKW__')
+    dots(s, 0, -.5, 3, 'K')
+    s.win(0, 3, 'KKK')
     return s.a
 
 
@@ -229,7 +233,7 @@ ENEMIES = [robot_vacuum, duster, canister, sprayer, hand_vacuum, fan, bucket, cl
 
 
 # ---------------------------------------------------------------- 분무 대위 스프리츠
-def spritz(t, face=None):
+def spritz(t):
     s = S(61, 67, 30.5, 34)
     X, Y = s.X, s.Y
     for k in (-1, 1):                                            # 포탑 받침 팔
@@ -246,13 +250,8 @@ def spritz(t, face=None):
     s.part(s.poly((-18, -20), (-15, -22), (-15, -8), (-18, -5)), 'S', ink=False)
     for i, (x, y) in enumerate(((-10, 4), (9, 5), (15, -1), (0, 7))):
         s.part(s.ell(x, y - t * 2, 1.2), 'S', ink=False)
-    if face:                                                     # 재설계의 점눈 (rebuild_proto.py)
-        face(s)
-        return s.a
-    eye = rows('KKK_________ KKKKKK______ _KKKKKKKK___ __KWWWWWKKK_ __KWWMMWWWK_ __KWMMMMWWK_ __KWMKKMWWK_ __KKWMMWWK__ ____KKKKK___')
-    s.win(-8, .5, eye)
-    s.win(8, .5, eye[:, ::-1])
-    s.win(0, 7.4, 'KKKKKKKKKK _KKKKKKKK_')
+    dots(s, 0, -1, 9, 'K', 4, 6)
+    s.win(0, 4, 'KKKK')
     return s.a
 
 
@@ -262,7 +261,7 @@ def turret(t):                                                   # 분사 포탑
     s.part(s.box(-3.4, 9.6, 3.4, 11.5), 'C' if t else 'l')
     s.part(s.ell(0, 0, 7.4), 'E', (s.X + s.Y > 4, 'e'), (s.ell(-3, -3.4, 2, 1.4), 'W'))
     s.part(s.ell(0, 0, 4.2), 'q')
-    s.win(0, 0, 'KKqqqKK _KMMMK_ _qMWMq_')
+    s.win(0, 0, 'UUU UUU UUU')
     return s.a
 
 
