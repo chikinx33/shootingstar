@@ -1771,7 +1771,11 @@ class GameEngine {
     }
     final beforeHp = hp;
     // shields and hearts alike feel how late it has become
-    if (sortie != Sortie.house) amount *= math.sqrt(threat);
+    if (sortie != Sortie.house) {
+      amount *= giantHunt
+          ? GiantFight.sting
+          : SmallHours.sting * math.sqrt(threat);
+    }
     if (moduleShield > 0) {
       final absorbed = math.min(moduleShield, amount);
       moduleShield -= absorbed;

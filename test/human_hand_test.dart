@@ -41,6 +41,10 @@ class Hand {
   static const good = Hand('good', .16, .13, 8, .04, 2.0, .8);
   static const usual = Hand('usual', .24, .2, 14, .12, 2.8, .5);
   static const clumsy = Hand('clumsy', .32, .28, 20, .25, 4.0, .2);
+  static const slow = Hand('slow', .4, .4, 30, .35, 5.0, 0);
+  static const slower = Hand('slower', .5, .5, 40, .45, 6.0, 0);
+  static const slowest = Hand('slowest', .6, .7, 55, .55, 8.0, 0);
+  static const all = [good, usual, clumsy, slow, slower, slowest];
 }
 
 GameEngine take(
@@ -149,34 +153,35 @@ Future<Profile> owner(int houses, int ship) async => await grown(houses)
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const hands = [Hand.good, Hand.usual, Hand.clumsy];
+  const hands = [Hand.good, Hand.usual, Hand.clumsy, Hand.slower];
   void say(String s) {
     // ignore: avoid_print
     if (print_) print(s);
   }
 
-  test('the giant is felt by a clumsy paw and spares a good one', () async {
-    final p = await owner(13, 1);
+  test('the giant spares a good paw and lets a slow one see the end', () async {
+    final p = await owner(14, 1);
     final pain = <Hand, double>{}, fell = <Hand, int>{};
-    for (final hand in hands) {
-      for (var s = 1; s <= 6; s++) {
-        final g = take(p, 13, sortie: Sortie.giant, seed: s, round: s);
+    for (final hand in Hand.all) {
+      for (var s = 1; s <= 10; s++) {
+        final g = take(p, 14, sortie: Sortie.giant, seed: s, round: 2970 + s);
         fly(g, hand, seed: s);
-        pain[hand] = (pain[hand] ?? 0) + lost(g) / 6;
+        pain[hand] = (pain[hand] ?? 0) + lost(g) / 10;
         fell[hand] = (fell[hand] ?? 0) + (g.victory ? 0 : 1);
       }
     }
     say(
       'giant pain ${pain.map((k, v) => MapEntry(k.name, v.toStringAsFixed(1)))} fell ${fell.values}',
     );
-    expect(fell[Hand.usual], lessThanOrEqualTo(1));
-    expect(fell[Hand.clumsy], inInclusiveRange(1, 4));
-    expect(pain[Hand.clumsy], greaterThan(pain[Hand.good]! + 1.5));
+    expect(fell[Hand.clumsy], 0);
+    expect(fell[Hand.slower], lessThanOrEqualTo(2));
+    expect(fell[Hand.slowest], inInclusiveRange(1, 5));
+    expect(pain[Hand.slower], inInclusiveRange(2, 5));
   });
 
   test('the first nights last long enough to build something', () async {
     final p = await owner(5, 0);
-    for (final hand in const [Hand.usual, Hand.clumsy]) {
+    for (final hand in const [Hand.usual, Hand.clumsy, Hand.slower]) {
       final waves = <int>[];
       for (var s = 1; s <= 9; s++) {
         final g = take(p, 5, sortie: Sortie.hours, seed: s, round: s);
@@ -185,9 +190,9 @@ void main() {
       }
       say('first nights ${hand.name} $waves');
       waves.sort();
-      // one bad week in nine may end early
-      expect(waves[1], greaterThanOrEqualTo(8));
-      expect(waves[4], inInclusiveRange(12, 30));
+      // two bad weeks in nine may end early
+      expect(waves[2], greaterThanOrEqualTo(8));
+      expect(waves[4], inInclusiveRange(12, 32));
       expect(waves.last, lessThan(45));
     }
   });
@@ -270,6 +275,55 @@ void main() {
       say('house still ${sortie.name}: ${out.join(' | ')}');
     }
   }, skip: !print_ || only != 'house');
+
+  // 2026-12-27, v15.17.0: the owner fell in the giant fight after 61 seconds
+  // with 12,461, and was at wave 8 after 92 seconds with three hearts left
+  test('whose hand is it', () async {
+    for (final hand in const [
+      Hand.usual,
+      Hand.clumsy,
+      Hand.slow,
+      Hand.slower,
+      Hand.slowest,
+    ]) {
+      final p = await owner(14, 1);
+      final giant = <String>[], night = <String>[], house = <String>[];
+      for (var s = 1; s <= 5; s++) {
+        final g = take(p, 14, sortie: Sortie.giant, seed: s, round: 2972);
+        var at = 0;
+        fly(
+          g,
+          hand,
+          seed: s,
+          see: (g) {
+            if (at == 0 && g.combatTime >= 61) at = g.told;
+          },
+        );
+        giant.add(
+          '${g.victory ? 'O' : 'X${g.combatTime.round()}s'}-${lost(g).toStringAsFixed(1)}/${(at / 1000).toStringAsFixed(1)}k/${(g.told / 1000).toStringAsFixed(1)}k',
+        );
+        final n = take(p, 14, sortie: Sortie.hours, seed: s, round: 2972);
+        var then = 0.0;
+        fly(
+          n,
+          hand,
+          seed: s,
+          see: (g) {
+            if (then == 0 && g.elapsed >= 92) then = lost(g);
+          },
+        );
+        night.add('${n.reached}w(${then.toStringAsFixed(1)})');
+        final h = take(p, 14, sortie: Sortie.house, stage: 10 + s % 4, seed: s);
+        fly(h, hand, seed: s);
+        house.add(
+          '${h.victory ? 'O' : 'X'}-${lost(h).toStringAsFixed(1)}/${(h.damageByWeapon.values.fold(0.0, (a, b) => a + b) / 1000).round()}k',
+        );
+      }
+      say('giant ${hand.name}: ${giant.join(' ')}');
+      say('night ${hand.name}: ${night.join(' ')}');
+      say('house ${hand.name}: ${house.join(' ')}');
+    }
+  }, skip: !print_ || only != 'who');
 
   test('first nights, week after week', () async {
     final p = await owner(5, 0);

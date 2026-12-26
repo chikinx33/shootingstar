@@ -11,6 +11,10 @@ extension GiantFight on GameEngine {
   /// It fills the sky more than a flock of planes may.
   static const shotLimit = 110;
 
+  /// How much its drops hurt: many small slaps, so that a slip is felt and
+  /// forgiven.
+  static const sting = .85;
+
   /// Cards before it comes, and what they may be redrawn for.
   static const hands = 4, kibble = 60;
 
@@ -163,20 +167,20 @@ extension GiantFight on GameEngine {
             _roll(b, mouth, 190, turn: .35);
             _roll(b, mouth, 190, turn: -.35);
             if (_hbTurn > 6) _roll(b, mouth, 230);
-            _hbAct = 1.1;
+            _hbAct = 1.3;
           case 2:
-            _fan(mouth, 9, .2, 215);
-            _hbAct = 1.1;
+            _fan(mouth, 7, .24, 200);
+            _hbAct = 1.3;
           default:
             _ring(
               mouth,
-              30,
-              180,
+              26,
+              165,
               _toCat(mouth) + (_hbTurn % 4 == 1 ? .6 : -.6),
-              .6,
+              .9,
             );
-            _splash = .55;
-            _hbAct = 1.3;
+            if (_hbTurn > 8) _splash = .55;
+            _hbAct = 1.6;
         }
       case 1:
         const reach = 131.0;
@@ -212,22 +216,23 @@ extension GiantFight on GameEngine {
           _hbAct = .15;
         } else {
           if (_hbAct > 0) return;
-          _fan(mouth, 9, .26, 200);
+          _fan(mouth, 7, .3, 190);
           _hbTurn++;
           _hbStep = 0;
-          _hbAct = .85;
+          _hbAct = 1;
         }
       case _:
-        // four arms of water, and now and then a splash right at the cat going round, and round the other way
+        // four arms of water going round, then the other way, and now and
+        // then a splash right at the cat
         if (_hbAct > 0) return;
         _hbTurn++;
-        final way = (_hbTurn ~/ 34).isEven ? 1 : -1;
-        _hbAct = _hbTurn % 34 == 0 ? .8 : .12;
+        final way = (_hbTurn ~/ 30).isEven ? 1 : -1;
+        _hbAct = _hbTurn % 30 == 0 ? .9 : .16;
         _hbBig += .27 * way;
         for (var i = 0; i < 4; i++) {
           danger(mouth, _hbBig + math.pi / 2 * i, 180);
         }
-        if (_hbTurn % 14 == 0) _splash = .05;
+        if (_hbTurn % 15 == 0) _splash = .05;
         if (_hbTurn % 5 == 0) onEvent?.call('enemy-fire');
     }
   }

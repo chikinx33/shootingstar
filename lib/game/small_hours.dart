@@ -14,6 +14,9 @@ extension SmallHours on GameEngine {
   /// Seconds of the mad dash and how much quicker pounces come back in it.
   static const dash = 8.0, rush = 9.0;
 
+  /// How much a hit hurts beside the same one over a house.
+  static const sting = .8;
+
   bool get smallHours => sortie == Sortie.hours;
 
   /// The wave being fought: the score of the night.
