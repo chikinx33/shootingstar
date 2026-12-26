@@ -61,7 +61,10 @@ extension FoeWork on GameEngine {
     double damage = 12,
     bool big = false,
   }) {
-    if (shots.where((s) => s.hostile).length >= shotLimit) return;
+    if (shots.where((s) => s.hostile).length >=
+        (giantHunt ? GiantFight.shotLimit : shotLimit)) {
+      return;
+    }
     shots.add(
       Shot(
         at,

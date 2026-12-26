@@ -233,7 +233,7 @@ extension CatPounce on GameEngine {
         small
             ? math.max(blow, e.maxHp)
             : e.kind == 3
-            ? blow * (giantOpen ? 2 : .6)
+            ? blow * (giantOpen ? doorBite : .6)
             : blow,
         'pounce',
       );

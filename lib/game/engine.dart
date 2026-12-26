@@ -250,13 +250,13 @@ class GameEngine {
   /// shares (small_hours.dart).
   final Sortie sortie;
   final int round;
-  late final CombatRandom _roundDice = CombatRandom(round);
+  late CombatRandom _roundDice = CombatRandom(round);
 
   /// Seconds left of the cat's mad dash through the night.
   double zoomies = 0;
 
   /// 거대 보스 소동: its programs' clock, and all it has been hit for.
-  double giantClock = 0, giantScore = 0, _giantWait = 0;
+  double giantClock = 0, giantScore = 0, _giantWait = 0, _splash = 0;
 
   /// Who got past the cat, with the health they had left.
   final _missed = <(FoeJob, double)>[];

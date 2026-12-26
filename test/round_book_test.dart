@@ -132,17 +132,17 @@ void main() {
       p.page(p.giant),
       runId: 'g',
       round: p.giant.round,
-      score: 12500,
+      score: 22500,
       seconds: 100,
       kills: 0,
     );
     expect(p.credits, churu + 300);
     expect(p.blueprints, dust + 5);
     expect(p.livesLeft, lives);
-    expect((p.giant.best, p.hours.best), (12500, 0));
+    expect((p.giant.best, p.hours.best), (22500, 0));
     await p.save();
     final again = await Profile.load();
-    expect(again.giant.best, 12500);
+    expect(again.giant.best, 22500);
   });
 
   testWidgets('the poster page flies the giant', (t) async {
@@ -151,7 +151,7 @@ void main() {
     addTearDown(t.view.reset);
     late Profile p;
     await t.runAsync(() async => p = await fresh(houses: 8));
-    p.page(p.giant).best = 13000;
+    p.page(p.giant).best = 23000;
     var flown = false;
     await t.pumpWidget(
       MaterialApp(
@@ -164,8 +164,8 @@ void main() {
       ),
     );
     await t.pump();
-    expect(find.text('13,000'), findsOneWidget);
-    expect(find.text('20,000만큼 혼내면'), findsOneWidget);
+    expect(find.text('23,000'), findsOneWidget);
+    expect(find.text('35,000만큼 혼내면'), findsOneWidget);
     await t.tap(find.byKey(const Key('round-fly')));
     await t.pump();
     expect(flown, isTrue);

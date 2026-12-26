@@ -138,7 +138,7 @@ extension HouseWaves on GameEngine {
         enemies.length < FoeWork.foeLimit) {
       final entry = _pending.removeAt(0);
       final foe = hire(entry.job, entry.x, drift: entry.drift);
-      if (challenge &&
+      if (nightTricks &&
           (foe.elite || (entry.job.heavy && waveDice.nextDouble() < .5))) {
         foe
           ..habit =
@@ -177,6 +177,7 @@ extension HouseWaves on GameEngine {
     _waveId++;
     _waveTimer = 0;
     waveNoticeTime = 0;
+    _rollWave();
     final den = _denLeft > 0;
     if (!den) denPays = false;
     final card = den ? _denWave() : _drawCard();
@@ -184,7 +185,7 @@ extension HouseWaves on GameEngine {
     final mirror = waveDice.nextBool();
     final line = [
       for (final e in card.entries) mirror ? e.mirrored() : e,
-      if (challenge) ..._nightExtra(card),
+      if (nightTricks) ..._nightExtra(card),
       // the later it gets, the more dust blows along with every errand
       if (_lateness > .3 && !gentleOpening)
         ...escort(2.6, waveDice.nextBool() ? 90 : 330),

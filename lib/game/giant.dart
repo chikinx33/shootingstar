@@ -8,6 +8,9 @@ extension GiantFight on GameEngine {
   static const programs = 3, work = 25.0, rest = 6.0, cycle = work + rest;
   static const lasts = cycle * programs, farewell = 2.6;
 
+  /// It fills the sky more than a flock of planes may.
+  static const shotLimit = 110;
+
   /// Cards before it comes, and what they may be redrawn for.
   static const hands = 4, kibble = 60;
 
@@ -37,6 +40,10 @@ extension GiantFight on GameEngine {
       boss != null && giantClock < lasts && giantClock % cycle >= work;
   bool get giantDone => giantClock >= lasts;
   double get giantLeft => math.max(0, lasts - giantClock);
+
+  /// A pounce into the open door. The cat that leaps most often bites least,
+  /// so that all three can stand at the top of the table.
+  double get doorBite => const [7.0, 2.2, 3.0][shipIndex.clamp(0, 2)];
 
   /// What it has taken so far.
   int get told => giantScore.round();
@@ -72,6 +79,8 @@ extension GiantFight on GameEngine {
       ..add(Foe(screenOrigin + const Offset(210, -170), 1e12, 24, 104, 3));
     boss!.maxHp = boss!.hp;
     _bossSpawned = true;
+    // everybody gets the grand merge once, and who swats well twice
+    _ultimateCharge = math.max(_ultimateCharge, 40);
     _hbAct = 1.2;
     _hbBig = 0;
     _hbTurn = _hbStep = 0;
@@ -137,6 +146,10 @@ extension GiantFight on GameEngine {
       _hbBig = 0;
       _hbTurn = _hbStep = 0;
     }
+    // a handful of drops right at the cat, a beat after the big one
+    if (_splash > 0 && (_splash -= dt) <= 0) {
+      _fan(b.position + const Offset(0, 28), 5, .17, 235);
+    }
     _hbAct -= dt;
     b.tell = _hbAct < .5 ? math.max(0, _hbAct) : 0;
     final mouth = b.position + const Offset(0, 28);
@@ -149,19 +162,21 @@ extension GiantFight on GameEngine {
             // laundry comes flying: a paw sends it back
             _roll(b, mouth, 190, turn: .35);
             _roll(b, mouth, 190, turn: -.35);
-            _hbAct = 1.5;
+            if (_hbTurn > 6) _roll(b, mouth, 230);
+            _hbAct = 1.1;
           case 2:
-            _fan(mouth, 7, .24, 200);
-            _hbAct = 1.5;
+            _fan(mouth, 9, .2, 215);
+            _hbAct = 1.1;
           default:
             _ring(
               mouth,
-              22,
-              165,
-              _toCat(mouth) + (_hbTurn % 4 == 1 ? .5 : -.5),
-              1.05,
+              30,
+              180,
+              _toCat(mouth) + (_hbTurn % 4 == 1 ? .6 : -.6),
+              .6,
             );
-            _hbAct = 1.7;
+            _splash = .55;
+            _hbAct = 1.3;
         }
       case 1:
         const reach = 131.0;
@@ -190,27 +205,29 @@ extension GiantFight on GameEngine {
         } else if (_hbStep == 1) {
           if (_hbAct > 0) return;
           for (final h in hoses) {
-            _beam(h, math.pi / 2, seconds: .7);
+            _beam(h, math.pi / 2, seconds: .9);
           }
+          _splash = .5;
           _hbStep = 2;
-          _hbAct = .35;
+          _hbAct = .15;
         } else {
           if (_hbAct > 0) return;
-          _fan(mouth, 5, .3, 185);
+          _fan(mouth, 9, .26, 200);
           _hbTurn++;
           _hbStep = 0;
-          _hbAct = 1.15;
+          _hbAct = .85;
         }
       case _:
-        // three arms of water going round, and round the other way
+        // four arms of water, and now and then a splash right at the cat going round, and round the other way
         if (_hbAct > 0) return;
         _hbTurn++;
         final way = (_hbTurn ~/ 34).isEven ? 1 : -1;
-        _hbAct = _hbTurn % 34 == 0 ? .8 : .17;
+        _hbAct = _hbTurn % 34 == 0 ? .8 : .12;
         _hbBig += .27 * way;
-        for (var i = 0; i < 3; i++) {
-          danger(mouth, _hbBig + math.pi * 2 * i / 3, 172);
+        for (var i = 0; i < 4; i++) {
+          danger(mouth, _hbBig + math.pi / 2 * i, 180);
         }
+        if (_hbTurn % 14 == 0) _splash = .05;
         if (_hbTurn % 5 == 0) onEvent?.call('enemy-fire');
     }
   }
@@ -224,6 +241,7 @@ extension GiantFight on GameEngine {
     b
       ..tell = 0
       ..targetPoint = null;
+    _splash = 0;
     _hbStep = 0;
     _hbAct = 1;
   }

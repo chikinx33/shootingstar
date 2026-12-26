@@ -11,7 +11,7 @@ import 'package:shootingstar/game/engine.dart';
 /// A steady hand on the finger: it looks a third of a second ahead at a few
 /// places around the cat, keeps out of the way of shots and planes, and
 /// otherwise lines up with the nearest plane or gem.
-Offset steer(GameEngine g) {
+Offset steer(GameEngine g, {double late = 0}) {
   final r = g.fieldRect.deflate(30);
   Offset? want;
   var near = double.infinity;
@@ -58,14 +58,14 @@ Offset steer(GameEngine g) {
     for (final s in g.shots) {
       if (!s.hostile) continue;
       for (final t in const [.05, .15, .3, .45]) {
-        final d = (s.position + s.velocity * t - p).distance;
+        final d = (s.position + s.velocity * (t + late) - p).distance;
         if (d < 30) c += (30 - d) * .5;
       }
     }
     for (final y in g.yarns) {
       if (y.back) continue;
       for (final t in const [.0, .2, .4]) {
-        final d = (y.position + y.velocity * t - p).distance;
+        final d = (y.position + y.velocity * (t + late) - p).distance;
         if (d < 48) c += (48 - d) * .5;
       }
     }
@@ -88,7 +88,7 @@ Offset steer(GameEngine g) {
     for (final e in g.enemies) {
       if (e.hp <= 0 || e.retired) continue;
       for (final t in const [.0, .25]) {
-        final d = (e.position + e.velocity * t - p).distance;
+        final d = (e.position + e.velocity * (t + late) - p).distance;
         if (d < e.radius + 40) c += (e.radius + 40 - d) * .4;
       }
     }

@@ -25,11 +25,11 @@ class RoundBook {
   RoundBook.giant() : this('giant', giantPrizes);
 
   static const giantPrizes = [
-    RoundPrize(5000, FleetReward(credits: 300)),
-    RoundPrize(12000, FleetReward(plans: 5)),
-    RoundPrize(20000, FleetReward(gearKeys: 1)),
-    RoundPrize(30000, FleetReward(plans: 10)),
-    RoundPrize(45000, FleetReward(gearKeys: 2)),
+    RoundPrize(10000, FleetReward(credits: 300)),
+    RoundPrize(20000, FleetReward(plans: 5)),
+    RoundPrize(35000, FleetReward(gearKeys: 1)),
+    RoundPrize(50000, FleetReward(plans: 10)),
+    RoundPrize(75000, FleetReward(gearKeys: 2)),
   ];
 
   static const hoursPrizes = [

@@ -19,8 +19,15 @@ extension SmallHours on GameEngine {
   /// The wave being fought: the score of the night.
   int get reached => _waveId;
 
-  /// Every wave is a little stronger than the last, without an end.
-  double get hoursThreat => 1.5 * math.pow(1.12, math.max(0, _waveId - 1));
+  /// Every wave is a little stronger than the last, without an end. The first
+  /// eight are for putting a build together.
+  double get hoursThreat =>
+      1.0 *
+      math.pow(1.09, (_waveId - 1).clamp(0, 7)) *
+      math.pow(1.13, math.max(0, _waveId - 8));
+
+  /// What the night adds to a wave stays away for the first four.
+  bool get nightTricks => challenge && !(smallHours && _waveId < 5);
 
   /// The later it gets, the quicker they all are.
   double get hurry =>
@@ -29,6 +36,12 @@ extension SmallHours on GameEngine {
   /// Decides what comes: shared by everyone in a round, so that how the cards
   /// and drops fall can never change the waves.
   CombatRandom get waveDice => smallHours ? _roundDice : random;
+
+  /// Every wave has its own dice: a chief that outlived its wave for one cat
+  /// and not for another must not change what either meets next.
+  void _rollWave() {
+    if (smallHours) _roundDice = CombatRandom(round * 1000 + _waveId);
+  }
 
   /// How far the flight has come, for what may be mixed into a wave.
   double get _lateness =>
@@ -84,6 +97,10 @@ extension SmallHours on GameEngine {
 
   /// The third wave of every five.
   bool _startZoomies() {
+    // a heart comes with the fourth of every five
+    if (smallHours && _waveId % 5 == 4) {
+      supplies.add(Supply(_safeDrop(), 0));
+    }
     if (!smallHours || _waveId % 5 != 3) return false;
     zoomies = dash;
     pickupNotice = '우다다 시간이다냥!';

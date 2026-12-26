@@ -132,6 +132,11 @@ void main() {
     sail(c, 12);
     expect(a.reached, 12);
     expect(b.playedWaves, a.playedWaves);
+    for (final (seed, taste) in const [(5, 2), (23, 0), (41, 1)]) {
+      final d = flight(7, seed);
+      sail(d, 12, taste: taste);
+      expect(d.playedWaves, a.playedWaves);
+    }
     expect(c.playedWaves, isNot(a.playedWaves));
   });
 
@@ -151,14 +156,19 @@ void main() {
   });
 
   test('whoever got past comes round again', () {
-    final g = flight(7, 3);
-    var back = false;
-    sail(
-      g,
-      8,
-      see: () => back |= g.enemies.any((e) => e.waveId == -1 && e.job != null),
-    );
-    expect(back, isTrue);
+    // the first waves are soft enough that one week may see nobody get past
+    for (final week in const [7, 8, 9]) {
+      final g = flight(week, 3);
+      var back = 0;
+      sail(
+        g,
+        16,
+        see: () {
+          if (g.enemies.any((e) => e.waveId == -1 && e.job != null)) back++;
+        },
+      );
+      expect(back, greaterThan(0), reason: 'week $week');
+    }
   });
 
   test('how long the night lasts', () async {
