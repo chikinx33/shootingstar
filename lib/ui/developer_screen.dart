@@ -549,7 +549,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
           (10, '10%'),
         ], (i) => config.healthPercent = i),
         toggle(
-          '공용 궁극기 충전 완료',
+          '대합체 충전 완료',
           config.ultimateReady,
           (v) => config.ultimateReady = v,
         ),

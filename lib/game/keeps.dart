@@ -139,6 +139,7 @@ extension HouseKeeps on GameEngine {
         ..hop = .5;
       if (!near) continue;
       keepsCaught++;
+      _earnCharge(CommonUltimate.keepWorth, k.position);
       deck?.thanked++;
       hp = math.min(maxHp, hp + maxHp * (growth.thanks ? .15 : .1));
       pickupNotice = k.keep.saved;

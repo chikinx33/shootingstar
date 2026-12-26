@@ -189,7 +189,7 @@ class BattleStatisticsSnapshot {
         game.damageByWeapon,
         game.combatTime,
         labelFor: (source) => source == 'common-ultimate' && game.unifiedModules
-            ? game.moduleLoadout!.ultimateName
+            ? game.ultimateName
             : (game.deck == null
                       ? null
                       : RunKind.values
@@ -315,7 +315,6 @@ String damageSourceLabel(
   if (source == 'primary') return '$armament · 추적탄';
   const extras = {
     'gear-seeker': '유성 추적 로켓',
-    'ult-missile': '생선 미사일 폭풍',
     'module-auxiliary': '회전 포탑',
     'module-wings': '날개 포드',
     'module-rear': '후방 방어포',
@@ -335,7 +334,7 @@ String damageSourceLabel(
     'inferno': '태양 기뢰 · 화염',
     'spike': '가시 위성 · 파편',
     'synergy-explosive': '폭발 확산 · 유도 파편',
-    'common-ultimate': '항성포 · 필살기',
+    'common-ultimate': '대합체',
   };
   if (extras.containsKey(source)) return extras[source]!;
   const pilotSources = {
@@ -772,7 +771,7 @@ class BattleStatisticsDialog extends StatelessWidget {
     ),
   );
 
-  /// The airframe ultimate: the cat's emblem, its name and the charge.
+  /// The robot of the grand merge: its face, its name and the charge.
   Widget _ultimate() {
     final full = snapshot.ultimateCharge >= 100;
     return UiKitFrame(

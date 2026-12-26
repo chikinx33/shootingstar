@@ -5,9 +5,10 @@ import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'game_theme.dart';
 
-/// The craft's ultimate: a cat's paw that floats beside it. It fills from the
-/// heel up while it charges and stays faint; full, it lights up and hops.
-/// Until then touches pass through it to the steering.
+/// The gauge of the grand merge: a cat's paw that floats beside the craft. It
+/// fills from the heel up and stays faint, blinking when something joins it;
+/// full, it lights up and hops; while the robot is out it runs empty again.
+/// Until it is full touches pass through it to the steering.
 class PawButton extends StatelessWidget {
   const PawButton({
     super.key,
@@ -16,23 +17,27 @@ class PawButton extends StatelessWidget {
     required this.firing,
     required this.time,
     required this.onPressed,
+    this.fed = false,
   });
 
   static const side = 48.0;
 
-  /// 0..100 charge percentage.
+  /// 0..100: how full it is, or how much of the robot's time is left.
   final double charge;
   final bool ready, firing;
+
+  /// Something has just gone into it.
+  final bool fed;
 
   /// Seconds on the wall.
   final double time;
   final VoidCallback? onPressed;
 
   String get label => ready
-      ? '궁극기 발사'
+      ? '대합체'
       : firing
-      ? '궁극기 발사 중'
-      : '궁극기 충전 ${charge.floor()}%';
+      ? '대합체 중'
+      : '대합체 충전 ${charge.floor()}%';
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -55,6 +60,7 @@ class PawButton extends StatelessWidget {
               (charge / 100).clamp(0.0, 1.0),
               ready,
               firing,
+              fed,
               time,
             ),
           ),
@@ -65,9 +71,9 @@ class PawButton extends StatelessWidget {
 }
 
 class _PawPainter extends CustomPainter {
-  _PawPainter(this.charge, this.ready, this.firing, this.time);
+  _PawPainter(this.charge, this.ready, this.firing, this.fed, this.time);
   final double charge, time;
-  final bool ready, firing;
+  final bool ready, firing, fed;
 
   static const _w = 15.0, _h = 12.0;
 
@@ -76,7 +82,8 @@ class _PawPainter extends CustomPainter {
     final dot = PixelStage.cell * 360 / 420, cols = size.width / dot;
     final x = ((cols - _w) / 2).floorToDouble();
     final beat = (time * 4).floor() % 4;
-    final y = ((cols - _h) / 2).floorToDouble() - (ready && beat == 1 ? 1 : 0);
+    final y = ((cols - _h) / 2).floorToDouble() -
+        (ready && beat == 1 || fed ? 1 : 0);
     void paw(String name, {double from = 0, double opacity = 1}) {
       c.saveLayer(
         Rect.fromLTWH(x, y + from, _w, _h - from),
@@ -91,12 +98,14 @@ class _PawPainter extends CustomPainter {
     c.scale(dot);
     if (!ready) {
       paw('hud-paw-hollow', opacity: .45);
-      if (firing) {
-        if ((time * 8).floor().isEven) paw('hud-paw', opacity: .6);
-      } else {
-        // the outline rows are not part of the fill
-        final rows = (10 * charge).floorToDouble();
-        if (rows > 0) paw('hud-paw', from: _h - 1 - rows, opacity: .7);
+      // the outline rows are not part of the fill
+      final rows = (10 * charge).floorToDouble();
+      if (rows > 0) {
+        paw(
+          fed || firing ? 'hud-paw-lit' : 'hud-paw',
+          from: _h - 1 - rows,
+          opacity: fed || firing ? 1 : .7,
+        );
       }
     } else {
       paw(beat < 2 ? 'hud-paw-lit' : 'hud-paw');
@@ -122,5 +131,6 @@ class _PawPainter extends CustomPainter {
       old.charge != charge ||
       old.ready != ready ||
       old.firing != firing ||
+      old.fed != fed ||
       old.time != time;
 }

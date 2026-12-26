@@ -60,7 +60,7 @@ class FlightCoach {
     } else if (lesson == FlightLesson.draft && selected) {
       lesson = FlightLesson.ultimate;
     } else if (lesson == FlightLesson.ultimate &&
-        (!game.hasCommonUltimate || game.ultimateRemaining > 0)) {
+        (!game.hasCommonUltimate || game.titanActive)) {
       lesson = FlightLesson.complete;
     }
   }
@@ -78,7 +78,7 @@ class FlightCoach {
       FlightLesson.collect => '다 쫓아내면 카드가 온다냥!',
       FlightLesson.draft => '카드 하나를 골라라냥!',
       FlightLesson.ultimate =>
-        game.ultimateReady ? '항성포 충전 완료! 기체 옆 버튼을 눌러요' : '',
+        game.ultimateReady ? '다 모였다냥! 발바닥을 눌러라냥' : '',
       FlightLesson.complete => '',
     };
   }

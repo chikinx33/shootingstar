@@ -42,7 +42,7 @@ class _ShipHangarState extends State<ShipHangar> {
   Profile get p => widget.profile;
 
   static const _guns = ['냥냥 연사포', '정밀 냥냥포', '꾹꾹 산탄포'];
-  static const _ultimates = ['별똥별 광선', '냥냥 미사일 폭풍', '꾹꾹이 충격파'];
+  static const _ultimates = ['왕치즈', '왕구름', '왕까미'];
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +209,7 @@ class _ShipHangarState extends State<ShipHangar> {
                   ),
                   const SizedBox(height: 4),
                   StatLine(
-                    label: '궁극기',
+                    label: '대합체',
                     value: _ultimates[i],
                     color: GameColors.arcane,
                   ),

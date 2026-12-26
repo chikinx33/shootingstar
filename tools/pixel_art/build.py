@@ -19,7 +19,7 @@ from palette import COL
 ART_ROOT = pathlib.Path(__file__).resolve().parents[2] / 'assets/art'
 OUT = ART_ROOT / 'pixel_v1'
 SHEET_W = 512
-FPS = {'enemy': 5, 'boss': 3, 'part': 3, 'pet': 6, 'chick': 4, 'drone': 10, 'item': 2, 'ship': 12}
+FPS = {'enemy': 5, 'boss': 3, 'part': 3, 'pet': 6, 'chick': 4, 'drone': 10, 'item': 2, 'ship': 12, 'titan': 8}
 
 
 def rgba(a):
@@ -30,9 +30,9 @@ def rgba(a):
     return im
 
 
-def pack():
+def pack(art=None):
     cells = []
-    for name, (a, cx, cy) in sprites.everything().items():
+    for name, (a, cx, cy) in (art or sprites.everything()).items():
         ys, xs = np.nonzero(a != '.')
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
         cells.append((name, a[y0:y1, x0:x1], int(cx - x0), int(cy - y0)))
@@ -74,8 +74,8 @@ def picture(name, im):
 
 def menus():
     """메뉴 그림: 모듈마다 ART(assets/art 아래 이름 → 칸 배열)."""
-    import cats, icons, parts, people, scenes
-    for m in (icons, cats, people, parts, scenes):
+    import cats, icons, parts, people, scenes, titan
+    for m in (icons, cats, people, parts, scenes, titan):
         for name, a in m.ART.items():
             whole = m is scenes or name.startswith(('cats_v11/', 'houses_v12/owner'))
             picture(name, rgba(a if whole else crop(a)))
@@ -118,6 +118,8 @@ def main():
         return
     save('sprites', sheet)
     (OUT / 'sprites.json').write_text(json.dumps(book, separators=(',', ':')), encoding='utf-8')
+    import titan
+    titan.bake()
     menus()
     import town
     town.bake()

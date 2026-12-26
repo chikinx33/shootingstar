@@ -334,7 +334,7 @@ const moduleParts = <ModulePart>[
     0,
     0,
     0,
-    '궁극기 에너지 충전 속도 +15%',
+    '대합체 충전 +15%',
     {},
   ),
   ModulePart(
@@ -464,7 +464,7 @@ class ModuleSnapshot {
   final Map<String, OwnedModulePart> parts;
   String get signature => const ['pulse', 'revolver', 'shotgun'][hull];
   String get signatureName => const ['냥냥 연사포', '정밀 냥냥포', '꾹꾹 산탄포'][hull];
-  String get ultimateName => const ['별똥별 광선', '냥냥 미사일 폭풍', '꾹꾹이 충격파'][hull];
+  String get ultimateName => const ['왕치즈', '왕구름', '왕까미'][hull];
   Iterable<OwnedModulePart> get supports =>
       parts.values.where((p) => !p.definition.weapon);
   bool hasSupport(String id) => supports.any((p) => p.partId == id);

@@ -48,8 +48,8 @@ abstract final class PixelStage {
   static bool get active => _active;
   static bool get night => _night;
 
-  static ui.Image? _sheet;
-  static final _book = <String, _Sprite>{};
+  static ui.Image? _sheet, _bigSheet;
+  static final _book = <String, _Sprite>{}, _bigBook = <String, _Sprite>{};
   static final _ground = <String, ui.Image>{};
   static Future<void>? _loading;
   static int _house = 0, _street = 0;
@@ -69,9 +69,18 @@ abstract final class PixelStage {
       for (final MapEntry(:key, :value) in book.entries) {
         _book[key] = _Sprite(value as List);
       }
+      final big = jsonDecode(
+        await rootBundle.loadString('${_root}titan.json'),
+      ) as Map<String, dynamic>;
+      for (final MapEntry(:key, :value) in big.entries) {
+        _bigBook[key] = _Sprite(value as List);
+      }
       await Future.wait([
         () async {
           _sheet = await _image('sprites');
+        }(),
+        () async {
+          _bigSheet = await _image('titan');
         }(),
         loadHouse(0),
       ]);
@@ -212,8 +221,11 @@ abstract final class PixelStage {
     double white = 0,
     Color? silhouette,
     double turn = 0,
+
+    /// From the sheet of the grand merge, drawn twice as fine.
+    bool big = false,
   }) {
-    final s = _book[name], sheet = _sheet;
+    final s = (big ? _bigBook : _book)[name], sheet = big ? _bigSheet : _sheet;
     if (s == null || sheet == null) return false;
     if (opacity <= 0) return true;
     final f = s.at(time), k = math.max(1, scale.round()).toDouble();
@@ -541,6 +553,74 @@ abstract final class PixelStage {
     'S1' => 'shield',
     _ => const ['sunshine', 'night', 'bloom'][hull.clamp(0, 2)],
   };
+
+  /// What the robot of the grand merge is made of, back to front
+  /// (tools/pixel_art/titan.py).
+  static const titanOrder = [
+    'wings',
+    'missile_l',
+    'missile_r',
+    'tail',
+    'rear_gun',
+    'legs',
+    'body',
+    'shield',
+    'gun_l',
+    'gun_r',
+    'arm_l',
+    'arm_r',
+    'head',
+  ];
+
+  /// The place on the craft whose piece a part of the robot is made from.
+  static const _titanPlace = {
+    'wings': 'wings',
+    'tail': 'engines',
+    'legs': 'engines',
+    'body': 'armor',
+    'arm_l': 'armor',
+    'arm_r': 'armor',
+    'head': 'nose',
+  };
+
+  /// Draws the robot with its cockpit at [at]. [shift] moves one piece by
+  /// local units, or leaves it out with null; [flash] whitens one. Arms in
+  /// [bare] have sent their paw off.
+  static void titan(
+    Canvas c,
+    int hull,
+    Offset at, {
+    double time = 0,
+    bool big = false,
+    Map<String, String> look = const {},
+    Set<String> hidden = const {},
+    Set<String> bare = const {},
+    Offset? Function(String id)? shift,
+    double Function(String id)? flash,
+    double opacity = 1,
+    Color? silhouette,
+  }) {
+    for (final id in titanOrder) {
+      if (hidden.contains(id)) continue;
+      final by = shift == null ? Offset.zero : shift(id);
+      if (by == null) continue;
+      final place = _titanPlace[id] ?? placeOf[id]!;
+      final piece = bare.contains(id) ? id.replaceFirst('arm', 'stub') : id;
+      final name = 'titan$hull-$piece@';
+      final book = big ? _bigBook : _book;
+      final was = '$name${look[place]}';
+      sprite(
+        c,
+        book.containsKey(was) ? was : '$name${stock(hull, place)}',
+        at + by,
+        time: time,
+        opacity: opacity,
+        white: flash?.call(id) ?? 0,
+        silhouette: silhouette,
+        big: big,
+      );
+    }
+  }
 
   /// Draws the cat's craft from [layers] (part id → where its ship centre is
   /// and how solid it is) at [side] local units per ship canvas.

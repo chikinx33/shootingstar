@@ -108,7 +108,6 @@ const englishCatalog = <String, String>{
   "받는 피해 6% 감소": "Take 6% less damage",
   "6초마다 공중 적 표식 · 2초간 받는 피해 +20%":
       "Mark an air enemy every 6s · Takes +20% damage for 2s",
-  "궁극기 에너지 충전 속도 +15%": "Ultimate charge rate +15%",
   "경험치 회수 반경 +20%": "XP pickup radius +20%",
   "이동 속도 +8% · 이동 중 주기적 가속": "Move speed +8% · Periodic boost while moving",
   "빈 모듈": "Empty module",
@@ -118,11 +117,6 @@ const englishCatalog = <String, String>{
   "분해 완료": "Recycled",
   "기체 강화": "Upgrade ship",
   "고유 주포": "Signature gun",
-  "고유 궁극기": "Signature ultimate",
-  "주포·궁극기는 탈착할 수 없습니다.":
-      "The signature gun and ultimate are built into the ship.",
-  "기체 강화는 주포·궁극기·기본 체력을 올립니다.":
-      "Ship upgrades improve its gun, ultimate and base HP.",
   "같은 보조 부품은 중복 장착할 수 없습니다.": "Duplicate support types cannot be equipped.",
   "파츠는 무엇을, 모듈은 어디로 쏘는지 정합니다.": "Parts choose what fires. Mounts choose where.",
   "이전 조립 구성입니다. 모듈 구성으로 다시 저장하세요.":
@@ -396,8 +390,6 @@ const englishCatalog = <String, String>{
   "1등급으로 초기화": "Reset to tier 1",
   "1등급으로 초기화 · 사용 조각 {0}개 반환\n발견·세트 완성 상태는 유지됩니다.": "Reset to tier 1 · Return {0} shards\nDiscoveries and completed sets are kept.",
   "1배": "1×",
-  "20초 충전 · 전방 2초 공격/탄막 정리 · 무적 없음":
-      "20s charge · 2s forward attack and bullet clear · No invincibility",
   "2단계": "Tier 2",
   "2배": "2×",
   "30분마다 20 C\n60분마다 설계도 1 · 먹이 5":
@@ -694,8 +686,6 @@ const englishCatalog = <String, String>{
   "고출력 연료": "High-output fuel",
   "공격 6 · 보조 6슬롯 유지. 아래에서 개별 단계와 진화를 지정합니다.": "Keep 6 attack and 6 support slots. Set individual tiers and evolutions below.",
   "공동 토벌 참여를 종료합니다. 탈퇴할까요?": "Leave the shared raid and quit this guild?",
-  "공용 궁극기 · 항성포": "Shared ultimate · Star Cannon",
-  "공용 궁극기 충전 완료": "Shared ultimate fully charged",
   "공허 고리 · 고리 안이나 밖으로": "Void rings · Move inside or outside",
   "공허 투사기": "Void projector",
   "공허의 왕관": "Void crown",
@@ -760,10 +750,6 @@ const englishCatalog = <String, String>{
   "군집 돌파 도전": "Swarm breakthrough",
   "군집 밀도 증가 · 보스 체력 +40%\n챕터 클리어 후 도전 개방 · 첫 승리 별가루 +5": "Denser swarms · Boss hull +40%\nUnlocks after clearing the chapter · First win: +5 stardust",
   "군집 유도": "Swarm guidance",
-  "궁극기": "Ultimate",
-  "궁극기 충전 {0}%": "Ultimate charge {0}%",
-  "궁극기 발사": "Fire ultimate",
-  "궁극기 발사 중": "Ultimate firing",
   "궤도 대기": "Orbit standby",
   "궤도 수호자": "Orbital guardian",
   "궤도 폭격": "Orbital bombardment",
@@ -1913,7 +1899,6 @@ const englishCatalog = <String, String>{
   "초대 코드 {0}": "Invite code {0}",
   "초대 코드로 가입": "Join by code",
   "초대 코드로 합류": "Join with invite code",
-  "초록 원 안에 남되 한 지점에 멈추지 마세요. 적 탄막과 장갑 호위를 함께 보고 항성포를 남겨 두세요.": "Stay in the green circle but keep moving. Watch enemy barrages and armored escorts; save your Star Cannon.",
   "초승 파동검": "Crescent waveblade",
   "초신성 관통 레이저": "Supernova piercing laser",
   "초신성 프리즘": "Supernova prism",
@@ -2163,13 +2148,6 @@ const englishCatalog = <String, String>{
   "항성 원정": "Stellar expedition",
   "항성 출력 코어": "Stellar power core",
   "항성 코로나": "Stellar corona",
-  "항성포": "Star Cannon",
-  "항성포 · 전방 돌파": "Star Cannon · Forward breakthrough",
-  "항성포 · 충전 {0}% · 사용 {1}회\n": "Star Cannon · Charge {0}% · Used {1} times\n",
-  "항성포·파일럿 능력을 왼쪽에 표시": "Show Star Cannon and pilot ability on the left",
-  "항성포는 20초 충전 · 준비되면 눌러 사용하세요": "Star Cannon charges in 20s · Tap when ready",
-  "항성포를 눌러 전방 탄막을 정리하세요 · 무적 없음":
-      "Tap Star Cannon to clear forward bullets · No invincibility",
   "해금 {0} 츄르 · 별가루 {1}": "Unlock {0} Churu · Stardust {1}",
   "해금·선택": "Unlock & select",
   "해제": "Remove",
@@ -2566,7 +2544,6 @@ const englishCatalog = <String, String>{
   "{0} 장비 1": "{0} gear ×1",
   "{0} 장비 특성": "{0} gear traits",
   "{0} 츄르": "{0} Churu",
-  "고유 궁극기 · {0}": "Signature ultimate · {0}",
   "고유 주포 · {0}": "Signature cannon · {0}",
   "광고 선택 · 추가 20 츄르": "Optional ad · +20 Churu",
   "군집 증가 · 보스 체력 +40%": "Larger swarms · boss HP +40%",
@@ -2639,9 +2616,6 @@ const englishCatalog = <String, String>{
   "냥냥 연사포": "Meow cannon",
   "정밀 냥냥포": "Meow sniper",
   "꾹꾹 산탄포": "Paw scatter",
-  "별똥별 광선": "Star beam",
-  "냥냥 미사일 폭풍": "Missile storm",
-  "꾹꾹이 충격파": "Paw quake",
   "“{0}”\n{1}회 보스 결전": "“{0}”\n{1} boss battle(s)",
   "민지네 집": "Minji's House",
   "일곱 살 민지": "Minji, age 7",
@@ -2819,7 +2793,6 @@ const englishCatalog = <String, String>{
   "궁극 · {0}": "Ultimate · {0}",
   "강화 {0}/3 · {1}": "Enhance {0}/3 · {1}",
   "진화 {0}/3 · {1}": "Evolve {0}/3 · {1}",
-  "궁극 변신!": "Ultimate transformation!",
   "궁극": "Ultimate",
   "변신!": "Transform!",
   "{0}강화 {1}/3 · {2}": "{0}Enhance {1}/3 · {2}",
@@ -2877,7 +2850,6 @@ const englishCatalog = <String, String>{
   "보석을 모으면 레벨업해요.\n카드 3장 중 하나를 고르세요.":
       "Collect gems to level up.\nPick one of three cards.",
   "오른쪽 위 일시정지 버튼을 눌러요.": "Tap the pause button at the top right.",
-  "20초 충전 후 버튼을 눌러 쏴요.\n탄막을 지우지만 무적은 아니에요.": "Charges for 20s, then tap the button to fire.\nIt clears bullets but is not invincibility.",
   "보스": "Boss",
   "예고선 밖으로 피하고\n코어가 열리면 공격하세요.":
       "Dodge outside the warning lines\nand attack when the core opens.",
@@ -2919,8 +2891,6 @@ const englishCatalog = <String, String>{
   "드래그 이동: 민 만큼만 움직이고 손을 멈추면 바로 멈춥니다": "Drag move: the cat moves only as far as you slide and stops when your finger stops",
   "드래그 속도: 손가락 이동의 0.9배 · 1.15배 · 1.4배":
       "Drag speed: 0.9× · 1.15× · 1.4× of finger movement",
-  "능력 버튼 왼쪽: 항성포·파일럿 능력을 왼쪽에 표시":
-      "Ability buttons left: star cannon and pilot ability on the left",
   "조작 방식": "Control mode",
   "손가락 따라가기": "Follow finger",
   "누른 곳으로": "To your touch",
@@ -2955,7 +2925,6 @@ const englishCatalog = <String, String>{
   "진화 완성!": "Evolved!",
   "진화!": "Evolve!",
   "기동": "Agility",
-  "고유 주포 {0} · 궁극기 {1}": "Main gun {0} · Ultimate {1}",
   "이 고양이로 출격": "Fly this cat",
   "해금 · {0} 츄르": "Unlock · {0} Churu",
   "{0} 고유 기체": "{0}'s own craft",
@@ -3324,8 +3293,6 @@ const englishCatalog = <String, String>{
       "Drag: moves as far as you drag, stops when you stop",
   "드래그 속도: 손가락 이동의 0.9 · 1.15 · 1.4배":
       "Drag speed: 0.9 · 1.15 · 1.4× your finger",
-  "능력 버튼: 항성포·파일럿 능력의 위치":
-      "Ability buttons: where Star Cannon and pilot skills sit",
   "손 떼기: 웅크리며 잠깐 느려짐": "Let go: crouch, and time slows briefly",
   "어느 방식이든 속도·공격·보상은 같음": "Speed, attack and rewards are the same either way",
   "잔광 프레임": "Afterglow frame",
@@ -3397,14 +3364,11 @@ const englishCatalog = <String, String>{
   "최대 각성": "Fully awakened",
   "승급 {0}": "Rank {0}",
   "최근 8회": "Last 8 runs",
-  "생선 미사일 폭풍": "Fish Missile Storm",
   "그림자 분신": "Shadow Clones",
-  "무적 돌진": "Invincible Charge",
   "합체": "Merge",
   "파츠 복귀!": "Part returns!",
   "추적 미사일로 화면의 모든 적 격추": "Homing missiles shoot down every enemy on screen",
   "분신 2기가 10초 동안 함께 사격": "Two clones fight beside you for 10 s",
-  "8초 동안 무적 · 부딪힌 적에게 피해": "Invincible for 8 s · rams enemies it touches",
   "윙건 합체": "Merge Wing guns",
   "윙건 합체!": "Wing guns merged!",
   "하늘로 올라 윙건와(과) 합체 · 합체하는 동안 무적":
@@ -3437,8 +3401,6 @@ const englishCatalog = <String, String>{
   "추진기 합체!": "Thrusters merged!",
   "하늘로 올라 추진기와(과) 합체 · 합체하는 동안 무적":
       "Soar and merge the thrusters · invincible while merging",
-  "필살기": "Ultimate",
-  "항성포 · 필살기": "Star Cannon · Ultimate",
   "정밀 요격형 수호묘": "Precision interceptor guardian",
   "느긋해 보여도 눈이 매서운 러시안블루. 한 발 한 발 강하게 쏘지만 선체가 가볍습니다.": "A Russian Blue who looks lazy but has a sharp eye. Every shot hits hard, but the hull is light.",
   "과묵한 턱시도 베테랑. 두꺼운 장갑과 강한 산탄으로 전선을 밀어냅니다.": "A quiet tuxedo veteran. Thick armor and a strong scattergun push the front line.",
@@ -3464,8 +3426,6 @@ const englishCatalog = <String, String>{
   "다시 눌러 초록 보석 쪽으로!": "Hold again and fly to the green gems!",
   "보석을 모으면 레벨업!": "Gems level you up!",
   "카드 하나로 기체를 키워요": "Pick a card to power up",
-  "항성포 충전 완료! 기체 옆 버튼을 눌러요":
-      "Star cannon charged! Tap the button by your craft",
   // the town lobby
   "동네": "Town",
   "둥지": "Nest",
@@ -3818,4 +3778,19 @@ const englishCatalog = <String, String>{
   "나이트 가드 추진기": "Night Guard engine",
   "벚꽃 블룸 동체 장갑": "Blossom armor",
   "벚꽃 블룸 추진기": "Blossom engine",
+  "대합체": "Grand Merge",
+  "대합체!": "Grand Merge!",
+  "대합체 중": "Grand Merge active",
+  "대합체 충전 {0}%": "Grand Merge charge {0}%",
+  "대합체 충전 완료": "Grand Merge charged",
+  "대합체 충전 +15%": "Grand Merge charge +15%",
+  "왕치즈": "King Cheese",
+  "왕구름": "King Gureum",
+  "왕까미": "King Kami",
+  "한 방이 크다": "Hits hardest",
+  "앞발이 멀리 닿는다": "Paws reach far",
+  "앞발이 두 배 빠르다": "Paws twice as fast",
+  "능력 버튼: 대합체 발바닥의 위치": "Ability button: where the Grand Merge paw sits",
+  "다 모였다냥! 발바닥을 눌러라냥": "All charged, meow! Hit the paw",
+  "초록 원 안에 남되 한 지점에 멈추지 마세요. 적 탄막과 장갑 호위를 함께 보고 대합체를 남겨 두세요.": "Stay in the green circle but keep moving. Watch enemy barrages and armored escorts; save your Grand Merge.",
 };

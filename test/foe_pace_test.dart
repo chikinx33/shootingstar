@@ -206,7 +206,7 @@ Future<Map<String, Object>> flight(
   // It cannot fall; what it takes is counted instead.
   var taken = 0.0, shots = 0, frames = 0, most = 0, drops = 0;
   final got = <Supply>{};
-  final levels = <int>[];
+  final levels = <int>[], merges = <int>[];
   final by = <String, int>{};
   final lived = <String, List<double>>{};
   final seen = <Foe, double>{};
@@ -241,6 +241,12 @@ Future<Map<String, Object>> flight(
     if (clock > rested) {
       final at = prey(g);
       if (at != null && g.pounceTo(at, touched: at)) rested = clock + 1.6;
+    }
+    // the paw is pressed once there is something to punch
+    if (g.ultimateReady &&
+        (g.boss != null || g.enemies.where((e) => e.hp > 0).length > 2)) {
+      merges.add(g.combatTime.round());
+      g.activateCommonUltimate();
     }
     final before = g.hp;
     g.update(1 / 30);
@@ -301,6 +307,8 @@ Future<Map<String, Object>> flight(
     'keeps':
         '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned} pounce ${g.pouncesMade}',
     'drops': drops,
+    'merges': merges,
+    'every': (g.combatTime / math.max(1, merges.length)).round(),
     'by': by,
     'lived': {
       for (final e in lived.entries)

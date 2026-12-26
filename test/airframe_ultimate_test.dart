@@ -4,8 +4,8 @@ import 'package:shootingstar/data/aircraft_assembly.dart';
 import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/game/engine.dart';
 
-/// v12.16 (user 2026-10-27): each cat's own star cannon, and the craft that
-/// sheds its parts at take-off and earns them back on level-ups.
+/// v12.16 (user 2026-10-27): the craft sheds its parts at take-off and earns
+/// them back on level-ups. (The grand merge: titan_test.dart.)
 GameEngine craft(int ship, {Map<String, OwnedModulePart>? parts}) => GameEngine(
   stageIndex: 0,
   shipIndex: ship,
@@ -29,72 +29,6 @@ GameEngine craft(int ship, {Map<String, OwnedModulePart>? parts}) => GameEngine(
 );
 
 void main() {
-  test('the star cannon charges slowly: about ninety seconds of flight', () {
-    final g = craft(0)..xpNeeded = 1e9;
-    for (var i = 0; i < 60 * 30; i++) {
-      g.update(1 / 60);
-      if (g.finished) break;
-    }
-    expect(g.ultimateCharge, lessThan(40));
-    expect(g.ultimateReady, isFalse);
-  });
-
-  test('치즈 fires a fish missile storm that hunts enemies', () {
-    final g = craft(0)..xpNeeded = 1e9;
-    g.developerPrepare(
-      scene: 6,
-      enemyCount: 20,
-      shotCount: 30,
-      ultimateReady: true,
-    );
-    expect(g.ultimateKind, 0);
-    expect(g.activateCommonUltimate(), isTrue);
-    expect(g.ultimateBanner, CommonUltimate.ultimateNames[0]);
-    // the cut-in slows time first; count every missile that flies
-    final seen = <Shot>{};
-    for (var i = 0; i < 180; i++) {
-      g.update(1 / 60);
-      seen.addAll(g.shots.where((s) => s.weapon == 'ult-missile'));
-    }
-    expect(seen.length, greaterThan(16));
-    expect(seen.every((s) => s.kind == 1), isTrue);
-  });
-
-  test('구름 brings two clones that fire beside the cat for ten seconds', () {
-    final g = craft(1)..xpNeeded = 1e9;
-    g.developerPrepare(scene: 0, ultimateReady: true);
-    expect(g.activateCommonUltimate(), isTrue);
-    expect(g.clonesActive, isTrue);
-    for (var i = 0; i < 60; i++) {
-      g.update(1 / 60);
-    }
-    final clones = g.clonePositions;
-    expect(clones, hasLength(2));
-    expect(clones[0].dx, lessThan(g.position.dx));
-    expect(clones[1].dx, greaterThan(g.position.dx));
-    final mains = g.shots.where((s) => s.weapon == 'module-main');
-    // shots come from the cat and from beside it
-    expect(
-      mains.any((s) => (s.position.dx - g.position.dx).abs() > 40),
-      isTrue,
-    );
-    for (var i = 0; i < 60 * 12; i++) {
-      g.update(1 / 60);
-    }
-    expect(g.clonesActive, isFalse);
-  });
-
-  test('까미 turns invincible: no damage reaches it while the shield holds', () {
-    final g = craft(2)..xpNeeded = 1e9;
-    g.developerPrepare(scene: 0, ultimateReady: true);
-    expect(g.activateCommonUltimate(), isTrue);
-    expect(g.invincibleActive, isTrue);
-    final hp = g.hp;
-    g.shots.add(Shot(g.position, Offset.zero, 50, 4, life: 1));
-    g.update(1 / 60);
-    expect(g.hp, hp);
-  });
-
   test(
     'a sortie sheds its parts and earns them back one level-up at a time',
     () {

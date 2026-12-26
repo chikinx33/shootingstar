@@ -507,12 +507,6 @@ def _(s):
     paw(s, 0, -1.5, 'U')
 
 
-@icon('icons_v14/ult_shield')
-def _(s):
-    coin(s, face='O')
-    paw(s, 0, 0, 'U', big=True)
-
-
 @icon('icons_v14/speed')
 def _(s):
     s.part(s.poly((1, -5), (9.5, -9), (9, -5), (7, -1), (2, 1)), 'S', (s.Y > -4, 'L'))
@@ -526,27 +520,10 @@ def _(s):
     s.win(0, 0, 'WW___WW WWW_WWW _WWWWW_ __WWW__ _WWWWW_ WWW_WWW WW___WW')
 
 
-@icon('icons_v14/ult_clone')
-def _(s):
-    for x, y, c, h in ((-6, 2, 'l', 'S'), (6, 2, 'l', 'S'), (0, -1, 'O', 'Y')):
-        s.part(s.poly((x - 1.6, y + 5), (x + 1.6, y + 5), (x, y + 9)), '1')
-        s.part(s.ell(x, y, 3.4, 5.6), c, (s.X < x - 1, h))
-        s.part(s.box(x - 1.5, y - 2, x + 1.5, y + 1), 'S', ink=False)
-
-
 @icon('icons_v14/ult_star')
 def _(s):
     s.part(s.poly((-3, 0), (3, 0), (8, 10), (-8, 10)), 'Y', (abs(s.X) < 2, '2'), ink=False)
     star(s, 0, -3, 7)
-
-
-@icon('icons_v14/ult_storm')
-def _(s):
-    for i in range(6):
-        a = i * math.pi / 3
-        x, y = math.cos(a) * 7, math.sin(a) * 7
-        s.part(s.ell(x, y, 2.4), 'O', (s.X < x, 'Y'))
-    star(s, 0, 0, 5)
 
 
 @icon('icons_v11/blueprint')

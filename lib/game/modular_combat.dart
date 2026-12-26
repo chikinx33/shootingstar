@@ -424,37 +424,28 @@ extension ModularCombat on GameEngine {
     final speed = mainShotSpeed(armament);
     final reach = mainShotBaseSpeed(armament) / speed;
     final roundLife = life * mainReachFactor * reach;
-    final cloneReach = 420 / speed;
-    void volley(int clone, double wait) {
+    void volley(double wait) {
       for (var i = 0; i < n; i++) {
         final angle = (i - (n - 1) / 2) * spacing;
         final round = MainStreamShot(
           wait: wait,
-          clone: clone,
           offset: at - position + Offset((i - (n - 1) / 2) * 3, 0),
-          velocity: clone < 0
-              ? Offset(math.sin(angle), -math.cos(angle)) *
-                    speed *
-                    skillSpeed *
-                    growthSpeed
-              : Offset(math.sin(angle), -math.cos(angle)) * speed * skillSpeed,
+          velocity:
+              Offset(math.sin(angle), -math.cos(angle)) *
+              speed *
+              skillSpeed *
+              growthSpeed,
           damage:
-              (clone < 0
-                  ? (13 + gun * 4) *
-                        damageFactor *
-                        mainDamage *
-                        techDamage('gun') *
-                        multiplier *
-                        (precisionLinkActive ? 1.08 : 1)
-                  : (13 + gun * 4) *
-                        damageFactor *
-                        mainDamage *
-                        multiplier *
-                        .7) /
+              (13 + gun * 4) *
+              damageFactor *
+              mainDamage *
+              techDamage('gun') *
+              multiplier *
+              (precisionLinkActive ? 1.08 : 1) /
               pulses,
           radius: radius,
           pierce: pierce,
-          life: clone < 0 ? roundLife : life * mainReachFactor * cloneReach,
+          life: roundLife,
         );
         if (wait <= 0) {
           _fireStreamRound(round);
@@ -466,11 +457,7 @@ extension ModularCombat on GameEngine {
 
     for (var p = 0; p < pulses; p++) {
       final wait = interval * p / pulses;
-      volley(-1, wait);
-      // v12.16 구름's shadow clones fire the same volley beside the cat
-      for (var c = 0; c < clonePositions.length; c++) {
-        volley(c, wait);
-      }
+      volley(wait);
     }
     _gearPrimaryFired(
       (13 + gun * 4) * damageFactor * mainDamage * techDamage('gun'),
@@ -589,9 +576,9 @@ extension ModularCombat on GameEngine {
         );
       }
       if (id == 'capacitor') {
-        // v12.16: no charge while the ultimate is still playing out
-        if (ultimateRemaining == 0) {
-          _ultimateCharge = math.min(100, _ultimateCharge + 3 * power);
+        // no charge while the robot is out
+        if (!titanActive) {
+          _ultimateCharge = math.min(100, _ultimateCharge + 1.5 * power);
         }
         pilotAbilityCooldown = math.max(0, pilotAbilityCooldown - 1.2 * power);
         visuals.emit(
@@ -700,12 +687,11 @@ extension ModularCombat on GameEngine {
 }
 
 /// v12.19 S1: one queued round of a main-gun volley. [offset] is the muzzle
-/// relative to the cat (or to shadow clone [clone]), so a round fired a
+/// relative to the cat, so a round fired a
 /// moment later still leaves the craft where it is now.
 class MainStreamShot {
   MainStreamShot({
     required this.wait,
-    required this.clone,
     required this.offset,
     required this.velocity,
     required this.damage,
@@ -714,7 +700,7 @@ class MainStreamShot {
     required this.life,
   });
   double wait;
-  final int clone, pierce;
+  final int pierce;
   final Offset offset, velocity;
   final double damage, radius, life;
 }
@@ -747,15 +733,9 @@ extension MainStream on GameEngine {
       armament == 'revolver' ? 520 : 420;
 
   void _fireStreamRound(MainStreamShot round) {
-    final base = round.clone < 0
-        ? position
-        : round.clone < clonePositions.length
-        ? clonePositions[round.clone]
-        : null;
-    if (base == null) return;
     _moduleBullet(
       AircraftMount.main,
-      base + round.offset,
+      position + round.offset,
       round.velocity,
       round.damage,
       kind: 6,

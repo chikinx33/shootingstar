@@ -40,8 +40,8 @@ void main() {
           g.upgrades.clear();
           g.xpNeeded = 1e9;
           g.hp = g.maxHp = 100000;
-          // v12.16: a full star cannon takes about ninety seconds of flight
-          for (int i = 0; i < 4505; i++) {
+          // the gauge alone takes three minutes of flight
+          for (int i = 0; i < 9010; i++) {
             g.update(.02);
             g.enemies.clear();
             g.shots.clear();
@@ -86,7 +86,13 @@ void main() {
           else
             await tester.sendKeyEvent(LogicalKeyboardKey.space);
           await tester.pump(const Duration(milliseconds: 32));
+          // no button while the pieces come together
+          expect(button, findsNothing);
+          for (var i = 0; i < 120 && g.titanScene != null; i++) {
+            await tester.pump(const Duration(milliseconds: 32));
+          }
           expect(g.ultimateRemaining, greaterThan(0));
+          await tester.pump(const Duration(milliseconds: 32));
           expect(tester.widget<PawButton>(button).onPressed, isNull);
           expect(tester.widget<PawButton>(button).firing, isTrue);
           // while firing (not ready) it lets drags pass through to steering

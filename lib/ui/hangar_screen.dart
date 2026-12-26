@@ -793,7 +793,7 @@ class _HangarScreenState extends State<HangarScreen>
                 if (piece == null) ...[
                   _stat('메인건', tr(snap.signatureName)),
                   const SizedBox(width: 12),
-                  _stat('궁극기', tr(snap.ultimateName)),
+                  _stat('대합체', tr(snap.ultimateName)),
                 ] else ...[
                   _stat(
                     PartKit.label(piece.place),

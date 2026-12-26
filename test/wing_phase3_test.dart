@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shootingstar/data/aircraft_assembly.dart';
 import 'package:shootingstar/data/combat_loadout.dart';
-import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/ui/battle_statistics.dart';
 
@@ -40,13 +38,13 @@ void advance(GameEngine g, double seconds, {bool quiet = false}) {
   }
 }
 
-// v12.16: a full star cannon takes about ninety seconds of flight.
+// Left to itself the grand merge fills in three minutes of flight.
 void charge(GameEngine g) =>
-    advance(g, CommonUltimate.chargeSeconds + .1, quiet: true);
+    advance(g, CommonUltimate.idleSeconds + .1, quiet: true);
 
 /// Runs until the active ultimate ends, checking it never recharges meanwhile.
 void finishUltimate(GameEngine g) {
-  for (var i = 0; i < 2000 && g.ultimateRemaining > 0; i++) {
+  for (var i = 0; i < 2000 && g.titanActive; i++) {
     expect(
       g.ultimateCharge,
       0,
@@ -71,12 +69,11 @@ void main() {
   test('common charges one capped resource in combat; other pilot abilities remain separate', () {
     final g = arena();
     expect(g.activateCommonUltimate(), false);
-    // about 1.11% per second of flight: 20 s is far from full
     advance(g, 20.1, quiet: true);
-    expect(g.ultimateCharge, closeTo(20.1 * 100 / 90, .05));
+    expect(g.ultimateCharge, closeTo(20.1 * 100 / 180, .05));
     expect(g.ultimateReady, false);
     expect(g.activateCommonUltimate(), false);
-    advance(g, 70, quiet: true);
+    advance(g, 161, quiet: true);
     expect(g.ultimateCharge, 100);
     expect(g.ultimateReady, true);
     advance(g, 2, quiet: true);
@@ -87,7 +84,7 @@ void main() {
     expect(g.activateCommonUltimate(), false);
     finishUltimate(g);
     advance(g, .2, quiet: true);
-    expect(g.ultimateCharge, closeTo(.2 * 100 / 90, .03));
+    expect(g.ultimateCharge, closeTo(.2 * 100 / 180, .03));
     final other = arena(pilot: 'yang');
     charge(other);
     expect(other.hasCommonUltimate, false);
@@ -106,7 +103,7 @@ void main() {
     charge(g);
     expect(g.ultimateCharge, 0);
     g.choices.clear();
-    advance(g, 45, quiet: true);
+    advance(g, 90, quiet: true);
     expect(g.ultimateCharge, closeTo(50, .1));
     charge(g);
     expect(g.ultimateCharge, 100);
@@ -123,29 +120,24 @@ void main() {
     expect(g.activateCommonUltimate(), false);
     expect(g.ultimateCharge, 100);
   });
-  test('fish missile storm hunts enemies in every direction, plays the cut-in and freezes with combat', () {
+  test('the robot pauses with the combat and hunts all around', () {
     final g = arena();
     charge(g);
     expect(g.ultimateKind, 0);
-    final front = Foe(g.position + const Offset(0, -160), 1e6, 0, 12, 0);
-    final side = Foe(g.position + const Offset(200, -60), 1e6, 0, 12, 0);
-    final back = Foe(g.position + const Offset(-160, 120), 1e6, 0, 12, 0);
-    g.enemies.addAll([front, side, back]);
     expect(g.activateCommonUltimate(), true);
-    expect(g.ultimateBanner, CommonUltimate.ultimateNames[0]);
-    expect(g.ultimateShow, closeTo(1.6, 1e-9));
-    expect(g.pickupNotice, g.ultimateName);
-    expect(g.invincibleActive, false);
-    expect(g.clonesActive, false);
-    g.update(.02);
-    final missiles = <Shot>{...g.shots.where((s) => s.weapon == 'ult-missile')};
-    expect(missiles, isNotEmpty);
-    expect(
-      missiles.every((s) => s.kind == 1 && !s.hostile && s.target != null),
-      true,
-    );
+    while (g.titanScene != null) {
+      g.update(.02);
+    }
+    final foes = [
+      for (final at in const [
+        Offset(0, -160),
+        Offset(180, -60),
+        Offset(-160, 120),
+      ])
+        Foe(g.position + at, 1e6, 0, 12, 0),
+    ];
+    g.enemies.addAll(foes);
     final remaining = g.ultimateRemaining;
-    final launched = missiles.length;
     g.setPaused(true);
     advance(g, 2);
     g.setPaused(false);
@@ -154,91 +146,13 @@ void main() {
     advance(g, 2);
     g.choices.clear();
     expect(g.ultimateRemaining, remaining);
-    expect(g.shots.where((s) => s.weapon == 'ult-missile').length, launched);
-    for (var i = 0; i < 400; i++) {
-      g.update(.02);
-      missiles.addAll(g.shots.where((s) => s.weapon == 'ult-missile'));
-    }
-    // 18..48 missiles, every foe around the cat taken down to size
-    expect(missiles.length, inInclusiveRange(18, 48));
-    for (final foe in [front, side, back]) {
+    advance(g, 8.5);
+    for (final foe in foes) {
       expect(foe.hp, lessThan(foe.maxHp));
     }
-    expect(g.damageByWeapon['ult-missile'], greaterThan(0));
+    expect(g.damageByWeapon['common-ultimate'], greaterThan(0));
     expect(g.ultimateRemaining, 0);
-    expect(g.ultimateCharge, greaterThan(0));
     expect(g.ultimateDescription, contains('사용 1회'));
-  });
-  test('ultimate clears interceptable bullets around the cat, without invulnerability or guard procs', () {
-    final g = arena();
-    charge(g);
-    g.upgrades['guardian'] = 3;
-    g.passives['armor'] = 1;
-    for (final kind in [4, 19, 20, 21, 22, 23, 24, 17, 0]) {
-      g.shots.add(
-        Shot(g.position + const Offset(0, -40), Offset.zero, 9, kind, life: 3),
-      );
-    }
-    final back = Shot(g.position + const Offset(0, 30), Offset.zero, 9, 4);
-    final side = Shot(g.position + const Offset(150, -40), Offset.zero, 9, 4);
-    final far = Shot(g.position + const Offset(0, -300), Offset.zero, 9, 4);
-    g.shots.addAll([back, side, far]);
-    g.activateCommonUltimate();
-    // everything interceptable inside 260 is gone, in any direction
-    expect(g.shots.where((s) => s.interceptable).toList(), [far]);
-    for (final kind in [22, 23, 24, 17, 0])
-      expect(g.shots.any((s) => s.kind == kind), true);
-    expect(g.shieldCounterPending, false);
-    expect(g.synergyTriggers('shield-counter'), 0);
-    // the missile storm (ship 0) grants no invulnerability
-    expect(g.invincibleActive, false);
-    g.upgrades.clear();
-    g.shots.clear();
-    g.shots.add(Shot(g.position + const Offset(0, 1), Offset.zero, 9, 4));
-    final before = g.hp;
-    g.update(.001);
-    expect(g.hp, lessThan(before));
-  });
-  test('each unified craft fires its own signature; only ship 2 is invincible and rams', () {
-    for (var ship = 0; ship < 3; ship++) {
-      final g = GameEngine(
-        stageIndex: 0,
-        shipIndex: ship,
-        aircraft: AircraftAssembly(
-          hull: ship,
-          modules: ModuleSnapshot(ship, 1, {
-            'W1': OwnedModulePart('w1', 'gun_vulcan', 1),
-          }),
-        ),
-        attackLevel: 0,
-        hullLevel: 0,
-        magnetLevel: 0,
-        equipmentIndex: -1,
-        seed: 7,
-      )..xpNeeded = 1e9;
-      expect(g.unifiedModules, true);
-      expect(g.ultimateKind, ship);
-      g.developerPrepare(scene: 0, ultimateReady: true);
-      g.enemies.clear();
-      g.shots.clear();
-      final rammed = Foe(g.position + const Offset(0, -20), 1e6, 0, 12, 0);
-      g.enemies.add(rammed);
-      g.shots.add(Shot(g.position + const Offset(80, 0), Offset.zero, 9, 4));
-      expect(g.activateCommonUltimate(), true, reason: 'ship $ship');
-      expect(g.ultimateBanner, CommonUltimate.ultimateNames[ship]);
-      expect(g.pickupNotice, CommonUltimate.ultimateNames[ship]);
-      expect(g.shots.where((s) => s.interceptable), isEmpty);
-      expect(g.clonesActive, ship == 1, reason: 'ship $ship');
-      expect(g.invincibleActive, ship == 2, reason: 'ship $ship');
-      expect(g.ultimateRemaining, closeTo(const [2.4, 10.0, 8.0][ship], 1e-9));
-      g.update(.02);
-      expect(
-        (g.damageByWeapon['common-ultimate'] ?? 0) > 0,
-        ship == 2,
-        reason: 'only 까미 rams (ship $ship)',
-      );
-      expect(g.clonePositions.length, ship == 1 ? 2 : 0);
-    }
   });
   test('ultimate respects closed boss gates and does not grant evolution, slots or persistent resources', () {
     final g = arena();
@@ -247,7 +161,7 @@ void main() {
       ..hp = 650.01;
     g.enemies.add(boss);
     g.activateCommonUltimate();
-    advance(g, 2);
+    advance(g, 6);
     expect(boss.hp, greaterThanOrEqualTo(650));
     expect(g.upgrades, isEmpty);
     expect(g.passives, isEmpty);
@@ -255,7 +169,7 @@ void main() {
     expect(arena().ultimateCharge, 0);
     expect(
       damageSourceLabel('common-ultimate', armament: '펄스', pilot: '기본'),
-      contains('항성포'),
+      contains('대합체'),
     );
   });
   test('shield counter needs guardian level3 and armor and is pilot/weapon independent', () {
@@ -387,7 +301,7 @@ void main() {
     final snap = BattleStatisticsSnapshot.fromGame(g);
     expect(snap.synergies.any((s) => s.contains('방패 역습 · 활성')), true);
     expect(snap.ultimate, contains(g.ultimateName));
-    expect(snap.ultimate, contains('생선 미사일 폭풍'));
+    expect(snap.ultimate, contains('왕치즈'));
     g.upgrades.clear();
     expect(snap.synergies.any((s) => s.contains('활성')), true);
   });

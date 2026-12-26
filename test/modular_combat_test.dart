@@ -175,10 +175,9 @@ void main() {
       ),
       false,
     );
-    // v12.16: the base charge fills in ~90 s of flight; the capacitor pod
-    // must still add its pulses (about 4% every 6 s) on top, capped at 100.
-    final base = g.combatTime * 100 / CommonUltimate.chargeSeconds;
-    expect(g.ultimateCharge, greaterThan(base + 6));
+    // the capacitor pod adds its pulses to the slow filling of the gauge
+    final base = g.combatTime * 100 / CommonUltimate.idleSeconds;
+    expect(g.ultimateCharge, greaterThan(base + 3));
     expect(g.ultimateCharge, lessThanOrEqualTo(100));
   });
   test('ground units spawn with warning and do not collide as aircraft', () {

@@ -69,7 +69,8 @@ extension RunBolts on GameEngine {
         if (fired && p.twin) p.other(() => _fireRun(p));
         p.wait = fired
             ? _runEvery(p.travel) *
-                  cooldownFactor /
+                  cooldownFactor *
+                  (titanActive ? .5 : 1) /
                   math.pow(1.4, p.count(RunMod.fast))
             : .25;
       }

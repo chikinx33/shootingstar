@@ -40,6 +40,7 @@ part 'flight_formations.dart';
 part 'armored_assault_formations.dart';
 part 'weapon_synergies.dart';
 part 'common_ultimate.dart';
+part 'titan.dart';
 part 'main_loadout_links.dart';
 part 'world_bosses.dart';
 part 'boss_gear_combat.dart';
@@ -328,11 +329,17 @@ class GameEngine {
   double mergeTime = 0, gearShare = 1;
   bool _mergeLocked = false;
 
-  /// v12.16 airframe ultimates (common_ultimate.dart).
-  double cloneUntil = 0, invincibleUntil = 0;
-  double _stormNext = 0, _ramNext = 0;
-  int _stormLeft = 0;
-  final List<Offset> _clonePos = [Offset.zero, Offset.zero];
+  /// The grand merge (common_ultimate.dart, titan.dart).
+  TitanScene? titanScene;
+  final List<TitanPaw> titanPaws = [];
+  final List<TitanMark> titanMarks = [];
+  final List<ChargeMote> chargeMotes = [];
+
+  /// Runs out while the robot falls apart, and after a deed for the gauge.
+  double titanLeave = 0, chargeFlash = 0;
+  double _ramNext = 0, _titanPause = 0;
+  int _titanSide = -1;
+  bool _titanOut = false;
   int _ultimateUses = 0, _shieldCounterAttacks = 0;
   bool _shieldCounterArmed = false, _mainAttackDidDamage = false;
   bool _mainAttackInProgress = false;
@@ -1024,8 +1031,18 @@ class GameEngine {
             presentationDelta > 0
         ? presentationDelta.clamp(0.0, .05)
         : dt;
-    visuals.advance(resolvingBoss || collectingMagnet ? presentation : dt);
-    atmosphereTime += resolvingBoss ? presentation : dt;
+    visuals.advance(
+      resolvingBoss || collectingMagnet || titanScene != null
+          ? presentation
+          : dt,
+    );
+    atmosphereTime += resolvingBoss || titanScene != null ? presentation : dt;
+    if (titanScene != null) {
+      _advanceTitanScene(presentation);
+      return;
+    }
+    if (titanLeave > 0) titanLeave = math.max(0, titanLeave - presentation);
+    _stepTitanMarks(presentation);
     if (resolvingBoss) {
       _advanceBossResolution(presentation);
       return;
@@ -1714,8 +1731,8 @@ class GameEngine {
   }
 
   void _damage(double amount, {String source = '교전 피해'}) {
-    // v12.16: 까미's ultimate and an in-flight part merge are untouchable
-    if (developerInvincible || invincibleActive || mergeTime > 0) return;
+    // the robot and an in-flight part merge are untouchable
+    if (developerInvincible || titanActive || mergeTime > 0) return;
     if (crouching && (deck?.has(CatHabit.loaf) ?? false)) return;
     if (amount > 0 && _bandaged()) return;
     if (unifiedModules && amount > 0) {

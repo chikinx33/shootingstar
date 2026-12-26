@@ -127,6 +127,7 @@ extension FoeWork on GameEngine {
       return .05;
     }
     if (source == 'swat' || source == 'pounce') return 1;
+    if (source == 'common-ultimate') return 1;
     if (e.shut) return .3;
     if (robotGuards(e)) return .15;
     return 1;

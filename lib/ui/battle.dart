@@ -268,7 +268,15 @@ class _BattleScreenState extends State<BattleScreen>
         : p.runs == 0
         ? FlightCoach()
         : (FlightCoach()..lesson = FlightLesson.ultimate);
-    game.onEvent = (event) => sound.play(event, armament: game.armament);
+    game.onEvent = (event) {
+      sound.play(event, armament: game.armament);
+      switch (event) {
+        case 'titan-lock':
+          HapticFeedback.mediumImpact();
+        case 'titan-head' || 'titan-slam':
+          HapticFeedback.heavyImpact();
+      }
+    };
     game.visuals.onSound = sound.cue;
     sound.beginFlight(paused: game.paused);
     _rewarded = false;
@@ -771,10 +779,17 @@ class _BattleScreenState extends State<BattleScreen>
                               if (game.ultimateShow > 0)
                                 UltimateBanner(
                                   name: game.ultimateBanner,
-                                  over: game.ultimateBanner == game.ultimateName
-                                      ? '궁극 변신!'
-                                      : '융합!',
+                                  over: '융합!',
                                   t: game.ultimateShow / 1.6,
+                                ),
+                              if (game.titanScene case final s?
+                                  when s.age >= s.eyes && s.age < s.leap)
+                                UltimateBanner(
+                                  name: game.ultimateName,
+                                  over: '대합체!',
+                                  t: 1 - (s.age - s.eyes) / (s.leap - s.eyes),
+                                  at: .94,
+                                  band: true,
                                 ),
                               if (_intro)
                                 SortieIntro(
@@ -852,6 +867,7 @@ class _BattleScreenState extends State<BattleScreen>
                               if (!widget.presentationAutoplay &&
                                   !controlsLocked &&
                                   game.fork == null &&
+                                  game.titanScene == null &&
                                   game.hasCommonUltimate)
                                 // v12.16: small, beside the craft;
                                 // faint while charging, vivid when full
@@ -860,6 +876,12 @@ class _BattleScreenState extends State<BattleScreen>
                                       ((game.position - game.camera).dx *
                                                   bounds.maxWidth /
                                                   420 +
+                                              // clear of the craft, or of
+                                              // the robot's elbows
+                                              (game.titanUp ? 56 : 0) *
+                                                  (p.controls.leftActions
+                                                      ? -1
+                                                      : 1) +
                                               (p.controls.leftActions
                                                   ? -92
                                                   : 44))
@@ -873,7 +895,10 @@ class _BattleScreenState extends State<BattleScreen>
                                   child: PawButton(
                                     key: const Key('common-ultimate'),
                                     time: _wall,
-                                    charge: game.ultimateCharge,
+                                    charge: game.titanUp
+                                        ? game.titanLeft * 100
+                                        : game.ultimateCharge,
+                                    fed: game.chargeFlash > 0,
                                     ready: game.ultimateReady,
                                     firing: game.ultimateRemaining > 0,
                                     onPressed: !game.ultimateReady
@@ -881,10 +906,8 @@ class _BattleScreenState extends State<BattleScreen>
                                         : () {
                                             setState(() {
                                               game.activateCommonUltimate();
+                                              // the robot waits for the thumb
                                               _clearInput();
-                                              // the thumb was on the button
-                                              _waiting = false;
-                                              game.crouch = 1;
                                             });
                                             _focus.requestFocus();
                                           },

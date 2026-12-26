@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../art/ship_sprite_art.dart';
 import 'pixel_shots.dart';
+import 'titan_painter.dart';
 import '../art/pixel_fx.dart';
 import '../art/pixel_ink.dart';
 import '../art/pixel_stage.dart';
@@ -733,49 +734,9 @@ class BattlePainter extends CustomPainter {
     }
   }
 
-  /// v12.16 까미's invincible charge: a golden paw shield around the craft
-  /// (drawn at combat scale; turning dashes, a pulsing rim).
-  void _invincibleBubble(Canvas canvas, Offset at) {
-    final t = game.combatTime;
-    final left = game.invincibleUntil - t;
-    final blink = left < 1.5 && !reducedEffects
-        ? (math.sin(t * 24) > 0 ? 1.0 : .45)
-        : 1.0;
-    final r =
-        (118.0 + (reducedEffects ? 0 : math.sin(t * 6) * 5)) *
-        AircraftGeometry.combatScale;
-    const gold = Color(0xFFFFD447);
-    PixelInk.disc(canvas, at, r, gold, opacity: blink, fill: .22, rim: false);
-    PixelInk.ring(canvas, at, r, gold, width: 2, opacity: blink);
-    final spin = reducedEffects ? 0.0 : t * 2.2;
-    for (var i = 0; i < 6; i++) {
-      PixelInk.arc(
-        canvas,
-        at,
-        r + 7,
-        spin + i * math.pi / 3,
-        .45,
-        gold,
-        width: 2,
-        opacity: blink,
-        tone: 5,
-      );
-    }
-  }
-
   /// Pixel projectiles by family. Returns false for special shots (shells
   /// with fuses, lasers, area cues) that keep their own drawing.
   bool _pixelShot(Canvas canvas, Shot shot) {
-    if (shot.weapon == 'ult-missile' && shot.velocity.distance > 1) {
-      // v12.16 치즈's storm: fish missiles with their own exhaust
-      return _missile(
-        canvas,
-        shot.position,
-        math.atan2(shot.velocity.dx, -shot.velocity.dy),
-        5,
-        26,
-      );
-    }
     if (shot.kind == 17) {
       _mine(canvas, shot);
       return true;
@@ -1530,8 +1491,6 @@ class BattlePainter extends CustomPainter {
         opacity: .24,
       );
     }
-    // v12.16: each airframe ultimate draws itself (storm missiles, clones,
-    // the invincible shield); the old forward beam is gone.
     if (game.laserLife > 0) {
       PixelShots.laser(
         canvas,
@@ -1847,11 +1806,11 @@ class BattlePainter extends CustomPainter {
       );
       canvas.restore();
     }
-    // v12.16 구름's shadow clones fly beside the cat
+    final titan = game.titanUp && PixelStage.active;
     if (!hideHero && game.moduleLoadout != null && ShipSpriteArt.ready) {
-      void copy(Offset clone, double opacity) {
+      void copy(Offset at, double opacity) {
         canvas.save();
-        canvas.translate(clone.dx, clone.dy);
+        canvas.translate(at.dx, at.dy);
         canvas.scale(AircraftGeometry.combatScale * game.bareCraftScale);
         ShipSpriteArt.paint(
           canvas,
@@ -1869,12 +1828,6 @@ class BattlePainter extends CustomPainter {
         canvas.restore();
       }
 
-      for (final clone in game.clonePositions) {
-        if (!reducedEffects) {
-          PixelShots.disc(canvas, clone, 30, PixelShots.cyan, opacity: .35);
-        }
-        copy(clone, .55);
-      }
       // 까미's shadow: the craft it left, all dark, wide awake
       final shade = game.shade;
       if (shade != null) {
@@ -1912,6 +1865,20 @@ class BattlePainter extends CustomPainter {
       if (!reducedEffects) {
         for (final m in game.pounceMarks) {
           if (m.mark != PounceMark.ghost) continue;
+          if (titan) {
+            PixelStage.titan(
+              canvas,
+              game.shipIndex.clamp(0, 2),
+              m.position,
+              silhouette: PixelStage.gold,
+              opacity: .4 * (1 - m.age / PounceTrace.life),
+              shift: (id) =>
+                  id == 'body' || id == 'head' || id == 'legs'
+                  ? Offset.zero
+                  : null,
+            );
+            continue;
+          }
           copy(m.position, .5 * (1 - m.age / PounceTrace.life));
         }
       }
@@ -1942,8 +1909,8 @@ class BattlePainter extends CustomPainter {
     if (game.mergingPart != null) canvas.scale(game.mergeScale);
     // v12.19 S3: the bare hull reads larger while parts are still shed
     canvas.scale(game.bareCraftScale);
-    if (hideHero) {
-      // the sortie intro is still flying the craft in
+    if (hideHero || titan || game.titanScene != null) {
+      // the sortie intro is still flying the craft in, or it is a robot now
     } else if (game.moduleLoadout != null && ShipSpriteArt.ready) {
       // Authored cat airframe (ship assembly editor). The canvas is already
       // at combat scale, so one ship-canvas unit is shipCombatSide / scale.
@@ -1963,7 +1930,7 @@ class BattlePainter extends CustomPainter {
             ? null
             : (id) => game.mergingLayers.contains(id) ? game.mergeAttach : 1,
         flash: game.mergingPart == null
-            ? 0
+            ? (game.titanLeave > .3 ? 1 : 0)
             : (1 - (game.mergeProgress - InFlightAssembly.lockAt).abs() / .1)
                   .clamp(0.0, 1.0),
         // v12.9.4: the craft rolls into turns; flames stretch going forward
@@ -1976,11 +1943,17 @@ class BattlePainter extends CustomPainter {
       );
     }
     canvas.restore();
-    if (!hideHero && !game.resolvingBoss)
+    if (PixelStage.active) TitanPainter.marks(canvas, game, reducedEffects);
+    if (titan) {
+      TitanPainter.robot(canvas, game, hero, reducedEffects);
+    } else if (!hideHero && !game.resolvingBoss && game.titanScene == null) {
       FieldPainter.parts(canvas, game, hero);
-    if (showHitCore && !hideHero && !game.resolvingBoss) _hitCore(canvas);
+      if (showHitCore) _hitCore(canvas);
+      if (PixelStage.active) {
+        TitanPainter.leaving(canvas, game, hero, reducedEffects);
+      }
+    }
     if (game.moduleShield > 0) _fx(canvas, 8, hero, 70 * k, opacity: .3);
-    if (game.invincibleActive) _invincibleBubble(canvas, hero);
     if (game.hurtFlash > 0) {
       PixelFx.draw(
         canvas,
@@ -2028,10 +2001,16 @@ class BattlePainter extends CustomPainter {
       }
     }
     FieldPainter.over(canvas, game, reducedEffects);
+    if (PixelStage.active) {
+      TitanPainter.paws(canvas, game, reducedEffects);
+      TitanPainter.motes(canvas, game, reducedEffects);
+    }
     if (!hideHero) {
       ChickSquadPainter.flash(canvas, game, reducedEffects);
       FieldPainter.ways(canvas, game, reducedEffects);
-      FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
+      if (game.titanScene == null) {
+        FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
+      }
     }
     if (!reducedEffects) {
       int drawn = 0;
@@ -2053,6 +2032,10 @@ class BattlePainter extends CustomPainter {
     }
     CombatVfx.over(canvas, game, reducedEffects);
     ResolutionVfx.flash(canvas, game, reducedEffects);
+    if (game.titanScene != null && PixelStage.active) {
+      canvas.translate(game.camera.dx, game.camera.dy);
+      TitanPainter.scene(canvas, game, Size(420, viewHeight), reducedEffects);
+    }
     canvas.restore();
   }
 

@@ -38,7 +38,9 @@ abstract final class ChickSquadPainter {
       );
     }
     // the tail, back to front so the leader sits on top
-    for (final c in s.tail.reversed) {
+    // (two of them ride the robot while there is one)
+    final riding = game.titanActive && PixelStage.active ? 2 : 0;
+    for (final c in s.tail.skip(riding).toList().reversed) {
       _helper(canvas, game, c, reduced);
     }
     for (final c in s.chicks) {

@@ -301,7 +301,6 @@ extension BattleCheckpointWriter on GameEngine {
         for (final r in _mainStream)
           {
             'wait': r.wait,
-            'clone': r.clone,
             'offset': _point(r.offset),
             'velocity': _point(r.velocity),
             'damage': r.damage,
@@ -722,7 +721,6 @@ abstract final class BattleCheckpoint {
         final m = v as Map;
         return MainStreamShot(
           wait: _d(m['wait']),
-          clone: _i(m['clone']),
           offset: _o(m['offset']),
           velocity: _o(m['velocity']),
           damage: _d(m['damage']),

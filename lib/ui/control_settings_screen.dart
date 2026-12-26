@@ -71,7 +71,7 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
       RuleLine(GameIcons.crosshair, '손가락 따라가기: 누른 곳 바로 위로 날아감'),
       RuleLine(GameIcons.speed, '드래그 이동: 민 만큼만 움직이고 멈추면 멈춤'),
       RuleLine(GameIcons.fastForward, '드래그 속도: 손가락 이동의 0.9 · 1.15 · 1.4배'),
-      RuleLine(GameIcons.bolt, '능력 버튼: 항성포·파일럿 능력의 위치'),
+      RuleLine(GameIcons.bolt, '능력 버튼: 대합체 발바닥의 위치'),
       RuleLine(GameIcons.hourglass, '손 떼기: 웅크리며 잠깐 느려짐'),
       RuleLine(GameIcons.launch, '다른 곳 누르기: 그 자리로 덮침'),
       RuleLine(GameIcons.check, '어느 방식이든 속도·공격·보상은 같음'),

@@ -76,6 +76,7 @@ extension CatPounce on GameEngine {
     final way = goal - position;
     if (way.distance < least) return false;
     final fetch =
+        !titanActive &&
         catWay == CatWay.fetch &&
         prey != null &&
         way.distance <= CatWays.pawReach + 14;
@@ -86,7 +87,7 @@ extension CatPounce on GameEngine {
     if (fetch) {
       _sendPaw(goal);
     } else {
-      if (catWay == CatWay.shade) _leaveShade(position);
+      if (catWay == CatWay.shade && !titanActive) _leaveShade(position);
       _pounceGoal = position + _unit(way) * math.min(reach, way.distance);
     }
     pouncesMade++;
@@ -166,6 +167,7 @@ extension CatPounce on GameEngine {
   /// Everything along the last step, of the cat itself or of its long [paw].
   void _swipe(Offset from, Offset to, {LongPaw? paw}) {
     double off(Offset p) => _nearLine(p, from, to);
+    final width = titanActive ? 60.0 : CatPounce.width;
     for (final y in yarns) {
       if (!y.back && off(y.position) < width + 14) _batYarn(y);
     }
@@ -225,6 +227,7 @@ extension CatPounce on GameEngine {
         'pounce',
       );
       if (e.hp > 0) continue;
+      _earnCharge(CommonUltimate.biteWorth, e.position);
       if (small && catWay == CatWay.fling && mouthful.length < 3) {
         mouthful.add(e.job!);
       }
@@ -239,6 +242,7 @@ extension CatPounce on GameEngine {
       ..back = true
       ..age = 0;
     yarnsReturned++;
+    _earnCharge(CommonUltimate.swatWorth, y.position);
     hitStop = math.max(hitStop, .05);
     pounceMarks.add(PounceTrace(PounceMark.claw, y.position));
     visuals.emit(CombatCueKind.pickup, y.position, radius: 30);

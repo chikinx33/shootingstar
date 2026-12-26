@@ -500,6 +500,8 @@ abstract final class FieldPainter {
         }
       }
     }
+    // the robot pounces as often as it likes
+    if (g.titanActive) return;
     final left = g.pounces, whole = left.floor();
     // just about to be ready again: it winks
     final wink = !still && left - whole > .9;

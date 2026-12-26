@@ -636,6 +636,8 @@ def everything():
     for h in range(3):
         for name, a in ship_layers(h).items():
             add(f'ship{h}-{name}', a, SHIP_X, SHIP_Y)
+    import titan
+    titan.register(add)
     for k, a in gear().items():
         add(f'gear-{k}', a)
     for k, g in ICONS.items():

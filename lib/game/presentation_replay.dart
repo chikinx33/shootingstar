@@ -12,7 +12,7 @@ enum PresentationReplay {
   purchase('구매 연출'),
   damage('피격'),
   evolution('스킬 진화'),
-  ultimate('궁극기'),
+  ultimate('대합체'),
   shieldCounter('방패 역습');
 
   const PresentationReplay(this.label);
