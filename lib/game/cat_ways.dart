@@ -210,7 +210,11 @@ extension CatWays on GameEngine {
 
   void _leaveShade(Offset at) {
     _burstShade();
-    shade = ShadeCat(at, ShadeCat.life + growth.print(PawPrint.way));
+    // the later the night, the sooner they see through it
+    shade = ShadeCat(
+      at,
+      (ShadeCat.life + growth.print(PawPrint.way)) / (hurry * hurry),
+    );
     onEvent?.call('shade');
   }
 

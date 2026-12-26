@@ -166,6 +166,7 @@ class AudioDirector {
     'titan-paw': 'missile',
     'titan-punch': 'impact',
     'titan-end': 'bomb',
+    'zoomies': 'transform',
     'fork-dash': 'launch',
     'fork-sign': 'select',
     'fork-in': 'confirm',

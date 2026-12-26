@@ -68,6 +68,7 @@ class TownPainter extends CustomPainter {
     required this.kept,
     required this.income,
     this.print = false,
+    this.clock = false,
   }) : super(repaint: state.changes);
   final TownState state;
   final int hull;
@@ -79,6 +80,9 @@ class TownPainter extends CustomPainter {
 
   /// The board of favours stands there.
   final bool board;
+
+  /// The clock of 새벽 세 시 stands there.
+  final bool clock;
 
   /// The cat has a paw print to press.
   final bool print;
@@ -234,6 +238,7 @@ class TownPainter extends CustomPainter {
 
   /// Everything by the fence that can be tapped.
   void _things(Canvas c, double x, double dy, int beat, bool night) {
+    if (clock) _prop(c, 'clock-${beat ~/ 5 % 2}', x + 1, 170 + dy);
     _prop(c, 'cheep-${beat ~/ 6 % 2}', x + 1, 211 + dy);
     // z z z
     final t = beat % 24;
@@ -273,6 +278,7 @@ class TownPainter extends CustomPainter {
   bool shouldRepaint(TownPainter old) =>
       old.hull != hull ||
       old.print != print ||
+      old.clock != clock ||
       old.quests != quests ||
       old.board != board ||
       old.mails != mails ||

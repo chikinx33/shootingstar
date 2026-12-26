@@ -191,6 +191,35 @@ abstract final class FieldPainter {
     );
   }
 
+  /// The mad dash: the night flies past on both sides.
+  static void _zoom(Canvas c, GameEngine g, bool still) {
+    final r = g.screenRect;
+    // grows in, holds, and thins out over the last second
+    final most = (g.zoomies * 14).clamp(0, 14).round();
+    for (var i = 0; i < most; i++) {
+      final left = i.isEven, near = i ~/ 2;
+      final run = still
+          ? .5
+          : (PixelStage.clock * (2.2 + i % 3 * .5) + i * .37) % 1;
+      final long = (16 + i % 4 * 7) * _dot;
+      final x = left
+          ? r.left + (1 + near * 3 + near % 2) * _dot
+          : r.right - (2 + near * 3 + near % 2) * _dot;
+      c.drawRect(
+        Rect.fromLTWH(
+          x,
+          r.top +
+              (((r.height + long) * run - long) / _dot).roundToDouble() * _dot,
+          _dot,
+          long,
+        ),
+        Paint()
+          ..isAntiAlias = false
+          ..color = near < 2 ? _white : PixelStage.gold,
+      );
+    }
+  }
+
   static void _zone(Canvas c, DangerZone z, bool still) {
     if (!z.live) {
       final t = 1 - z.warn / z.warnTotal;
@@ -610,6 +639,7 @@ abstract final class FieldPainter {
         time: still ? 0 : y.age,
       );
     }
+    if (g.zoomies > 0) _zoom(c, g, still);
     if (g.gust.distance > 8 && !still) {
       final way = g.gust.dx.sign;
       final strong = (g.gust.distance / 100).clamp(0.0, 1.0);

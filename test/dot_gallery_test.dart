@@ -26,6 +26,8 @@ import 'package:shootingstar/ui/flight_history_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
+import 'package:shootingstar/ui/round_screen.dart';
+import 'package:shootingstar/data/contest.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
 import 'package:shootingstar/data/day_favors.dart';
 import 'package:shootingstar/data/part_kit.dart';
@@ -236,6 +238,40 @@ void main() {
       'favor3',
       () => FavorBoard(profile: p, onFly: () {}, onHangar: () {}),
     );
+    for (final (n, best, table) in const [
+      (0, 0, null),
+      (1, 17, null),
+      (2, 17, 2),
+      (3, 17, 38),
+    ]) {
+      p.page(p.hours)
+        ..best = best
+        ..record = best == 0 ? 0 : 24;
+      await page(
+        'round$n',
+        () => RoundScreen(
+          profile: p,
+          onFly: () async {},
+          contest: Contest(null)
+            ..table = table == null
+                ? null
+                : ContestTable(
+                    [
+                      for (var i = 0; i < 8; i++)
+                        ContestRow(
+                          const ['나비집사', '골목대장', '치즈가좋아요치즈', 'Mimi'][i % 4],
+                          41 - i * 6,
+                          i % 3,
+                          me: i + 1 == table,
+                        ),
+                    ],
+                    place: table,
+                    count: 52,
+                  ),
+        ),
+      );
+    }
+    p.page(p.hours).best = 0;
     await page('mail', () => Mailbox(profile: p));
     if (wanted('mail-none')) {
       p.openMail([for (final m in p.letters) m.id]);
@@ -405,6 +441,9 @@ void main() {
       ('win3', 5, true, 0.0, 'win'),
       ('lose', 0, false, 0.0, 'lose'),
       ('lose2', 4, false, 0.0, 'lose'),
+      ('hours', 3, true, 20.0, ''),
+      ('hours-zoom', 3, true, 0.0, 'zoom'),
+      ('hours-end', 3, true, 0.0, 'end'),
     ]) {
       if (!wanted(name)) continue;
       final g = GameEngine(
@@ -419,6 +458,8 @@ void main() {
         armament: p.moduleLoadout.signature,
         armamentLevel: p.moduleLoadout.airframeLevel - 1,
         challenge: night,
+        sortie: name.startsWith('hours') ? Sortie.hours : Sortie.house,
+        round: 7,
         chickRoster: const [ChickLoadout(0), ChickLoadout(3)],
         seed: 31,
         growth: RunGrowth.of(p.kit),
@@ -456,6 +497,12 @@ void main() {
             6,
           );
           run(() => false, .8);
+        case 'zoom':
+          run(() => g.zoomies > 0, 200);
+          run(() => false, 1.4);
+        case 'end':
+          run(() => g.reached >= 12, 400);
+          g.finished = true;
         case 'win' || 'lose':
           run(() => false, 32);
           g
@@ -480,6 +527,7 @@ void main() {
             profile: p,
             engineFactory: () => g,
             challenge: night,
+            sortie: g.sortie,
           ),
         ),
       );

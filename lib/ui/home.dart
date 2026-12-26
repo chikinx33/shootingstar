@@ -14,11 +14,13 @@ import '../art/game_icons.dart';
 import '../art/hangar_art.dart';
 import '../art/town_art.dart';
 import '../data/profile.dart';
+import '../game/engine.dart' show Sortie;
 import 'components.dart';
 import 'arcade_home_widgets.dart';
 import 'fixed_lobby.dart';
 import 'cat_pictures.dart';
 import 'reward_popup.dart';
+import 'round_screen.dart';
 import 'battle.dart';
 import 'account_screen.dart';
 import 'settings_screen.dart';
@@ -152,7 +154,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _launch({bool challenge = false}) async {
+  Future<void> _launch({
+    bool challenge = false,
+    Sortie sortie = Sortie.house,
+  }) async {
     if (_launching) return;
     if (p.online?.busy == true) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -165,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (p.livesLeft == 0) {
+    if (sortie == Sortie.house && p.livesLeft == 0) {
       await _nap();
       return;
     }
@@ -179,7 +184,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final beforeFlight = RewardSnapshot(p);
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
-          builder: (_) => BattleScreen(profile: p, challenge: challenge),
+          builder: (_) =>
+              BattleScreen(profile: p, challenge: challenge, sortie: sortie),
         ),
       );
       if (mounted) {
@@ -397,6 +403,14 @@ class _HomeScreenState extends State<HomeScreen> {
     onCat: () => _open(ShipHangar(profile: p)),
     onHangar: () => setState(() => tab = 2),
     onNest: () => setState(() => tab = 7),
+    onHours: !p.hoursOpen
+        ? null
+        : () => _open(
+            RoundScreen(
+              profile: p,
+              onFly: () => _launch(challenge: true, sortie: Sortie.hours),
+            ),
+          ),
   );
 
   Widget _hangar(double notch) => HangarScreen(

@@ -258,7 +258,8 @@ class ResultScene extends CustomPainter {
   void _yard(Canvas c, double mats, double t, int beat) {
     final kept = of.kept, land = landings(kept);
     double lane(int i) => 24.5 + i * 43;
-    for (var i = 0; i < 3; i++) {
+    // a round nobody's things were at stake in has no mats either
+    for (var i = 0; i < 3 && of.things.isNotEmpty; i++) {
       _prop(c, 'mat-$i', lane(i), mats);
     }
     final empty = Paint()

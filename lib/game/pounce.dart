@@ -125,7 +125,12 @@ extension CatPounce on GameEngine {
             (growth.perk(KitPerk.light) +
                 growth.print(PawPrint.quick) +
                 growth.print(PawPrint.quicker));
-    _pounceSpent = math.max(0, _pounceSpent - dt / refill * _copying * light);
+    if (zoomies > 0) zoomies = math.max(0, zoomies - dt);
+    _pounceSpent = math.max(
+      0,
+      _pounceSpent -
+          dt / refill * _copying * light * (zoomies > 0 ? SmallHours.rush : 1),
+    );
     _dashTime = math.max(0, _dashTime - dt);
     pounceGrace = math.max(0, pounceGrace - dt);
     for (final m in pounceMarks) {

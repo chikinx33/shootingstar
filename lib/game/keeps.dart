@@ -107,7 +107,7 @@ extension HouseKeeps on GameEngine {
   ].fold(0, (a, b) => a | b);
 
   void _layOutKeeps() {
-    if (keeps.isNotEmpty || !screenMode) return;
+    if (keeps.isNotEmpty || !screenMode || sortie != Sortie.house) return;
     final set = houseKeeps[stageIndex % houseKeeps.length];
     for (var i = 0; i < set.length; i++) {
       keeps.add(HouseKeep(set[i], 84.0 + i * 126));

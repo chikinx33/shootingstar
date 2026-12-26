@@ -13,16 +13,17 @@ extension FoeWork on GameEngine {
   /// strong the craft has become.
   double get waveToughness =>
       threat *
-      (1 + .03 * math.min(9, stageIndex)) *
-      (1 + .11 * math.max(0, _waveId)) *
-      (challenge ? 1.2 : 1);
+      (smallHours
+          ? 1
+          : (1 + .03 * math.min(9, stageIndex)) *
+                (1 + .11 * math.max(0, _waveId)) *
+                (challenge ? 1.2 : 1));
 
   /// 0 on 1-1, rising to 1 by 1-9: early houses shoot slower and less often.
-  double get earlyEase => ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
+  double get earlyEase =>
+      smallHours ? 1 : ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
   double get earlySpeed => .78 + .22 * earlyEase;
-  double _wait(double seconds) =>
-      seconds *
-      (1.3 - .3 * earlyEase);
+  double _wait(double seconds) => seconds * (1.3 - .3 * earlyEase);
 
   /// A foe is hidden in the dark of the night beyond this distance.
   double get nightSight => squad.flash > 0
@@ -63,7 +64,7 @@ extension FoeWork on GameEngine {
     shots.add(
       Shot(
         at,
-        _direction(angle) * (speed * earlySpeed),
+        _direction(angle) * (speed * earlySpeed * math.sqrt(hurry)),
         damage,
         4,
         weapon: big ? 'enemy-big' : 'enemy-orb',
@@ -179,7 +180,8 @@ extension FoeWork on GameEngine {
     final go =
         dt *
         (e.statusTime > 0 && e.status == 2 ? .55 : 1) *
-        (alarmTime > 0 ? 1.5 : 1);
+        (alarmTime > 0 ? 1.5 : 1) *
+        hurry;
     switch (e.job!) {
       case FoeJob.dust:
         _dust(e, go);
@@ -302,6 +304,7 @@ extension FoeWork on GameEngine {
   /// Gone off the screen. A few bags of dust blowing past do not spoil a wave.
   void _slip(Foe e) {
     e.retired = true;
+    _missedOne(e);
     final n = _slipped[e.waveId] =
         (_slipped[e.waveId] ?? 0) + (e.job == FoeJob.dust ? 1 : 4);
     if (n >= 4) _leakedWaves.add(e.waveId);

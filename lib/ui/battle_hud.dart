@@ -8,6 +8,7 @@ import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
 import 'dot_hud.dart';
 import 'game_theme.dart';
+import 'sky_text.dart';
 
 /// What a flight has to say, laid straight over the street: a thin line that
 /// fills up to the next card, five hearts, the pause sign and, while a boss
@@ -98,6 +99,19 @@ class _BattleHudState extends State<BattleHud> {
             height: BattleHud.bossRows * dot,
             child: Stack(
               children: [
+                if (!widget.quiet && g.smallHours && g.reached > 0)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 19 * dot,
+                    child: IgnorePointer(
+                      child: SkyLine(
+                        message('파도 {0}', [g.reached]),
+                        key: const Key('combat-wave'),
+                        hop: g.reached,
+                      ),
+                    ),
+                  ),
                 if (!widget.quiet) ...[
                   Positioned.fill(
                     child: IgnorePointer(

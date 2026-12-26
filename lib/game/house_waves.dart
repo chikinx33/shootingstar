@@ -119,10 +119,7 @@ extension HouseWaves on GameEngine {
 
   /// The first house eases a new pilot in.
   bool get gentleOpening =>
-      screenMode &&
-      stageIndex == 0 &&
-      campaignLoop == 0 &&
-      !challenge;
+      screenMode && stageIndex == 0 && campaignLoop == 0 && !challenge;
 
   /// The questions put to the player so far, in order.
   List<String> get playedWaves => List.unmodifiable(_drawn);
@@ -141,9 +138,10 @@ extension HouseWaves on GameEngine {
       final entry = _pending.removeAt(0);
       final foe = hire(entry.job, entry.x, drift: entry.drift);
       if (challenge &&
-          (foe.elite || (entry.job.heavy && random.nextDouble() < .5))) {
+          (foe.elite || (entry.job.heavy && waveDice.nextDouble() < .5))) {
         foe
-          ..habit = NightHabit.values[random.nextInt(NightHabit.values.length)]
+          ..habit =
+              NightHabit.values[waveDice.nextInt(NightHabit.values.length)]
           ..habitHits = 14;
       }
       enemies.add(foe);
@@ -158,7 +156,8 @@ extension HouseWaves on GameEngine {
     final busy = enemies
         .where((e) => e.hp > 0 && !e.retired && e.job != FoeJob.dust)
         .length;
-    if (_waveTimer < 15 && (busy > 1 || enemies.length > 6)) return;
+    if (_waveTimer < (smallHours ? 11 : 15) && (busy > 1 || enemies.length > 6))
+      return;
     _waveGap -= dt;
     if (_waveGap > 0) return;
     if (_handDue) {
@@ -181,13 +180,15 @@ extension HouseWaves on GameEngine {
     if (!den) denPays = false;
     final card = den ? _denWave() : _drawCard();
     _drawn.add(card.asks);
-    final mirror = random.nextBool();
+    final mirror = waveDice.nextBool();
     final line = [
       for (final e in card.entries) mirror ? e.mirrored() : e,
       if (challenge) ..._nightExtra(card),
       // the later it gets, the more dust blows along with every errand
-      if (elapsed > duration * .3 && !gentleOpening)
-        ...escort(2.6, random.nextBool() ? 90 : 330),
+      if (_lateness > .3 && !gentleOpening)
+        ...escort(2.6, waveDice.nextBool() ? 90 : 330),
+      ..._pressing(card),
+      if (_startZoomies()) ...[...escort(.8, 90), ...escort(1.6, 330)],
     ];
     if ((_chiefDue || _waveId % (gentleOpening ? 7 : 5) == 0) &&
         !den &&
@@ -201,8 +202,9 @@ extension HouseWaves on GameEngine {
       ..clear()
       ..addAll(line);
     _waveTimer = -_sentryLead(line);
+    _missedReturn();
     _waveSize = line.length;
-    final debut = debutAt(stageIndex);
+    final debut = _debut;
     if (card.level == 0 && debut != null && card.jobs.contains(debut)) {
       final hint = debutHints[debut];
       if (hint != null && _hinted.add(debut)) {
@@ -214,7 +216,7 @@ extension HouseWaves on GameEngine {
 
   /// At night a third errand joins every wave and thieves work in pairs.
   List<Entry> _nightExtra(WaveCard card) {
-    final others = jobsAt(stageIndex)
+    final others = _known
         .where(
           (j) =>
               !card.jobs.contains(j) &&
@@ -227,8 +229,8 @@ extension HouseWaves on GameEngine {
       if (others.isNotEmpty)
         Entry(
           2.4,
-          others[random.nextInt(others.length)],
-          random.nextBool() ? 90 : 330,
+          others[waveDice.nextInt(others.length)],
+          waveDice.nextBool() ? 90 : 330,
         ),
       for (final e in card.entries)
         if (e.job == FoeJob.thief)
@@ -239,14 +241,14 @@ extension HouseWaves on GameEngine {
   /// No wave comes twice in a flight while another is left. A house starts
   /// with something plain, then shows what is new here, then mixes.
   WaveCard _drawCard() {
-    final known = jobsAt(stageIndex), debut = debutAt(stageIndex);
+    final known = _known, debut = _debut;
     final fits = waveCards.where((c) => known.containsAll(c.jobs)).toList();
     if (_waveId == 1) return fits.first;
     if (_waveId == 2 && debut != null) {
       return fits.firstWhere((c) => c.level == 0 && c.jobs.contains(debut));
     }
-    final late = elapsed / duration;
-    final depth = math.min(9, stageIndex);
+    final late = _lateness;
+    final depth = smallHours ? 9 : math.min(9, stageIndex);
     final top = (1.2 + late * 2.4 + depth * .14).floor().clamp(1, 4);
     var pool = fits
         .where((c) => c.level <= top && !_drawn.contains(c.asks))
@@ -264,7 +266,7 @@ extension HouseWaves on GameEngine {
         c.level * c.level * .5 * late +
         (debut != null && c.jobs.contains(debut) ? 2 : 0) +
         (c.jobs.contains(FoeJob.thief) ? 1 : 0);
-    var roll = random.nextDouble() * pool.fold(0.0, (a, c) => a + weight(c));
+    var roll = waveDice.nextDouble() * pool.fold(0.0, (a, c) => a + weight(c));
     for (final c in pool) {
       roll -= weight(c);
       if (roll <= 0) return c;

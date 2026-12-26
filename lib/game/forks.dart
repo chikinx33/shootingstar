@@ -83,9 +83,11 @@ extension RoadForks on GameEngine {
 
   bool get _forkDue =>
       deck != null &&
-      forksMet < forkPlan.length &&
+      (smallHours
+          ? _waveId >= 6 + 8 * forksMet
+          : forksMet < forkPlan.length &&
+                elapsed >= duration * forkPlan[forksMet]) &&
       deck!.hands >= 3 &&
-      elapsed >= duration * forkPlan[forksMet] &&
       nextBossAt - elapsed > 8 &&
       _denLeft == 0;
 
@@ -105,7 +107,8 @@ extension RoadForks on GameEngine {
         Road.box: seldom(Road.box, nightStage ? 3 : 1.6),
       if (d.kibble >= 30) Road.shop: seldom(Road.shop, 1.8),
       if (squad.roster.isNotEmpty) Road.nest: seldom(Road.nest, 1.4),
-      if (!firstFlight) Road.den: seldom(Road.den, 1.5),
+      // no house, no things: nothing for a thief to take
+      if (!firstFlight && !smallHours) Road.den: seldom(Road.den, 1.5),
       if (room && joinable.length >= 2) Road.scrap: seldom(Road.scrap, 1.8),
     };
   }
@@ -143,6 +146,7 @@ extension RoadForks on GameEngine {
       }
       e.retired = true;
     }
+    _missed.clear();
     yarns.clear();
     zones.clear();
     shots.removeWhere((s) => s.hostile);

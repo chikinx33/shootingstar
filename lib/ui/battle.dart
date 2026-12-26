@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
@@ -17,6 +19,8 @@ import '../data/cat_tower.dart';
 import '../data/part_kit.dart';
 import '../data/shop_ledger.dart';
 import '../data/star_book.dart';
+import '../data/contest.dart';
+import '../data/round_book.dart';
 import 'ad_offer.dart';
 import '../game/engine.dart';
 import '../game/developer_battle.dart';
@@ -69,6 +73,7 @@ class BattleScreen extends StatefulWidget {
     required this.profile,
     this.training = false,
     this.challenge = false,
+    this.sortie = Sortie.house,
     this.engineFactory,
     this.developerConfig,
     this.presentationAutoplay = false,
@@ -77,6 +82,9 @@ class BattleScreen extends StatefulWidget {
   final DeveloperBattleConfig? developerConfig;
   final bool training;
   final bool challenge;
+
+  /// A house, or a round everybody flies.
+  final Sortie sortie;
 
   /// Only standalone effect replays bypass the input-release slow motion.
   final bool presentationAutoplay;
@@ -188,7 +196,37 @@ class _BattleScreenState extends State<BattleScreen>
     }
   }
 
+  /// The page of the round being flown, and how far it stood at the start.
+  RoundBook? _book;
+  String _round = '';
+  int _seenWave = 0, _bestBefore = 0;
+  FleetReward _roundGift = const FleetReward();
+  late final Contest _contest = Contest(p.online);
+
+  /// What the round tells on its way: a prize won, the old best passed.
+  void _roundNews() {
+    final book = _book;
+    if (book == null || game.reached == _seenWave) return;
+    _seenWave = game.reached;
+    final prize = book.prizes.any(
+      (e) => e.goal == _seenWave && e.goal > _bestBefore,
+    );
+    final passed = _bestBefore > 0 && _seenWave == _bestBefore + 1;
+    if (!prize && !passed) return;
+    game
+      ..pickupNotice = prize ? '선물 하나 벌었다냥!' : '최고 기록을 넘었다냥!'
+      ..noticeTime = 2;
+    sound.play('chest');
+    HapticFeedback.mediumImpact();
+  }
+
   void _newGame() {
+    _book = widget.sortie == Sortie.hours ? p.page(p.hours) : null;
+    _round = _book?.round ?? '';
+    _bestBefore = _book?.best ?? 0;
+    _seenWave = 0;
+    _roundGift = const FleetReward();
+    final seed = RoundBook.seedOf(_round);
     if (p.online != null) p.online!.inBattle = true;
     _adStatus = null;
     _runId = DateTime.now().microsecondsSinceEpoch.toString();
@@ -205,7 +243,9 @@ class _BattleScreenState extends State<BattleScreen>
     game =
         widget.engineFactory?.call() ??
         GameEngine(
-          stageIndex: p.selectedStage,
+          stageIndex: _book == null ? p.selectedStage : seed % 10,
+          sortie: widget.sortie,
+          round: seed,
           shipIndex: p.selectedShip,
           aircraft: p.aircraftAssembly,
           supportLevels: p.aircraftSupportLevels,
@@ -214,7 +254,7 @@ class _BattleScreenState extends State<BattleScreen>
           magnetLevel: p.magnetLevel,
           equipmentIndex: -1,
           training: widget.training,
-          challenge: widget.challenge,
+          challenge: widget.challenge || _book != null,
           gearDamage: kit.attack + CatTower.attack(kit.tower),
           gearHull: kit.hull + CatTower.hull(kit.tower),
           startingWeapon: 'gun',
@@ -261,7 +301,8 @@ class _BattleScreenState extends State<BattleScreen>
     // v12.20 F1/F4 (user 2026-12-11: the first five minutes): the first
     // counted flight teaches flying by doing and keeps new paw weapons and
     // the star cannon back; the second one introduces the star cannon.
-    final fresh = _recordsRun && !p.developerMode && !widget.challenge;
+    final fresh =
+        _recordsRun && !p.developerMode && !widget.challenge && _book == null;
     game.firstFlight = fresh && p.runs == 0;
     _coach = !fresh || p.runs > 1
         ? null
@@ -271,7 +312,7 @@ class _BattleScreenState extends State<BattleScreen>
     game.onEvent = (event) {
       sound.play(event, armament: game.armament);
       switch (event) {
-        case 'titan-lock':
+        case 'titan-lock' || 'zoomies':
           HapticFeedback.mediumImpact();
         case 'titan-head' || 'titan-slam':
           HapticFeedback.heavyImpact();
@@ -371,31 +412,46 @@ class _BattleScreenState extends State<BattleScreen>
       if (game.choices.isNotEmpty || game.finished || game.resolvingBoss) {
         _clearInput();
       }
+      _roundNews();
     }
     final needsReward = game.finished && !_rewarded;
     if (needsReward) {
       sound.pauseMusic();
       _rewarded = true;
       if (p.online != null) p.online!.inBattle = false;
-      if (_recordsRun) p.recordFlight(_runId, game);
-      reward = p.completeRun(
-        runId: _runId,
-        victory: game.victory,
-        stageIndex: game.stageIndex,
-        kills: game.kills,
-        level: game.level,
-        seconds: game.elapsed.floor(),
-        bossesDefeated: game.bossesDefeated,
-        creditBonus: (game.passives['gold'] ?? 0) * .08,
-        training: widget.training,
-        challenge: widget.challenge,
-        deployedPet: game.petKind,
-        kept: game.keepsMask,
-        pounces: game.pouncesMade,
-        bats: game.yarnsReturned,
-      );
-      if (!widget.training) {
-        _campaignReceipt = p.lastCampaignReward;
+      if (_recordsRun && _book == null) p.recordFlight(_runId, game);
+      if (_book case final book?) {
+        _roundGift = p.finishRound(
+          book,
+          runId: _runId,
+          round: _round,
+          score: game.reached,
+          seconds: game.elapsed.floor(),
+          kills: game.kills,
+          pounces: game.pouncesMade,
+          bats: game.yarnsReturned,
+        );
+        unawaited(_contest.ask(book));
+      } else {
+        reward = p.completeRun(
+          runId: _runId,
+          victory: game.victory,
+          stageIndex: game.stageIndex,
+          kills: game.kills,
+          level: game.level,
+          seconds: game.elapsed.floor(),
+          bossesDefeated: game.bossesDefeated,
+          creditBonus: (game.passives['gold'] ?? 0) * .08,
+          training: widget.training,
+          challenge: widget.challenge,
+          deployedPet: game.petKind,
+          kept: game.keepsMask,
+          pounces: game.pouncesMade,
+          bats: game.yarnsReturned,
+        );
+        if (!widget.training) {
+          _campaignReceipt = p.lastCampaignReward;
+        }
       }
     }
     if (wasActive || needsReward) setState(() {});
@@ -582,6 +638,7 @@ class _BattleScreenState extends State<BattleScreen>
     WidgetsBinding.instance.removeObserver(this);
     p.commerce?.removeListener(_commerceChanged);
     _ticker.dispose();
+    _contest.dispose();
     sound.dispose();
     _focus.dispose();
     super.dispose();
@@ -1141,6 +1198,8 @@ class _BattleScreenState extends State<BattleScreen>
                                 tr(
                                   widget.training
                                       ? '45초 훈련'
+                                      : game.smallHours
+                                      ? '새벽 세 시'
                                       : stages[game.stageIndex].name,
                                 ),
                                 maxLines: 1,
@@ -1231,6 +1290,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   bool get _campaignComplete =>
+      _book == null &&
       game.victory &&
       game.stageIndex == 99 &&
       !widget.training &&
@@ -1284,7 +1344,177 @@ class _BattleScreenState extends State<BattleScreen>
   /// The end of a flight is a scene (docs/REBUILD_DESIGN.md 13.5 ⑤): the
   /// yard with the things that stayed, and under it, on one board, what was
   /// found and where to go next.
-  Widget _result() {
+  Widget _result() => _book != null ? _roundResult(_book!) : _houseResult();
+
+  /// The night is over: how far it went counts up over the sleeping house.
+  Widget _roundResult(RoundBook book) {
+    final score = game.reached, fresh = score > _bestBefore;
+    final prize = book.next;
+    final gifts = GameReward.of(_roundGift);
+    const foot = 53 * Dots.cell + 16;
+    return Semantics(
+      container: true,
+      label: message('파도 {0}', [score]),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ResultYard(
+              key: ValueKey('result-$_runId'),
+              stage: game.stageIndex,
+              night: true,
+              hull: game.shipIndex.clamp(0, 2),
+              win: true,
+              things: const [],
+              kept: 0,
+              stars: false,
+              foot: Dots.snapCell(foot),
+              live: _liveMotion && !p.reducedEffects,
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 8,
+            child: Column(
+              children: [
+                TweenAnimationBuilder<double>(
+                  key: ValueKey('count-$_runId'),
+                  tween: Tween(begin: 0, end: score.toDouble()),
+                  duration: Duration(
+                    milliseconds: _liveMotion && !p.reducedEffects ? 900 : 0,
+                  ),
+                  curve: Curves.easeOutCubic,
+                  onEnd: () {
+                    if (!fresh || !mounted) return;
+                    sound.play('level');
+                    HapticFeedback.mediumImpact();
+                  },
+                  builder: (context, v, _) => GameLettering(
+                    message('파도 {0}', [v.round()]),
+                    key: const Key('round-score'),
+                    size: 32,
+                    colors: const [GameColors.goldLight, GameColors.goldDeep],
+                  ),
+                ),
+                gap(10),
+                PopIn(
+                  delay: 1000,
+                  child: KraftBox(
+                    face: Kraft.tape,
+                    shade: Kraft.face,
+                    ribs: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    child: AnimatedBuilder(
+                      animation: _contest,
+                      builder: (context, _) {
+                        final place = _contest.table?.place ?? 0;
+                        return Column(
+                          children: [
+                            _said(
+                              fresh
+                                  ? '이번 주 최고 기록이다냥!'
+                                  : message('이번 주 최고는 파도 {0}', [book.best]),
+                            ),
+                            if (place > 0)
+                              _said(message('지금 {0}등이다냥!', [place])),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: Dots.snapCell(foot),
+            child: KraftBox(
+              padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 58,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 48),
+                        Expanded(
+                          child: gifts.isEmpty
+                              ? Center(
+                                  child: _said(
+                                    prize == null
+                                        ? '선물은 다 받았다냥!'
+                                        : message('파도 {0}까지 가면 선물이다냥!', [
+                                            prize.goal,
+                                          ]),
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    for (final (i, r) in gifts.indexed) ...[
+                                      if (i > 0) const SizedBox(width: 6),
+                                      PopIn(
+                                        delay: 1200 + i * 140,
+                                        child: GameRewardSlot(
+                                          r,
+                                          size: Dots.snapCell(56) - 1,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                        ),
+                        _RoundAction(
+                          key: const Key('result-battle-statistics'),
+                          label: '전투 통계',
+                          image: 'assets/art/ui_v13/icon_stats.webp',
+                          onPressed: _showStatistics,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GameActionButton(
+                          key: const Key('round-again'),
+                          primary: true,
+                          label: '한 번 더!',
+                          onPressed: audible(_flyAgain),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _RoundAction(
+                        key: const Key('result-return'),
+                        label: '돌아가기',
+                        image: 'assets/art/ui_v13/icon_home.webp',
+                        onPressed: _goHome,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _said(String text) => Text(
+    tr(text),
+    textAlign: TextAlign.center,
+    style: GameType.style(GameType.body, color: Kraft.ink),
+  );
+
+  Widget _houseResult() {
     final win = game.victory, night = game.nightStage;
     final kept = game.keepsMask;
     final counts = !widget.training;
@@ -1484,7 +1714,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   void _flyAgain() {
-    if (_recordsRun && p.livesLeft == 0) {
+    if (_recordsRun && _book == null && p.livesLeft == 0) {
       showNap(context, p);
       return;
     }

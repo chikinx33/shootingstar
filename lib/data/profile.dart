@@ -30,6 +30,7 @@ import 'aircraft_assembly.dart';
 import 'ship_modules.dart';
 import 'cat_memories.dart';
 import 'nine_lives.dart';
+import 'round_book.dart';
 import 'star_book.dart';
 
 part 'module_profile.dart';
@@ -269,6 +270,62 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   /// 오늘의 부탁, and whose letters were opened.
   DayFavors favors = DayFavors();
   Set<int> openedLetters = {};
+
+  /// 새벽 세 시, open once five houses are safe.
+  RoundBook hours = RoundBook.hours();
+  bool get hoursOpen => clearedStages.length >= 5;
+
+  /// This week's page of [book], a new one if the week has turned.
+  RoundBook page(RoundBook book) {
+    refreshContentClock(DateTime.now());
+    book.turn(
+      RoundBook.roundOf(
+        DateTime.fromMillisecondsSinceEpoch(lastClock, isUtc: true),
+      ),
+    );
+    return book;
+  }
+
+  /// A flight of [book]'s round is over. It costs no life and guards no
+  /// house; what it pays is what its own page still promised.
+  FleetReward finishRound(
+    RoundBook book, {
+    required String runId,
+    required String round,
+    required int score,
+    required int seconds,
+    required int kills,
+    int pounces = 0,
+    int bats = 0,
+  }) {
+    lifeLost = false;
+    newStars = newMemories = 0;
+    lastFinds = const [];
+    lastCampaignReward = null;
+    if (_processedRunIds.contains(runId)) return const FleetReward();
+    _processedRunIds.add(runId);
+    if (_processedRunIds.length > 100) {
+      _processedRunIds.remove(_processedRunIds.first);
+    }
+    totalKills += kills.clamp(0, 100000);
+    _favor(Favor.chase, kills);
+    _favor(Favor.pounce, pounces);
+    _favor(Favor.yarn, bats);
+    var churu = 0, plans = 0, keys = 0;
+    // a flight that ran past Monday belongs to the week it began in
+    if (page(book).round == round) {
+      for (final p in book.add(score, seconds: seconds, hull: selectedShip)) {
+        churu += p.gift.credits;
+        plans += p.gift.plans;
+        keys += p.gift.gearKeys;
+      }
+    }
+    final got = _deliverCampaignReward(
+      FleetReward(credits: churu, plans: plans, gearKeys: keys),
+    );
+    _changed();
+    return got;
+  }
 
   /// The board stands in the town from the first guarded house on.
   bool get favorsOpen => clearedStages.isNotEmpty;
@@ -747,6 +804,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     _kit = PartKit.restore(data['kit']) ?? _kitFromOld(data);
     favors = DayFavors.restore(data['favors']);
     openedLetters = validSet(data['openedLetters'], 100);
+    hours = RoundBook.hours()..restore(data['smallHours']);
     if (data['favors'] == null) {
       final owed = oldDebts(data);
       if (owed.summary.isNotEmpty) {
@@ -812,6 +870,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'quests': {'bosses': bossesBeaten, 'gearUpgrades': merges},
     'favors': favors.toJson(),
     'openedLetters': openedLetters.toList()..sort(),
+    'smallHours': hours.toJson(),
     'selectedStage': selectedStage,
     'nightSortie': nightSortie,
     'equipment': equipment,

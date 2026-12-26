@@ -58,6 +58,7 @@ part 'gear_combat.dart';
 part 'foes.dart';
 part 'keeps.dart';
 part 'cat_ways.dart';
+part 'small_hours.dart';
 part 'pounce.dart';
 part 'run_deck.dart';
 part 'run_bolts.dart';
@@ -243,6 +244,18 @@ class GameEngine {
   double _mainLinkBlockReadyAt = 0;
   final bool training;
   final bool challenge;
+
+  /// What kind of flight it is, and the number everyone flying this round
+  /// shares (small_hours.dart).
+  final Sortie sortie;
+  final int round;
+  late final CombatRandom _roundDice = CombatRandom(round);
+
+  /// Seconds left of the cat's mad dash through the night.
+  double zoomies = 0;
+
+  /// Who got past the cat, with the health they had left.
+  final _missed = <(FoeJob, double)>[];
   final double petAwakePower, petAwakeCooldown;
   final double gearDamage,
       gearHull,
@@ -472,8 +485,11 @@ class GameEngine {
   double get areaFactor => 1 + (passives['area'] ?? 0) * .12;
   double get durationFactor => 1 + (passives['duration'] ?? 0) * .2;
   int get wave => 1 + elapsed ~/ 30;
-  double get nextBossAt =>
-      training ? 29 : duration * (_bossWave + 1) / requiredBosses;
+  double get nextBossAt => training
+      ? 29
+      : requiredBosses == 0
+      ? double.infinity
+      : duration * (_bossWave + 1) / requiredBosses;
   bool get bossIncoming =>
       boss == null &&
       _bossWave < requiredBosses &&
@@ -519,11 +535,14 @@ class GameEngine {
   double waveNoticeTime = 0;
   int get enemyLimit => 260;
 
-  int get requiredBosses =>
-      training ? 1 : stage.bossCount;
+  int get requiredBosses => training
+      ? 1
+      : smallHours
+      ? 0
+      : stage.bossCount;
   content.StageSpec get stage => content.stages[stageIndex.clamp(0, 99)];
   int get worldIndex => stage.worldIndex;
-  double get threat => stage.threat(campaignLoop);
+  double get threat => smallHours ? hoursThreat : stage.threat(campaignLoop);
   final CombatRandom random;
   void Function(String)? onEvent;
   Offset position = const Offset(900, 1200), input = Offset.zero;
@@ -782,6 +801,8 @@ class GameEngine {
     this.traitLevel = 1,
     this.training = false,
     this.challenge = false,
+    this.sortie = Sortie.house,
+    this.round = 0,
     this.petAwakePower = 0,
     this.petAwakeCooldown = 0,
     this.gearDamage = 0,
@@ -837,6 +858,8 @@ class GameEngine {
       content.ships[shipIndex.clamp(0, content.ships.length - 1)];
   double get duration => training
       ? 45
+      : smallHours
+      ? SmallHours.dawn
       : content.stages[stageIndex.clamp(0, content.stages.length - 1)].duration
             .toDouble();
   double get damageFactor =>
@@ -1190,8 +1213,7 @@ class GameEngine {
         final baseCount =
             spec.count + worldIndex ~/ 3 + _bossWave + (challenge ? 2 : 0);
         final desiredCount =
-            baseCount * formationPopulationFactor +
-            _spawnRemainder;
+            baseCount * formationPopulationFactor + _spawnRemainder;
         final roundedCount = desiredCount.floor();
         _spawnRemainder = desiredCount - roundedCount;
         final count = roundedCount.clamp(1, 16);
@@ -1654,6 +1676,10 @@ class GameEngine {
       p.life -= dt;
     }
     sparks.removeWhere((p) => p.life <= 0);
+    if (smallHours && elapsed >= duration) {
+      finished = true;
+      return;
+    }
     if (elapsed >= duration && _bossDefeated && !finished) {
       // The final boss resolution owns the transition into the result screen.
       // Never replace a missing presentation with a same-frame result.
@@ -1731,6 +1757,8 @@ class GameEngine {
       );
     }
     final beforeHp = hp;
+    // shields and hearts alike feel how late it has become
+    if (smallHours) amount *= math.sqrt(threat);
     if (moduleShield > 0) {
       final absorbed = math.min(moduleShield, amount);
       moduleShield -= absorbed;
@@ -1749,7 +1777,7 @@ class GameEngine {
       0,
       hp -
           amount *
-              math.sqrt(threat).clamp(1, 3) *
+              (smallHours ? 1 : math.sqrt(threat).clamp(1, 3)) *
               (1 -
                   (moduleArmorReduction +
                           damageReduction * gearShare +
