@@ -15,23 +15,23 @@ class CampaignRewardBook {
     FleetReward(plans: 1),
     FleetReward(credits: 12, plans: 1),
     FleetReward(plans: 2),
-    FleetReward(plans: 1, food: 5),
-    FleetReward(food: 8),
+    FleetReward(credits: 8, plans: 1),
+    FleetReward(credits: 12),
     FleetReward(credits: 8, plans: 2),
     FleetReward(credits: 25),
-    FleetReward(plans: 1, food: 5),
-    FleetReward(plans: 1, food: 4),
-    FleetReward(plans: 2, food: 5),
+    FleetReward(credits: 8, plans: 1),
+    FleetReward(credits: 6, plans: 1),
+    FleetReward(credits: 8, plans: 2),
   ];
   static const firstBossRewards = [
     FleetReward(credits: 40, plans: 2),
     FleetReward(gearKeys: 1, plans: 1),
     FleetReward(gearKeys: 1),
-    FleetReward(plans: 4, food: 10),
-    FleetReward(food: 25, eggs: 1),
+    FleetReward(credits: 20, plans: 4),
+    FleetReward(credits: 50, gearKeys: 1),
     FleetReward(gearKeys: 1, plans: 3),
     FleetReward(credits: 80, plans: 2),
-    FleetReward(gearKeys: 1, food: 15),
+    FleetReward(credits: 30, gearKeys: 1),
     FleetReward(collectionKeys: 1, plans: 2),
     FleetReward(gearKeys: 2, collectionKeys: 1),
   ];
@@ -48,9 +48,7 @@ class CampaignRewardBook {
   static FleetReward multiply(FleetReward r, int n) => FleetReward(
     credits: r.credits * n,
     plans: r.plans * n,
-    food: r.food * n,
     gearKeys: r.gearKeys * n,
-    eggs: r.eggs * n,
     collectionKeys: r.collectionKeys * n,
   );
 

@@ -40,7 +40,7 @@ const shopProducts = {
   ShopItem.starter: ShopProduct(
     'purr_starter_pack',
     '첫 출격 꾸러미',
-    '츄르 1,000 · 별가루 20 · 상자 열쇠 2 · 구조권 1 · 한 번만 구매',
+    '츄르 1,000 · 별가루 20 · 상자 열쇠 3 · 한 번만 구매',
   ),
   ShopItem.growthFund: ShopProduct(
     'purr_growth_fund',
@@ -50,7 +50,7 @@ const shopProducts = {
   ShopItem.monthly: ShopProduct(
     'purr_monthly_snacks',
     '월간 간식 지원',
-    '즉시 별가루 20 · 30일 동안 매일 츄르 200 · 별가루 2 · 먹이 20',
+    '즉시 별가루 20 · 30일 동안 매일 츄르 200 · 별가루 3',
     consumable: true,
   ),
   ShopItem.adPass: ShopProduct(
@@ -73,15 +73,10 @@ ShopItem? shopItemOf(String productId) {
   return null;
 }
 
-const starterReward = FleetReward(
-  credits: 1000,
-  plans: 20,
-  gearKeys: 2,
-  eggs: 1,
-);
+const starterReward = FleetReward(credits: 1000, plans: 20, gearKeys: 3);
 const fundReward = FleetReward(plans: 15, gearKeys: 1);
 const monthlyFirstReward = FleetReward(plans: 20);
-const monthlyDailyReward = FleetReward(credits: 200, plans: 2, food: 20);
+const monthlyDailyReward = FleetReward(credits: 200, plans: 3);
 const supplyBoxReward = FleetReward(gearKeys: 1);
 const _day = Duration(days: 30);
 
@@ -209,9 +204,7 @@ mixin ShopSystems on ContentSystems {
   void _pay(FleetReward r) {
     credits = (credits + r.credits).clamp(0, 9999999);
     blueprints = (blueprints + r.plans).clamp(0, 999999);
-    petFood = (petFood + r.food).clamp(0, 999999);
     gearKeys = (gearKeys + r.gearKeys).clamp(0, 99999);
-    petEggs = (petEggs + r.eggs).clamp(0, 99999);
     collections.keys = (collections.keys + r.collectionKeys).clamp(0, 99999);
     lastLoot = r.summary;
   }

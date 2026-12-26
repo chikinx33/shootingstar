@@ -77,7 +77,7 @@ void main() {
       p.applyPurchase(ShopItem.monthly, 'm1', DateTime.now());
       final dust = p.blueprints;
       expect(p.claimMonthly(), isTrue);
-      expect(p.blueprints, dust + 2);
+      expect(p.blueprints, dust + 3);
       expect(p.claimMonthly(), isFalse, reason: 'once a day');
 
       p.applyPurchase(ShopItem.growthFund, 'f1', DateTime.now());

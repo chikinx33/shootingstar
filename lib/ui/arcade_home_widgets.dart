@@ -173,11 +173,17 @@ class ResourceCounter extends StatelessWidget {
                       child: Text(
                         tr(_shortValue(value)),
                         maxLines: 1,
-                        style: GameType.style(
-                          GameType.body,
-                          color: sky ?? GameColors.text,
-                          height: GameType.line,
-                        ),
+                        style:
+                            GameType.style(
+                              GameType.body,
+                              color: sky ?? GameColors.text,
+                              height: GameType.line,
+                            ).copyWith(
+                              // light lettering keeps a dark edge over walls
+                              shadows: sky == Kraft.tape
+                                  ? GameType.rim(GameType.body, Kraft.dark)
+                                  : null,
+                            ),
                         textAlign: TextAlign.center,
                       ),
                     ),

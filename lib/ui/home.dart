@@ -23,14 +23,14 @@ import 'battle.dart';
 import 'account_screen.dart';
 import 'settings_screen.dart';
 import 'cat_tower_screen.dart';
-import 'content_hub.dart';
+import 'chick_room.dart';
 import 'campaign_selector.dart';
 import 'game_theme.dart';
 import 'hangar_screen.dart';
-import 'catalog_screens.dart';
 import 'favor_board.dart';
 import 'nap_sheet.dart';
 import 'ship_hangar.dart';
+import 'snack_truck.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.profile});
@@ -216,12 +216,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               children: [
                 Expanded(
-                  child: tab == 0 || tab == 2
+                  child: tab != 1
                       ? Stack(
                           children: [
-                            Positioned.fill(
-                              child: tab == 0 ? _bridge(notch) : _hangar(notch),
-                            ),
+                            Positioned.fill(child: _scene(notch)),
                             Positioned(
                               left: 0,
                               right: 0,
@@ -241,7 +239,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                 context: context,
                                 removeTop: true,
                                 removeBottom: true,
-                                child: GameBackdrop(child: _page()),
+                                child: GameBackdrop(
+                                  child: CatTowerScreen(
+                                    key: const ValueKey('tower'),
+                                    profile: p,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -259,10 +262,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _page() => switch (tab) {
-    5 => SupplyShop(key: const ValueKey('supply'), profile: p),
-    7 => ContentHub(key: const ValueKey('nest'), profile: p),
-    _ => CatTowerScreen(key: const ValueKey('tower'), profile: p),
+  /// A place with its own sky, which runs up under the currencies.
+  Widget _scene(double notch) => switch (tab) {
+    0 => _bridge(notch),
+    5 => SnackTruck(key: const ValueKey('supply'), profile: p),
+    7 => ChickRoom(
+      key: const ValueKey('nest'),
+      profile: p,
+      onFly: () => setState(() => tab = 0),
+    ),
+    _ => _hangar(notch),
   };
 
   List<Widget> _notices() => [
@@ -299,9 +308,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The three currencies as picture + amount, then settings (the account is
   /// in there). Over the lobby's sky there is no plate behind them.
   Widget _header(double notch) {
-    final Color? sky = tab != 0 && tab != 2
+    final Color? sky = tab == 1
         ? null
-        : p.nightSortie
+        : p.nightSortie || tab == 5
         ? Kraft.tape
         : Kraft.ink;
     void go(int to) => setState(() => tab = to);

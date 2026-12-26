@@ -2,23 +2,22 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 
-import 'package:flutter/material.dart';
+import 'dart:math' as math;
 
-import 'game_motion.dart';
-import 'game_decor.dart';
+import 'package:flutter/material.dart';
 
 import '../art/toon_assets.dart';
 import '../art/menu_art.dart';
 import '../art/hangar_art.dart';
 import '../art/ship_sprite_art.dart';
 import '../data/profile.dart';
-import '../data/shop_ledger.dart';
-import 'ad_offer.dart';
 import '../data/ship_modules.dart';
 import '../data/collection_book.dart';
 import '../data/content_catalog.dart';
 import 'components.dart';
-import 'game_slots.dart' show AmountBadge;
+import '../art/dot_screen.dart';
+import 'kraft.dart';
+import 'part_tile.dart';
 import '../art/game_icons.dart';
 import 'reward_flight.dart';
 import '../services/audio_director.dart';
@@ -53,9 +52,7 @@ class RewardEntry {
 const balancePictures = [
   GameIcons.churu,
   GameIcons.stardust,
-  GameIcons.food,
   GameIcons.gearTicket,
-  GameIcons.petTicket,
   GameIcons.collectTicket,
 ];
 
@@ -63,17 +60,9 @@ const balancePictures = [
 /// Closing or rebuilding this widget never calls a claim or writes progress.
 class RewardSnapshot {
   RewardSnapshot(Profile p)
-    : balances = [
-        p.credits,
-        p.blueprints,
-        p.petFood,
-        p.gearKeys,
-        p.petEggs,
-        p.collections.keys,
-      ],
+    : balances = [p.credits, p.blueprints, p.gearKeys, p.collections.keys],
       gearIds = p.inventory.map((g) => g.id).toSet(),
-      pets = [...p.petLevels],
-      shards = [...p.petShards],
+      chicks = [...p.nest.rescued],
       relicShards = [...p.collections.shards],
       relicLevels = [...p.collections.levels],
       gearLevels = {for (final g in p.inventory) g.id: (g.level, g.rank)},
@@ -84,29 +73,19 @@ class RewardSnapshot {
 
   /// Spare parts by KitPiece.id.
   final Map<String, int> parts;
-  final List<int> pets, shards, relicShards;
+  final List<int> chicks, relicShards;
   final List<int> relicLevels;
   final Map<int, (int, int)> gearLevels;
   final List<int> research;
 
   List<RewardEntry> spent(Profile p) {
     final after = RewardSnapshot(p);
-    const names = [
-      '츄르',
-      '별가루',
-      '펫 먹이',
-      '상자 열쇠',
-      '펫 구조권',
-      '수집품 보급권',
-    ];
+    const names = ['츄르', '별가루', '상자 열쇠', '수집품 보급권'];
     const icons = [
       Icons.hexagon,
       Icons.description,
-      Icons.pets,
       Icons.vpn_key,
-      Icons.favorite,
       Icons.auto_awesome,
-      Icons.school,
     ];
     const pictures = balancePictures;
     return [
@@ -149,29 +128,16 @@ class RewardSnapshot {
           1,
           [Icons.bolt, Icons.shield, Icons.radar][i],
         ),
-    for (var i = 0; i < pets.length; i++)
-      if (p.petLevels[i] > pets[i] && pets[i] > 0)
-        RewardEntry(petNames[i], 1, Icons.pets, atlas: 'ships', index: i + 3),
   ];
 
   List<RewardEntry> earned(Profile p) {
     final after = RewardSnapshot(p);
-    const names = [
-      '츄르',
-      '별가루',
-      '펫 먹이',
-      '상자 열쇠',
-      '펫 구조권',
-      '수집품 보급권',
-    ];
+    const names = ['츄르', '별가루', '상자 열쇠', '수집품 보급권'];
     const icons = [
       Icons.hexagon,
       Icons.description,
-      Icons.pets,
       Icons.vpn_key,
-      Icons.favorite,
       Icons.auto_awesome,
-      Icons.school,
     ];
     const pictures = balancePictures;
     return [
@@ -213,24 +179,14 @@ class RewardSnapshot {
             index: gear.spec,
             rarity: gear.rank,
           ),
-      for (var id = 0; id < pets.length; id++) ...[
-        if (pets[id] == 0 && p.petLevels[id] > 0)
+      for (var id = 0; id < chicks.length; id++)
+        if (p.nest.rescued[id] > chicks[id])
           RewardEntry(
             petNames[id],
-            1,
+            p.nest.rescued[id] - chicks[id],
             Icons.pets,
-            atlas: 'ships',
-            index: 3 + id,
+            asset: 'assets/art/pets_v14/pet_$id.webp',
           ),
-        if (p.petShards[id] > shards[id])
-          RewardEntry(
-            '${petNames[id]} 유전자',
-            p.petShards[id] - shards[id],
-            Icons.pets,
-            atlas: 'ships',
-            index: 3 + id,
-          ),
-      ],
     ];
   }
 }
@@ -239,8 +195,7 @@ Future<void> claimWithRewardPopup(
   BuildContext context,
   Profile profile,
   bool Function() action, {
-  String title = '보상 획득',
-  AdOffer? adOffer,
+  String title = '선물이다냥!',
 }) async {
   final before = RewardSnapshot(profile);
   final ok = action();
@@ -273,16 +228,7 @@ Future<void> claimWithRewardPopup(
       key: receiptKey,
       entries: entries,
       title: title,
-      message: entries.isEmpty ? message : '보상이 저장되었습니다.',
-      // a doubling offer opens only right after its own claim
-      extraAction: adOffer != null && profile.canOffer(adOffer)
-          ? AdOfferButton(
-              profile: profile,
-              offer: adOffer,
-              reward: '2배',
-              onDone: () => Navigator.of(dialog).pop(),
-            )
-          : null,
+      message: entries.isEmpty ? message : '',
     ),
   );
   if (context.mounted) {
@@ -325,146 +271,168 @@ void showTransactionFeedback(
   }
 }
 
+/// What was just taken, on a sheet of cardboard the cat looks over: nothing
+/// but the pictures and one button to put it away.
 class RewardPopup extends StatelessWidget {
   const RewardPopup({
     super.key,
     required this.entries,
-    this.title = '보상 획득',
-    this.message = '보상이 저장되었습니다.',
-    this.extraAction,
+    this.title = '선물이다냥!',
+    this.message = '',
   });
   final List<RewardEntry> entries;
   final String title, message;
-  final Widget? extraAction;
+
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return GameDialog(
-      title: title,
-      closeLabel: '보상 닫기',
-      actions: [
-        ?extraAction,
-        GameActionButton(
-          label: '확인',
-          primary: true,
-          icon: Icons.check,
-          onPressed: audible(() => Navigator.of(context).pop()),
-        ),
-      ],
+    final screen = MediaQuery.sizeOf(context);
+    return KraftHeld(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // v12.8: the chest cat opens the haul over turning gold rays;
-          // the smallest phones keep the room for the reward and its button
-          if (entries.isNotEmpty && MediaQuery.sizeOf(context).height >= 600)
+          // the smallest phones keep the room for the things themselves
+          if (screen.height >= 600)
             const SizedBox(
-              height: 112,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
+              height: 38 * Dots.cell,
+              child: OverflowBox(
+                maxHeight: 46 * Dots.cell,
+                alignment: Alignment.topCenter,
+                child: HangarPicture('cat-sit-1', cells: Size(44, 46)),
+              ),
+            ),
+          Flexible(
+            child: KraftBox(
+              tape: true,
+              stamp: true,
+              padding: const EdgeInsets.fromLTRB(12, 22, 12, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  GlowRays(size: 230),
-                  SparkleBurst(
-                    size: 210,
-                    count: 10,
-                    color: GameColors.goldSoft,
+                  Text(
+                    tr(title),
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: GameType.style(GameType.title, color: Kraft.ink),
                   ),
-                  PopIn(child: MascotImage(Mascot.supply, size: 104)),
+                  if (message.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      tr(message),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: GameType.style(GameType.body, color: Kraft.soft),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (entries.isNotEmpty)
+                    Flexible(child: RewardGrid(entries: entries)),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    height: 62,
+                    width: 200,
+                    child: CheeseButton(
+                      key: const Key('reward-done'),
+                      label: '챙기기',
+                      onPressed: audible(() => Navigator.of(context).pop()),
+                    ),
+                  ),
                 ],
               ),
             ),
-          if (entries.isNotEmpty) RewardGrid(entries: entries),
-          gap(16),
-          GameHint(message),
+          ),
         ],
       ),
     );
   }
 }
 
-class RewardGrid extends StatelessWidget implements GamePageContent {
+/// The things on their tiles, up to three in a row and smaller when there
+/// are many of them.
+class RewardGrid extends StatelessWidget {
   const RewardGrid({super.key, required this.entries});
   final List<RewardEntry> entries;
-  @override
-  List<Widget> pageParts(BuildContext context, double width) {
-    final columns =
-        MediaQuery.textScalerOf(context).scale(1) > 1.15 || width < 300 ? 2 : 3;
-    return [
-      for (var start = 0; start < entries.length; start += columns)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          // a short last row is centred, never left-aligned
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              for (
-                var c = 0;
-                c < columns && start + c < entries.length;
-                c++
-              ) ...[
-                if (c > 0) const SizedBox(width: 12),
-                SizedBox(
-                  width: (width - 12 * (columns - 1)) / columns,
-                  child: _card(entries[start + c]),
-                ),
-              ],
-            ],
-          ),
-        ),
-    ];
-  }
 
-  /// v12.15: a picture slot with its ×N badge, the name one line under it.
-  Widget _card(RewardEntry entry) => RewardReveal(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox.square(
-          dimension: 76,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: ToonRarityFrame(
-                  rank: entry.rarity.clamp(0, 5),
-                  child: Center(child: RewardIcon(entry: entry, size: 54)),
-                ),
-              ),
-              Positioned(
-                right: -4,
-                bottom: -4,
-                child: AmountBadge(entry.amount, size: 18),
-              ),
-            ],
-          ),
-        ),
-        gap(6),
-        SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              tr(entry.name),
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: GameUi.caption),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
+    final many = entries.length > 3;
+    final columns = entries.length > 9 ? 5 : math.min(3, entries.length);
     return LayoutBuilder(
-      builder: (context, box) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: pageParts(context, box.maxWidth),
-      ),
+      builder: (context, box) {
+        final wide = math.min(104.0, box.maxWidth / columns);
+        return Wrap(
+          alignment: WrapAlignment.center,
+          runSpacing: many ? 4 : 8,
+          children: [
+            for (final (i, entry) in entries.indexed)
+              SizedBox(
+                width: wide,
+                child: RewardReveal(
+                  key: ValueKey('reward-$i'),
+                  after: i * 60,
+                  child: _tile(entry, named: columns <= 3),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
+
+  Widget _tile(RewardEntry entry, {required bool named}) => Semantics(
+    label: '${tr(entry.name)} ${entry.amount}',
+    excludeSemantics: true,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 24 * Dots.cell,
+          height: 24 * Dots.cell,
+          child: CustomPaint(
+            painter: PartTilePainter(
+              face: Kraft.rarity[entry.rarity.clamp(0, 5)],
+            ),
+            child: Stack(
+              children: [
+                Center(
+                  child: RewardIcon(entry: entry, size: 20 * Dots.cell),
+                ),
+                Positioned(
+                  right: 4,
+                  bottom: 2,
+                  child: Text(
+                    '×${entry.amount}',
+                    maxLines: 1,
+                    softWrap: false,
+                    textAlign: TextAlign.center,
+                    style: GameType.style(GameType.body, color: Kraft.white)
+                        .copyWith(
+                          shadows: GameType.rim(GameType.body, Kraft.dark),
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (named)
+          SizedBox(
+            height: 22,
+            child: Text(
+              tr(entry.name),
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.clip,
+              textAlign: TextAlign.center,
+              style: GameType.style(GameType.body, color: Kraft.ink),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class RewardIcon extends StatelessWidget {

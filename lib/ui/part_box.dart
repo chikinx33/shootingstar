@@ -4,15 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../art/dot_screen.dart';
-import '../art/game_icons.dart';
 import '../art/hangar_art.dart';
 import '../art/ship_sprite_art.dart';
 import '../art/town_art.dart';
 import '../data/part_kit.dart';
-import '../data/profile.dart';
 import '../l10n/app_language.dart';
 import '../services/audio_director.dart';
-import 'arcade_home_widgets.dart' show CurrencyArt;
 import 'audio_feedback.dart';
 import 'game_theme.dart';
 import 'kraft.dart';
@@ -33,179 +30,6 @@ Text _word(
     color: color,
   ).copyWith(shadows: rim ? GameType.rim(size, Kraft.dark) : null),
 );
-
-/// The shop's box of parts: what it costs, what the chances are, and how far
-/// away the promised hero part is.
-class PartBoxShelf extends StatefulWidget {
-  const PartBoxShelf({super.key, required this.profile});
-  final Profile profile;
-
-  @override
-  State<PartBoxShelf> createState() => _PartBoxShelfState();
-}
-
-class _PartBoxShelfState extends State<PartBoxShelf> {
-  Profile get p => widget.profile;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    HangarArt.load();
-  }
-
-  Future<void> _open(int times) async {
-    final found = <KitPiece>[
-      for (var i = 0; i < times; i++) ...p.openPartBox(),
-    ];
-    if (found.isEmpty) {
-      AudioDirector.current?.play('error');
-      return;
-    }
-    await showPartBox(context, found, still: p.reducedEffects);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    final kit = p.kit, key = p.gearKeys > 0;
-    final left = math.max(1, PartKit.sure - kit.dry);
-    final many = math.min(10, p.gearKeys + p.blueprints ~/ PartKit.boxStardust);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Flexible(
-            child: KraftBox(
-              tape: true,
-              padding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _word(tr('부품 상자'), size: GameType.title),
-                  const SizedBox(height: 4),
-                  Flexible(
-                    child: SizedBox(
-                      height: 66 * Dots.cell,
-                      width: double.infinity,
-                      child: CustomPaint(painter: _ShelfPainter()),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (var g = 0; g < PartKit.odds.length; g++)
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: SizedBox(
-                              height: 50,
-                              child: CustomPaint(
-                                painter: PartTilePainter(face: Kraft.rarity[g]),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    _word(tr(kitGradeNames[g])),
-                                    _word(
-                                      '${PartKit.odds[g] == PartKit.odds[g].roundToDouble() ? PartKit.odds[g].round() : PartKit.odds[g]}%',
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: _word(
-                      left == 1
-                          ? tr('이번 상자에 영웅이 꼭 있다냥!')
-                          : message('상자 {0}개 안에 영웅이 꼭 있다냥!', [left]),
-                      color: Kraft.soft,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 64,
-            child: Row(
-              children: [
-                Expanded(
-                  child: CheeseButton(
-                    key: const Key('open-part-box'),
-                    label: '열기',
-                    price: [
-                      if (key)
-                        (GameIcons.gearTicket, '상자 열쇠', 1, true)
-                      else
-                        (
-                          CurrencyArt.stardust,
-                          '별가루',
-                          PartKit.boxStardust,
-                          p.canOpenBox,
-                        ),
-                    ],
-                    onPressed: p.canOpenBox
-                        ? audible(() => _open(1), cue: 'chest')
-                        : null,
-                  ),
-                ),
-                if (many > 1) ...[
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 112,
-                    child: KraftButton(
-                      key: const Key('open-part-boxes'),
-                      height: 64,
-                      label: message('{0}개 열기', [many]),
-                      onPressed: audible(() => _open(many), cue: 'chest'),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The box with parts looking out of it.
-class _ShelfPainter extends CustomPainter {
-  _ShelfPainter() : super(repaint: TownArt.revision);
-
-  @override
-  void paint(Canvas c, Size size) {
-    c.save();
-    c.scale(Dots.cell);
-    final x = (size.width / Dots.cell / 2).roundToDouble();
-    final low = (size.height / Dots.cell).floorToDouble();
-    HangarArt.prop(c, 'box-back', x - 52, low - 58);
-    for (final (kind, grade, dx, dy) in const [
-      ('laser', 1, -27.0, -48.0),
-      ('wings:bloom', 2, 27.0, -47.0),
-      ('fish', 3, 0.0, -44.0),
-    ]) {
-      PartPictures.piece(
-        c,
-        KitPiece(KitKind.of(kind)!, grade),
-        Offset(x + dx, low + dy),
-      );
-    }
-    HangarArt.prop(c, 'box-front', x - 44, low - 33);
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ShelfPainter old) => false;
-}
 
 /// Opens the box over the whole screen: it lands, shakes, light of the best
 /// part leaks out, and the parts jump to their places, the best one last.

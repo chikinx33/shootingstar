@@ -11,6 +11,7 @@ import 'package:shootingstar/data/content.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
+import 'package:shootingstar/ui/chick_room.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/favor_board.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
@@ -234,7 +235,7 @@ void main() {
     }
     await t.tap(find.bySemanticsLabel('병아리'));
     await arrive();
-    expect(find.text('병아리 둥지'), findsOneWidget);
+    expect(find.byType(ChickRoom), findsOneWidget);
     await town();
     await t.tap(find.bySemanticsLabel('내 기체'));
     await arrive();

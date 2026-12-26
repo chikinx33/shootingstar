@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/item_slots.dart';
-import 'package:shootingstar/ui/catalog_screens.dart';
+import 'package:shootingstar/ui/snack_truck.dart';
 import 'package:shootingstar/ui/evolution_codex.dart';
 
 void main() {
@@ -65,9 +65,7 @@ void main() {
           expect(tester.takeException(), isNull);
         }
         // The shop opens on the box of parts.
-        await mount(SupplyShop(profile: p));
-        await tester.tap(find.text('상자'));
-        await tester.pumpAndSettle();
+        await mount(SnackTruck(profile: p));
         final owned = p.kit.owned;
         await tester.tap(find.byKey(const Key('open-part-box')));
         await tester.pumpAndSettle();

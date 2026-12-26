@@ -191,7 +191,6 @@ void main() {
     final p = await Profile.load();
     p.credits = 9999999;
     p.blueprints = 999999;
-    p.petFood = 999999;
     final amount = finish(p, 'at-cap');
     expect(amount, 0);
     expect(p.credits, 9999999);
@@ -199,7 +198,6 @@ void main() {
     for (final (_, r) in p.lastCampaignReward!.entries) {
       expect(r.credits, 0);
       expect(r.plans, 0);
-      expect(r.food, 0);
     }
     expect(p.campaignRewards.routes, {0});
     await p.save();

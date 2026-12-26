@@ -10,6 +10,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../data/content.dart';
+import '../data/chick_nest.dart';
+import '../data/content_catalog.dart' show petNames;
 import '../data/profile.dart';
 import '../data/cat_tower.dart';
 import '../data/part_kit.dart';
@@ -237,8 +239,8 @@ class _BattleScreenState extends State<BattleScreen>
           petKind: p.activePet,
           petLevel: p.equippedPetLevel,
           petRank: p.equippedPetRank,
-          petAwakePower: p.petBond.powerBonus(p.activePet),
-          petAwakeCooldown: p.petBond.cooldownReduction(p.activePet),
+          petAwakePower: ChickNest.powerOf(p.equippedPetRank),
+          petAwakeCooldown: ChickNest.restOf(p.equippedPetRank),
           // v12.17: every deploy card is rescued in turn during the run
           chickRoster: [
             for (final id in p.deployedChicks)
@@ -247,8 +249,8 @@ class _BattleScreenState extends State<BattleScreen>
                   id,
                   level: p.petLevels[id],
                   rank: p.petRanks[id],
-                  awakePower: p.petBond.powerBonus(id),
-                  awakeCooldown: p.petBond.cooldownReduction(id),
+                  awakePower: ChickNest.powerOf(p.nest.feathers(id)),
+                  awakeCooldown: ChickNest.restOf(p.nest.feathers(id)),
                 ),
           ],
         );
@@ -1237,22 +1239,18 @@ class _BattleScreenState extends State<BattleScreen>
   /// What this run actually paid, as reward pictures: the churu plus every
   /// campaign bonus the receipt delivered.
   List<GameReward> get _earned {
-    var plans = 0, food = 0, gear = 0, eggs = 0, collect = 0;
+    var plans = 0, gear = 0, collect = 0;
     for (final (_, r)
         in _campaignReceipt?.entries ?? const <(String, FleetReward)>[]) {
       plans += r.plans;
-      food += r.food;
       gear += r.gearKeys;
-      eggs += r.eggs;
       collect += r.collectionKeys;
     }
     final items = GameReward.of(
       FleetReward(
         credits: reward,
         plans: plans,
-        food: food,
         gearKeys: gear,
-        eggs: eggs,
         collectionKeys: collect,
       ),
     );
@@ -1263,6 +1261,17 @@ class _BattleScreenState extends State<BattleScreen>
           GameIcons.memories[game.shipIndex.clamp(0, 2)],
           p.newMemories,
           '추억 조각',
+        ),
+      );
+    }
+    if (p.lastRescue case final kind? when !widget.training) {
+      // the chick the boss had in its sack
+      items.add(
+        GameReward(
+          'assets/art/pets_v14/pet_$kind.webp',
+          p.lastRescueCount,
+          petNames[kind],
+          rarity: 3,
         ),
       );
     }

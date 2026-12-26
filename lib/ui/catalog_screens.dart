@@ -1,7 +1,4 @@
 import '../l10n/app_language.dart';
-import 'part_box.dart';
-
-import 'audio_feedback.dart';
 
 import 'package:flutter/material.dart';
 
@@ -10,14 +7,7 @@ import '../services/audio_director.dart';
 import 'game_motion.dart';
 import 'game_decor.dart';
 
-import '../data/profile.dart';
-import 'shop_screen.dart';
-import '../data/fleet_journal.dart';
-import '../art/game_icons.dart';
-import 'game_slots.dart';
 import 'components.dart';
-import 'reward_popup.dart';
-import 'game_layout.dart';
 import 'game_theme.dart';
 
 /// Titles and categories stay fixed; only repeated products/rewards scroll.
@@ -230,130 +220,6 @@ class CatalogCard extends StatelessWidget {
   }
 }
 
-class SupplyShop extends StatefulWidget {
-  const SupplyShop({super.key, required this.profile});
-  final Profile profile;
-  @override
-  State<SupplyShop> createState() => _SupplyShopState();
-}
-
-class _SupplyShopState extends State<SupplyShop> {
-  int tab = 0;
-  Profile get p => widget.profile;
-  static const offers = [
-    ('plans', '별가루', 3, 100, GameIcons.stardust),
-    ('gear', '상자 열쇠', 1, 180, GameIcons.gearTicket),
-    ('egg', '펫 구조권', 1, 200, GameIcons.petTicket),
-  ];
-  @override
-  void initState() {
-    super.initState();
-    if (p.developerMode) {
-      tab = (p.developerSettings['supplyTab'] as int? ?? 0).clamp(0, 2);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    return AnimatedBuilder(
-      animation: p,
-      builder: (context, _) => Column(
-        children: [
-          // v12.21 lobby template (the lobby bar already shows the churu)
-          const LobbyPageHeader(title: '고양이 상점', mascot: Mascot.supply),
-          CatalogTabs(
-            labels: const ['상자', '교환', '상점'],
-            selected: tab,
-            onSelected: audibleChange((v) {
-              setState(() => tab = v);
-              if (p.developerMode) {
-                p.developerSettings['supplyTab'] = v;
-                p.save();
-              }
-            }),
-          ),
-          Expanded(
-            child: tab == 2
-                ? ShopProductList(profile: p)
-                : tab == 0
-                ? PartBoxShelf(profile: p)
-                : GameItemList(
-                    key: ValueKey('supply-items-$tab'),
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-                    // v12.15: exchange goods as product cards - the picture
-                    // with its ×N badge, today's limit, and the price button
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final w = (box.maxWidth - 10) / 2;
-                        return Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            for (final offer in offers)
-                              SizedBox(width: w, child: _exchange(offer)),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _exchange((String, String, int, int, String) offer) {
-    final left = 3 - (p.shopCounts[offer.$1] ?? 0);
-    final can = p.credits >= offer.$4 && left > 0;
-    return UiKitFrame(
-      'slot',
-      corner: 18,
-      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
-      child: Column(
-        children: [
-          GameRewardSlot(
-            GameReward(offer.$5, offer.$3, offer.$2, rarity: 2),
-            size: 72,
-            state: left > 0 ? SlotState.open : SlotState.locked,
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              tr(offer.$2),
-              maxLines: 1,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: GameType.body),
-            ),
-          ),
-          const SizedBox(height: 2),
-          GameTag(
-            message('오늘 {0}/3', [left]),
-            tone: left > 0 ? GameTone.sky : GameTone.muted,
-          ),
-          const SizedBox(height: 6),
-          GameActionButton(
-            label: '${offer.$2} 교환',
-            displayLabel: p.developerMode ? '무료' : '${offer.$4}',
-            image: GameIcons.churu,
-            onPressed: audible(
-              can
-                  ? () => claimWithRewardPopup(
-                      context,
-                      p,
-                      () => p.buyMaterial(offer.$1),
-                      title: '교환 완료',
-                    )
-                  : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// v12.8 game kit tab: the chosen one glows orange and sits raised.
 class GameTab extends StatelessWidget {
   const GameTab({
@@ -412,108 +278,6 @@ class GameTab extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// v12.15 (user 2026-10-26): a reward is a row of picture slots with ×N
-/// badges, never a sentence or name chips. Shared by the supply, season,
-/// activity and quest screens; inside a claimed [RewardGroup] every slot
-/// carries the 받음 check.
-class RewardChips extends StatelessWidget {
-  const RewardChips({
-    super.key,
-    this.credits = 0,
-    this.plans = 0,
-    this.food = 0,
-    this.gearKeys = 0,
-    this.eggs = 0,
-    this.collectionKeys = 0,
-    this.extra = const [],
-    this.size = 52,
-  });
-  RewardChips.of(FleetReward r, {Key? key, double size = 52})
-    : this(
-        key: key,
-        credits: r.credits,
-        plans: r.plans,
-        food: r.food,
-        gearKeys: r.gearKeys,
-        eggs: r.eggs,
-        collectionKeys: r.collectionKeys,
-        size: size,
-      );
-  final int credits, plans, food, gearKeys, eggs, collectionKeys;
-  final double size;
-
-  /// Rewards without an amount picture (e.g. a guaranteed gear piece).
-  final List<Widget> extra;
-
-  List<GameReward> get rewards => GameReward.of(
-    FleetReward(
-      credits: credits,
-      plans: plans,
-      food: food,
-      gearKeys: gearKeys,
-      eggs: eggs,
-      collectionKeys: collectionKeys,
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    final state = RewardSlotScope.of(context);
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final r in rewards) GameRewardSlot(r, size: size, state: state),
-        ...extra,
-      ],
-    );
-  }
-}
-
-/// The slot state (받음 check, 잠김 lock) the [RewardChips] below draw.
-class RewardSlotScope extends InheritedWidget {
-  const RewardSlotScope({super.key, required this.state, required super.child});
-  final SlotState state;
-  static SlotState of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<RewardSlotScope>()?.state ??
-      SlotState.open;
-  @override
-  bool updateShouldNotify(RewardSlotScope old) => old.state != state;
-}
-
-/// A small coloured tag over the reward slots; claimed slots carry checks.
-class RewardGroup extends StatelessWidget {
-  const RewardGroup({
-    super.key,
-    required this.label,
-    required this.chips,
-    this.tone = GameTone.good,
-    this.claimed = false,
-  });
-  final String label;
-  final Widget chips;
-  final GameTone tone;
-  final bool claimed;
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(child: GameTag(label, tone: claimed ? GameTone.muted : tone)),
-        const SizedBox(height: 6),
-        RewardSlotScope(
-          state: claimed ? SlotState.claimed : SlotState.open,
-          child: chips,
-        ),
-      ],
     );
   }
 }

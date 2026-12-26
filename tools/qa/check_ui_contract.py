@@ -115,8 +115,7 @@ for filename, marker in [('fixed_lobby.dart', "key: const Key('launch')")]:
         errors.append(f'{filename}: launch must use GameActionButton')
 
 # These detail flows have been brought onto the full dialog/action contract.
-for filename in ['pet_bond_screen.dart',
-                 'catalog_screens.dart', 'collection_screen.dart',
+for filename in ['catalog_screens.dart', 'collection_screen.dart',
                  'campaign_selector.dart',
                  'account_screen.dart', 'settings_screen.dart', 'evolution_codex.dart']:
     source = (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8')
@@ -125,7 +124,7 @@ for filename in ['pet_bond_screen.dart',
     if re.search(r'\b(?:OutlinedButton|TextButton|RasterAlertDialog)\s*\(', source) or any(
             'GameUi.compactButton' not in block for _, block in calls(source, 'FilledButton')):
         errors.append(f'{filename}: use shared decisions, choice tiles and GameDialog throughout')
-for filename in ['content_hub.dart']:
+for filename in ['snack_truck.dart']:
     if 'claimWithRewardPopup(' not in (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8'):
         errors.append(f'{filename}: successful earned rewards must present an actual receipt')
 
@@ -165,13 +164,6 @@ if re.search(r'\b(?:ListView|Scrollable|GamePages|GameItemList|PageView)\s*\(', 
 dialog = (ROOT / 'lib/ui/game_dialog.dart').read_text(encoding='utf-8')
 if 'GamePages(' not in dialog:
     errors.append('GameDialog must retain fixed pages and a persistent close control')
-for filename in ['pet_bond_screen.dart']:
-    source = (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8')
-    for _, notice in calls(source, 'SnackBar'):
-        margin = re.search(r'EdgeInsets\.fromLTRB\(\s*[\d.]+,\s*[\d.]+,\s*[\d.]+,\s*([\d.]+)', notice)
-        if 'SnackBarBehavior.floating' not in notice or not margin or float(margin[1]) < 80:
-            errors.append(f'{filename}: growth notices must leave the fixed page controls clear (80px bottom margin)')
-
 guide = (ROOT / 'lib/ui/components.dart').read_text(encoding='utf-8').split('Future<void> showGuide(', 1)[1]
 if 'GameDialog(' not in guide or re.search(r'\b(?:FilledButton|OutlinedButton|TextButton|RasterAlertDialog)\s*[.(]', guide):
     errors.append('flight guide must retain GameDialog and shared decisions')

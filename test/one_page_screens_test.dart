@@ -4,12 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/ui/account_screen.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
-import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/chick_room.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
 import 'package:shootingstar/ui/delete_account_screen.dart';
-import 'package:shootingstar/ui/catalog_screens.dart';
+import 'package:shootingstar/ui/snack_truck.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
-import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
 import 'package:shootingstar/ui/storage_help_screen.dart';
@@ -19,12 +18,11 @@ void main() {
   final screens = <String, Widget Function(Profile)>{
     'Account': (p) => AccountScreen(profile: p),
     'Collection': (p) => CollectionScreen(profile: p),
-    'Nest': (p) => ContentHub(profile: p),
-    'Shop': (p) => SupplyShop(profile: p),
+    'Nest': (p) => ChickRoom(profile: p),
+    'Shop': (p) => SnackTruck(profile: p),
     'ControlSettings': (p) => ControlSettingsScreen(profile: p),
     'DeleteAccount': (p) => DeleteAccountScreen(profile: p),
     'Hangar': (p) => HangarScreen(profile: p),
-    'PetBond': (p) => PetBondScreen(profile: p, pet: 0),
     'ProgressBackup': (p) => ProgressBackupScreen(profile: p),
     'Settings': (p) => FlightSettings(profile: p),
     'StorageHelp': (p) => StorageHelpScreen(profile: p),

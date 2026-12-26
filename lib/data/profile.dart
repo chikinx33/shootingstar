@@ -7,6 +7,7 @@ import 'flight_record.dart';
 import 'package:flutter/foundation.dart';
 
 import 'cat_gear.dart';
+import 'chick_nest.dart';
 import 'cat_tower.dart';
 import 'part_kit.dart';
 import 'day_favors.dart';
@@ -761,6 +762,18 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         );
       }
     }
+    // the chicks are not fed any more: what was left of their food
+    if (data['content'] case {'petLevels': _, 'petFood': final int food}
+        when food > 0) {
+      mail.add(
+        RewardMail(
+          'old-feed',
+          '모모 대장',
+          line: '병아리들이 다 컸다냥.\n남은 먹이는 츄르로 바꿨다냥!',
+          credits: food.clamp(0, 99999),
+        ),
+      );
+    }
   }
 
   Map<String, dynamic> _snapshot({bool includeLocal = false}) => {
@@ -1007,15 +1020,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         stageIndex: stageIndex,
         challenge: challenge,
       );
-      final pet = deployedPet ?? activePet;
-      petBond.recordRun(
-        pet: pet,
-        unlocked: pet >= 0 && pet < 3 && petLevels[pet] > 0,
-        runId: runId ?? 'run-$runs',
-        seconds: progressSeconds,
-        kills: safeKills,
-        now: DateTime.fromMillisecondsSinceEpoch(lastClock, isUtc: true),
-      );
       if (stageIndex == 0 && (bosses > 0 || victory)) {
         starterTechUnlocked = true;
       }
@@ -1141,16 +1145,12 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     final actual = FleetReward(
       credits: delta(credits, r.credits, 9999999),
       plans: delta(blueprints, r.plans, 999999),
-      food: delta(petFood, r.food, 999999),
       gearKeys: delta(gearKeys, r.gearKeys, 99999),
-      eggs: delta(petEggs, r.eggs, 99999),
       collectionKeys: delta(collections.keys, r.collectionKeys, 99999),
     );
     credits += actual.credits;
     blueprints += actual.plans;
-    petFood += actual.food;
     gearKeys += actual.gearKeys;
-    petEggs += actual.eggs;
     collections.keys += actual.collectionKeys;
     return actual;
   }

@@ -120,7 +120,7 @@ void main() {
         expect(p.credits, initial + 77);
         // v12.15: the ×N badge is outlined text (stroke + fill layers)
         expect(find.text('×77'), findsWidgets);
-        await tester.tap(find.text('확인'));
+        await tester.tap(find.byKey(const Key('reward-done')));
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pump(const Duration(milliseconds: 200));
         expect(find.byKey(const Key('reward-flight-layer')), findsOneWidget);

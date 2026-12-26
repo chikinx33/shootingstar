@@ -49,7 +49,6 @@ class GameReward {
     if (r.plans > 0) GameReward(GameIcons.stardust, r.plans, '별가루'),
     if (r.gearKeys > 0)
       GameReward(GameIcons.gearTicket, r.gearKeys, '상자 열쇠', rarity: 2),
-    if (r.eggs > 0) GameReward(GameIcons.petTicket, r.eggs, '펫 구조권', rarity: 3),
     if (r.collectionKeys > 0)
       GameReward(
         GameIcons.collectTicket,
@@ -57,7 +56,6 @@ class GameReward {
         '수집품 보급권',
         rarity: 3,
       ),
-    if (r.food > 0) GameReward(GameIcons.food, r.food, '먹이'),
   ];
 }
 

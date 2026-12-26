@@ -49,7 +49,7 @@ void main() {
       await tapUi(tester, supply);
       expect(p.collections.keys, 0);
       expect(p.collections.shards[0], 3);
-      await tapUi(tester, find.widgetWithText(GameActionButton, '확인'));
+      await tapUi(tester, find.byKey(const Key('reward-done')));
       expect(tester.widget<GameActionButton>(supply).onPressed, isNull);
       await tapUi(tester, find.text('보관함'));
       await tapUi(

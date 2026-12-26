@@ -76,7 +76,7 @@ def head(s, x, y, who='cheese', mood='smile', gear=True):
         s.part(s.ell(x + q * 4.8, y - 5.6, 2.9, 2), 'C', ((s.X - x - q * 4.8) + (s.Y - y + 5.6) < -1, 'S'), ink=False)
 
 
-def sit(s, x, y, who='cheese', mood='smile', paws='down'):
+def sit(s, x, y, who='cheese', mood='smile', paws='down', gear=True):
     """앉은 몸(폭 24, 키 20)과 머리. (x, y)는 발바닥 가운데."""
     _, r, rl, rh = COATS[who]
     # 꼬리
@@ -95,15 +95,15 @@ def sit(s, x, y, who='cheese', mood='smile', paws='down'):
     if paws == 'up':
         for q in (-1, 1):
             s.part(s.ell(x + q * 10, y - 13, 3, 4.4), 'O', (s.Y < y - 14.6, 'W'))
-    head(s, x, y - 24, who, mood)
+    head(s, x, y - 24, who, mood, gear)
     # 목도리
     s.part(s.box(x - 9, y - 15, x + 9, y - 11.4), r, (s.Y < y - 14, rh), (s.X > x + 5, rl))
     s.part(s.poly((x - 9, y - 14), (x - 15, y - 13), (x - 14, y - 9), (x - 8, y - 11.4)), r, (s.Y > y - 11.6, rl))
 
 
-def make(name, who='cheese', mood='smile', w=40, h=42, x=None, paws='down', prop=None):
+def make(name, who='cheese', mood='smile', w=40, h=42, x=None, paws='down', prop=None, gear=True):
     s = S(w, h)
-    sit(s, x if x is not None else w / 2 + 2, h - 2, who, mood, paws)
+    sit(s, x if x is not None else w / 2 + 2, h - 2, who, mood, paws, gear)
     if prop:
         prop(s)
     ART[name] = recolor(s.a, COATS[who][0])

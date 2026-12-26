@@ -46,7 +46,8 @@ void main() {
       expect(long.lastFinds, hasLength(2));
       expect(long.credits, greaterThan(short.credits));
       expect(long.blueprints, greaterThan(short.blueprints));
-      expect(long.petFood, greaterThan(short.petFood));
+      expect(long.nest.rescued[1], 1);
+      expect(short.nest.rescued[1], 0);
       final before = jsonEncode(long.exportProgress());
       long.completeRun(
         victory: true,
@@ -72,7 +73,7 @@ void main() {
       ..spentPlans = 12
       ..locked = true;
     original.techStock[4][3] = 2;
-    original.petLevels[0] = 9;
+    original.nest.rescued[0] = 9;
     original.clearedStages.add(0);
     final legacy = original.exportProgress();
     final content = legacy['content'] as Map;
@@ -87,7 +88,7 @@ void main() {
     expect(migrated.blueprints, 55);
     expect(migrated.gearAt(0).toJson(), original.gearAt(0).toJson());
     expect(migrated.techStock[4][3], 2);
-    expect(migrated.petLevels[0], 9);
+    expect(migrated.nest.rescued[0], 9);
   });
   test(
     'salvage remainder survives reload and training does not grant progression',

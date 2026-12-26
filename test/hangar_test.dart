@@ -11,7 +11,7 @@ import 'package:shootingstar/data/content.dart';
 import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
-import 'package:shootingstar/ui/catalog_screens.dart';
+import 'package:shootingstar/ui/snack_truck.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 
@@ -221,7 +221,7 @@ void main() {
     await tap(t, find.byKey(const Key('hangar-craft')));
     await tap(t, main);
     expect(find.byType(HangarScreen), findsNothing);
-    expect(find.byType(SupplyShop), findsOneWidget);
+    expect(find.byType(SnackTruck), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

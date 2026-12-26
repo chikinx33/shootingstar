@@ -87,8 +87,8 @@ extension DeveloperProfile on Profile {
     cycleClears.addAll(List.generate(stages.length, (i) => i));
     starterTechUnlocked = true;
     starterTechClaimed = false;
-    for (var i = 0; i < petLevels.length; i++) {
-      if (petLevels[i] == 0) petLevels[i] = 1;
+    for (var i = 0; i < ChickNest.kinds; i++) {
+      if (!nest.home(i)) nest.add(i);
     }
     for (final stock in techStock) {
       if (stock.every((n) => n == 0)) stock[2] = 1;
@@ -106,13 +106,10 @@ extension DeveloperProfile on Profile {
   }
 
   void _refillDeveloperResources() {
-    gearKeys = petEggs = 1000;
-    petFood = 100000;
-    petShards.fillRange(0, petShards.length, 1000);
+    gearKeys = 1000;
     collections.keys = collections.dust = 100000;
     collections.shards.fillRange(0, collections.shards.length, 1000);
     shopCounts.clear();
-    petBond.giftsToday = 0;
     for (var i = 0; i < 10; i++) {
       bossGear.defeats[i] = ((bossGear.claimed[i] + 2) * 2 - 1).clamp(0, 9999);
     }
@@ -144,9 +141,7 @@ extension DeveloperProfile on Profile {
     int? armamentLevel,
     int? researchLevel,
     int? techLevel,
-    int? petLevel,
-    int? petRank,
-    int? petAwakening,
+    int? feathers,
     int? loop,
   }) {
     if (!developerMode) return;
@@ -164,14 +159,11 @@ extension DeveloperProfile on Profile {
         if (techLevel >= 0) techStock[i][techLevel.clamp(0, 5)] = 20;
       }
     }
-    for (var i = 0; i < petLevels.length; i++) {
-      if (petRank != null) petRanks[i] = petRank.clamp(0, 5);
-      if (petLevel != null) {
-        petLevels[i] = petLevel.clamp(1, 20 + petRanks[i] * 10);
-      }
-      if (petAwakening != null) {
-        petBond.favor[i] = 300;
-        petBond.awakening[i] = petAwakening.clamp(0, 3);
+    if (feathers != null) {
+      for (var i = 0; i < ChickNest.kinds; i++) {
+        nest.rescued[i] = feathers <= 0
+            ? 1
+            : ChickNest.steps[feathers.clamp(1, ChickNest.top) - 1];
       }
     }
     _changed();

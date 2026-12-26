@@ -46,14 +46,6 @@ for path in files:
         'materialWidgets': len(RAW_WIDGET.findall(source)),
     }
 
-lobby = {
-    'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '고양이 상점'",
-    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '병아리 둥지'",
-}
-for rel, needle in lobby.items():
-    if needle not in (ROOT / rel).read_text(encoding='utf-8'):
-        errors.append(f'{rel}: lobby tab must keep the LobbyPage header template')
-
 if '--update' in sys.argv:
     BASELINE.write_text(json.dumps(counts, indent=1, sort_keys=True) + '\n',
                         encoding='utf-8', newline='\n')

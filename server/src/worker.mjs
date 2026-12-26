@@ -6,6 +6,7 @@ import {createCommerce,commerceConfig,CommerceError} from './commerce.mjs';
 import {ensureCommerceSchema} from './commerce_schema.mjs';
 import {verifyShopPurchase,shopEnabled} from './shop.mjs';
 import {validAircraftSnapshot} from './aircraft_config.mjs';
+import {contest,sweepContests} from './contest.mjs';
 const enc=new TextEncoder();
 const bytesHex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const randomHex=n=>bytesHex(crypto.getRandomValues(new Uint8Array(n)));
@@ -193,6 +194,7 @@ async function api(request,env){
   if(!result.meta.changes){const current=await first(db,'SELECT * FROM accounts WHERE id=?',a.id);fail(409,'다른 기기에서 진행이 변경되었습니다.',cloud(current));}
   return {body:{revision:data.revision+1,updatedAt:at,verifiedAdCredits:total}};
  }
+ if(path.startsWith('contest/')){await rate(db,`contest:${a.id}`,30,60);return {body:await contest(path.slice(8),data,a,db,calendar().week,now(),fail)};}
  if(path.startsWith('guild/'))return {body:await guild(path.slice(6),data,a,db)};
  fail(404,'지원하지 않는 요청입니다.');
 }
@@ -208,5 +210,5 @@ export default {
   try{const result=await api(request,env);if(result.cookie)headers['Set-Cookie']=result.cookie;return Response.json(result.body,{headers});}
   catch(error){const status=error instanceof ApiError||error instanceof CommerceError?error.status:500;if(status===500)console.error('api-failure',url.pathname,'internal error');return Response.json({error:status===500?'서버 처리에 실패했습니다. 잠시 후 다시 시도하세요.':error.message,...(error.extra||{})},{status,headers});}
  },
- async scheduled(_event,env){await env.DB.batch([q(env.DB,'DELETE FROM sessions WHERE expires<=?',now()),q(env.DB,'DELETE FROM rate_limits WHERE expires<=?',now())]);await ensureCommerceSchema(env.DB);await createCommerce(env).reconcile();}
+ async scheduled(_event,env){await env.DB.batch([q(env.DB,'DELETE FROM sessions WHERE expires<=?',now()),q(env.DB,'DELETE FROM rate_limits WHERE expires<=?',now())]);await sweepContests(env.DB,now());await ensureCommerceSchema(env.DB);await createCommerce(env).reconcile();}
 };

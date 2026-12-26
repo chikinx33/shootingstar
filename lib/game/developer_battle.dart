@@ -1,4 +1,5 @@
 import '../data/cat_tower.dart';
+import '../data/chick_nest.dart';
 import '../data/profile.dart';
 import '../data/content.dart';
 import 'engine.dart';
@@ -143,8 +144,8 @@ class DeveloperBattleConfig {
       petKind: p.activePet,
       petLevel: p.equippedPetLevel,
       petRank: p.equippedPetRank,
-      petAwakePower: p.petBond.powerBonus(p.activePet),
-      petAwakeCooldown: p.petBond.cooldownReduction(p.activePet),
+      petAwakePower: ChickNest.powerOf(p.equippedPetRank),
+      petAwakeCooldown: ChickNest.restOf(p.equippedPetRank),
     );
     game.developerInvincible = invincible;
     game.level = level.clamp(1, 100);

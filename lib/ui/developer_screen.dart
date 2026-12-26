@@ -10,13 +10,15 @@ import '../art/ship_sprite_art.dart';
 import '../art/toon_assets.dart';
 import '../data/profile.dart';
 import '../data/content.dart';
+import '../data/chick_nest.dart';
 import '../data/content_catalog.dart';
 import '../game/developer_battle.dart';
 import '../game/waves.dart';
 import '../game/survival_skills.dart';
 import 'components.dart';
 import 'catalog_screens.dart';
-import 'content_hub.dart';
+import 'chick_room.dart';
+import 'snack_truck.dart';
 import 'home.dart';
 import 'battle.dart';
 import 'presentation_replay_screen.dart';
@@ -117,12 +119,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       '성능 · 연출',
       '연출 즉시 재현',
     ],
-    [
-      '격납고',
-      '펫 성장·각성',
-      '아이템 직접 지급',
-      '수집품',
-    ],
+    ['격납고', '병아리 깃털', '아이템 직접 지급', '수집품'],
     ['보급·무료 구매', '오늘의 부탁과 우편', '무기 진화 도감'],
   ];
   static const shortMenus = [
@@ -468,7 +465,23 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
             ),
           ],
         ),
-        1 => ContentHub(profile: p, showNavigation: false),
+        1 => GamePages(
+          children: [
+            GameActionButton(
+              label: '둥지 가기',
+              onPressed: audible(
+                () => Navigator.of(context, rootNavigator: true).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ScenePage(
+                      title: '병아리 둥지',
+                      child: ChickRoom(profile: p),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
         2 => GamePages(children: grantFields()),
         // its own screen (title bar, tabs, pages) would leave a 60px page
         // under the developer headers on a small phone: open it full size
@@ -491,7 +504,23 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       };
     }
     return switch (menu) {
-      0 => SupplyShop(profile: p),
+      0 => GamePages(
+        children: [
+          GameActionButton(
+            label: '상점 가기',
+            onPressed: audible(
+              () => Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScenePage(
+                    title: '간식 트럭',
+                    child: SnackTruck(profile: p),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       1 => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -941,25 +970,11 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       (i) => p.developerConfigure(techLevel: i),
     ),
     number(
-      '펫 등급',
-      p.petRanks[0],
+      '병아리 깃털',
+      p.nest.feathers(0),
       0,
-      5,
-      (i) => p.developerConfigure(petRank: i),
-    ),
-    number(
-      '펫 레벨',
-      p.petLevels[0],
-      1,
-      20 + p.petRanks[0] * 10,
-      (i) => p.developerConfigure(petLevel: i),
-    ),
-    number(
-      '펫 각성',
-      p.petBond.awakening[0],
-      0,
-      3,
-      (i) => p.developerConfigure(petAwakening: i),
+      ChickNest.top,
+      (i) => p.developerConfigure(feathers: i),
     ),
   ];
 }

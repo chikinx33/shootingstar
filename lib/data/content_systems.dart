@@ -6,7 +6,7 @@ import 'collection_book.dart';
 import 'fleet_journal.dart';
 import 'run_rewards.dart';
 import 'advanced_equipment.dart';
-import 'pet_bond.dart';
+import 'chick_nest.dart';
 
 mixin ContentSystems {
   bool get developerMode => false;
@@ -17,7 +17,6 @@ mixin ContentSystems {
   void contentChanged();
   CollectionBook collections = CollectionBook();
   AdvancedEquipment advancedEquipment = AdvancedEquipment();
-  PetBond petBond = PetBond();
   Set<int> get protectedGearIds => {
     for (final g in inventory)
       if (advancedEquipment.isProtected(g.id)) g.id,
@@ -31,12 +30,24 @@ mixin ContentSystems {
     6,
     0,
   ); // Unspent v2 parts, converted explicitly.
-  int nextItemId = 7, gearKeys = 2, petEggs = 1, petFood = 30;
-  int supplySerial = 0, petSerial = 1, techSerial = 0, dropSerial = 0;
-  // v12.17: nine chick kinds; level 0 = not rescued yet
-  List<int> petLevels = [1, ...List.filled(petNames.length - 1, 0)],
-      petRanks = List.filled(petNames.length, 0),
-      petShards = List.filled(petNames.length, 0);
+  int nextItemId = 7, gearKeys = 2;
+  int supplySerial = 0, techSerial = 0, dropSerial = 0;
+
+  /// The chicks at home and how often each was rescued.
+  ChickNest nest = ChickNest();
+
+  /// The chick freed by the last victory, for the page that shows it.
+  int? lastRescue;
+  int lastRescueCount = 0;
+
+  /// What the feathers stand for in battle; level 0 = not rescued yet.
+  List<int> get petLevels => List.unmodifiable([
+    for (var i = 0; i < petNames.length; i++)
+      nest.home(i) ? ChickNest.levelOf(nest.feathers(i)) : 0,
+  ]);
+  List<int> get petRanks => List.unmodifiable([
+    for (var i = 0; i < petNames.length; i++) nest.feathers(i),
+  ]);
   int activePet = 0;
   Set<int> assistingPets = {};
 
@@ -44,8 +55,7 @@ mixin ContentSystems {
   /// [activePet] follows the first card for older callers.
   List<int> deployedChicks = [0];
 
-  bool chickOwned(int id) =>
-      id >= 0 && id < petNames.length && petLevels[id] > 0;
+  bool chickOwned(int id) => nest.home(id);
 
   /// Toggles an owned chick's deploy card. With both seats taken, the one
   /// that has been aboard longest gives up its place.
@@ -240,74 +250,6 @@ mixin ContentSystems {
     );
   }
 
-  bool giftPet(int id, {DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    if (id < 0 ||
-        id >= petNames.length ||
-        !petBond.gift(
-          id,
-          unlocked: petLevels[id] > 0,
-          food: petFood,
-          now: DateTime.fromMillisecondsSinceEpoch(lastClock, isUtc: true),
-        )) {
-      return false;
-    }
-    petFood -= 10;
-    lastLoot = '${petNames[id]} · 호감도 +10';
-    contentChanged();
-    return true;
-  }
-
-  bool awakenPet(int id) {
-    refreshContentClock(DateTime.now());
-    if (id < 0 || id >= petNames.length) return false;
-    final cost = petBond.awaken(
-      id,
-      petLevel: petLevels[id],
-      petRank: petRanks[id],
-      credits: credits,
-      food: petFood,
-      shards: petShards[id],
-    );
-    if (cost == null) return false;
-    credits -= cost.credits;
-    petFood -= cost.food;
-    petShards[id] -= cost.shards;
-    lastLoot = '${petNames[id]} · 각성 ${petBond.awakening[id]}단계';
-    contentChanged();
-    return true;
-  }
-
-  bool selectPetAwakeSkill(int id, int skill) {
-    if (id < 0 ||
-        id >= petNames.length ||
-        petLevels[id] <= 0 ||
-        !petBond.selectSkill(id, skill)) {
-      return false;
-    }
-    lastLoot = '${petNames[id]} · 각성 기술 변경';
-    contentChanged();
-    return true;
-  }
-
-  bool resetPetAwakening(int id) {
-    if (id < 0 || id >= petNames.length) return false;
-    final refund = petBond.resetRefund(id);
-    if (refund == null ||
-        credits + refund.credits > 9999999 ||
-        petFood + refund.food > 999999 ||
-        petShards[id] + refund.shards > 9999) {
-      return false;
-    }
-    petBond.reset(id);
-    credits += refund.credits;
-    petFood += refund.food;
-    petShards[id] += refund.shards;
-    lastLoot = '${petNames[id]} · 각성 초기화 및 사용 재료 반환';
-    contentChanged();
-    return true;
-  }
-
   int itemUpgradeCost(GearItem g) => 30 + g.level * 20;
   bool enhanceItem(int id) {
     refreshContentClock(DateTime.now());
@@ -415,27 +357,18 @@ mixin ContentSystems {
     return -1;
   }
 
-  /// A rescue ticket (펫 구조권, from missions and the shop) brings home the
-  /// next chick kind not yet owned; once all nine are home it becomes a
-  /// gene (promotion shard) for the kinds in turn.
-  bool rescuePet() {
-    if (petEggs < 1) return false;
-    final missing = petLevels.indexWhere((l) => l == 0);
-    final id = missing >= 0 ? missing : petSerial++ % petNames.length;
-    petEggs--;
-    // a newly rescued chick takes a free deploy card
-    if (missing >= 0 && deployedChicks.length < maxDeployedChicks) {
-      deployedChicks.add(id);
+  /// A won house frees the chick its boss had caught: one more feather's
+  /// worth, or two after a night.
+  void rescueChick(int stage, {bool night = false}) {
+    final kind = nest.caughtAt(stage), fresh = !nest.home(kind);
+    lastRescue = kind;
+    lastRescueCount = night ? 2 : 1;
+    nest.add(kind, lastRescueCount);
+    // a new one takes a free seat
+    if (fresh && deployedChicks.length < maxDeployedChicks) {
+      deployedChicks.add(kind);
+      activePet = deployedChicks.first;
     }
-    if (petLevels[id] == 0) {
-      petLevels[id] = 1;
-      lastLoot = '${petNames[id]} 구조 완료';
-    } else {
-      petShards[id]++;
-      lastLoot = '${petNames[id]} 유전자 +1';
-    }
-    contentChanged();
-    return true;
   }
 
   /// Puts [id] at the head of the deploy cards (the tail's first chick).
@@ -462,36 +395,6 @@ mixin ContentSystems {
     return true;
   }
 
-  bool feedPet(int id) {
-    refreshContentClock(DateTime.now());
-    if (id < 0 ||
-        id >= petNames.length ||
-        petLevels[id] == 0 ||
-        petLevels[id] >= 20 + petRanks[id] * 10 ||
-        petFood < petLevels[id] * 10) {
-      return false;
-    }
-    petFood -= petLevels[id] * 10;
-    petLevels[id]++;
-    contentChanged();
-    return true;
-  }
-
-  bool evolvePet(int id) {
-    refreshContentClock(DateTime.now());
-    if (id < 0 ||
-        id >= petNames.length ||
-        petLevels[id] == 0 ||
-        petRanks[id] >= 5 ||
-        petShards[id] < 3 * (petRanks[id] + 1)) {
-      return false;
-    }
-    petShards[id] -= 3 * (petRanks[id] + 1);
-    petRanks[id]++;
-    contentChanged();
-    return true;
-  }
-
   static DateTime seoul(DateTime date) =>
       date.toUtc().add(const Duration(hours: 9));
   static String dayOf(DateTime date) =>
@@ -510,7 +413,6 @@ mixin ContentSystems {
       shopCounts.clear();
       changed = true;
     }
-    if (petBond.advance(safe)) changed = true;
     lastClock = millis;
     return changed;
   }
@@ -518,9 +420,7 @@ mixin ContentSystems {
   void _deliver(RewardMail r) {
     credits += r.credits;
     blueprints += r.plans;
-    petFood += r.food;
     gearKeys += r.gearKeys;
-    petEggs += r.eggs;
     r.claimed = true;
   }
 
@@ -534,7 +434,6 @@ mixin ContentSystems {
     return true;
   }
 
-
   int patrolMinutes(DateTime now) =>
       ((math.max(lastClock, now.toUtc().millisecondsSinceEpoch) - lastPatrol) ~/
               60000)
@@ -546,10 +445,7 @@ mixin ContentSystems {
   /// What they have earned since the last visit, up to eight hours.
   FleetReward patrolYield(DateTime now) {
     final halves = patrolMinutes(now) ~/ 30;
-    return FleetReward(
-      credits: halves * territoryIncome ~/ 2,
-      food: halves ~/ 2 * 5,
-    );
+    return FleetReward(credits: halves * territoryIncome ~/ 2);
   }
 
   bool claimPatrol(DateTime now) {
@@ -558,7 +454,6 @@ mixin ContentSystems {
     if (minutes < 30) return false;
     final earned = patrolYield(now);
     credits += earned.credits;
-    petFood += earned.food;
     lastPatrol = math.max(lastClock, now.toUtc().millisecondsSinceEpoch);
     lastLoot = '순찰 ${minutes ~/ 60}시간 ${minutes % 60}분 보상 회수';
     contentChanged();
@@ -568,10 +463,8 @@ mixin ContentSystems {
   bool buyMaterial(String kind) {
     refreshContentClock(DateTime.now());
     final cost = switch (kind) {
-      'food' => 60,
       'plans' => 100,
       'gear' => 180,
-      'egg' => 200,
       _ => 0,
     };
     if (cost == 0 ||
@@ -582,14 +475,10 @@ mixin ContentSystems {
     credits -= cost;
     shopCounts[kind] = (shopCounts[kind] ?? 0) + 1;
     switch (kind) {
-      case 'food':
-        petFood += 30;
       case 'plans':
         blueprints += 3;
       case 'gear':
         gearKeys++;
-      case 'egg':
-        petEggs++;
     }
     contentChanged();
     return true;
@@ -605,6 +494,7 @@ mixin ContentSystems {
     bool challenge = false,
   }) {
     refreshContentClock(DateTime.now());
+    lastRescue = null;
     if (seconds < 30 || kills < 10) return;
     final payout = RunRewards(
       seconds: seconds,
@@ -615,16 +505,15 @@ mixin ContentSystems {
     salvageSeconds += seconds;
     final caches = salvageSeconds ~/ 120 + payout.bonusCaches;
     salvageSeconds %= 120;
-    petFood += caches * 10;
     blueprints += caches;
     if (victory) {
       gearKeys++;
-      petEggs++;
+      rescueChick(stageIndex ?? 0, night: challenge);
     }
     lastLoot = caches > 0
-        ? '회수 보급 $caches개 · 별가루 $caches · 먹이 ${caches * 10}'
+        ? '회수 보급 $caches개 · 별가루 $caches'
         : '회수 진행 $salvageSeconds / 120초 · 다음 출격으로 이어집니다';
-    if (victory) lastLoot += ' · 상자 열쇠 1 · 펫권 1';
+    if (victory) lastLoot += ' · 상자 열쇠 1';
   }
 
   bool acceptServerReward(Map<String, dynamic> data) {
@@ -649,7 +538,7 @@ mixin ContentSystems {
     'progressionVersion': 1,
     'advancedProgressionVersion': 1,
     'advancedEquipment': advancedEquipment.toJson(),
-    'petBond': petBond.toJson(),
+    'nest': nest.toJson(),
     'collections': collections.toJson(),
     'salvageSeconds': salvageSeconds,
     'starterTechUnlocked': starterTechUnlocked,
@@ -659,15 +548,9 @@ mixin ContentSystems {
     'nextItemId': nextItemId,
     'legacyParts': gearCopies,
     'gearKeys': gearKeys,
-    'petEggs': petEggs,
-    'petFood': petFood,
     'dropSerial': dropSerial,
     'supplySerial': supplySerial,
     'techSerial': techSerial,
-    'petSerial': petSerial,
-    'petLevels': petLevels,
-    'petRanks': petRanks,
-    'petShards': petShards,
     'activePet': activePet,
     'assistingPets': assistingPets.toList(),
     'deployedChicks': deployedChicks,
@@ -688,7 +571,11 @@ mixin ContentSystems {
     starterTechUnlocked = false;
     starterTechClaimed = false;
     final raw = root['content'];
-    petBond = PetBond.restore(raw is Map ? raw['petBond'] : null);
+    nest = raw is! Map
+        ? ChickNest()
+        : raw['nest'] is Map
+        ? ChickNest.restore(raw['nest'] as Map)
+        : ChickNest.fromOld(raw);
     advancedEquipment = AdvancedEquipment();
     collections = CollectionBook.restore(
       raw is Map ? raw['collections'] : null,
@@ -765,18 +652,10 @@ mixin ContentSystems {
     gearKeys =
         boundedInt(v['gearKeys'], 2, 99999) +
         boundedInt(v['techKeys'], 0, 99999);
-    petEggs = boundedInt(v['petEggs'], 1, 99999);
-    petFood = boundedInt(v['petFood'], 30, 999999);
     supplySerial = boundedInt(v['supplySerial'], 0, 9999999);
     techSerial = boundedInt(v['techSerial'], 0, 9999999);
-    petSerial = boundedInt(v['petSerial'], 1, 9999999);
     dropSerial = boundedInt(v['dropSerial'], 0, 9999999);
-    // older saves hold three kinds; the six new ones start unrescued
-    final kinds = petNames.length;
-    petLevels = ints('petLevels', kinds, 70, [1, ...List.filled(kinds - 1, 0)]);
-    petRanks = ints('petRanks', kinds, 5, List.filled(kinds, 0));
-    petShards = ints('petShards', kinds, 9999, List.filled(kinds, 0));
-    activePet = boundedInt(v['activePet'], 0, kinds - 1);
+    activePet = boundedInt(v['activePet'], 0, petNames.length - 1);
     if (petLevels[activePet] == 0) {
       activePet = petLevels.indexWhere((l) => l > 0);
     }

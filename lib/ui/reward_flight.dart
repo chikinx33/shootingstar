@@ -283,20 +283,29 @@ class _FlightLayerState extends State<_FlightLayer>
   }
 }
 
+/// Pops [child] up out of the box, [after] some milliseconds.
 class RewardReveal extends StatelessWidget {
-  const RewardReveal({super.key, required this.child});
+  const RewardReveal({super.key, required this.child, this.after = 0});
   final Widget child;
+  final int after;
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
+    final total = after + 280;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 340),
-      curve: Curves.easeOutCubic,
-      builder: (_, t, child) => Opacity(
-        opacity: t,
-        child: Transform.scale(scale: .84 + .16 * t, child: child),
-      ),
+      duration: Duration(milliseconds: total),
+      builder: (_, t, child) {
+        final on = ((t * total - after) / 280).clamp(0.0, 1.0);
+        final hop = (math.sin(on * math.pi) * 10).roundToDouble();
+        return Opacity(
+          opacity: on == 0 ? 0 : 1,
+          child: Transform.translate(
+            offset: Offset(0, ((1 - on) * 24).roundToDouble() - hop),
+            child: child,
+          ),
+        );
+      },
       child: child,
     );
   }

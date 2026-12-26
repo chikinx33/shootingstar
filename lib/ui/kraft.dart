@@ -375,6 +375,24 @@ class KraftPriceButton extends StatelessWidget {
   }
 }
 
+/// Something held up in front of the screen, without a frame of its own.
+class KraftHeld extends StatelessWidget {
+  const KraftHeld({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PopIn(
+    child: Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      shape: const RoundedRectangleBorder(),
+      insetPadding: const EdgeInsets.all(16),
+      constraints: const BoxConstraints(maxWidth: 440),
+      child: child,
+    ),
+  );
+}
+
 /// A sheet of cardboard held up in front of the screen; tapping beside it or
 /// its cross puts it away.
 class KraftSheet extends StatelessWidget {

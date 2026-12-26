@@ -216,8 +216,8 @@ void main() {
           } else {
             expect(find.byType(RewardPopup), findsOneWidget);
             if (kind == 'reward') expect(find.text('×120'), findsWidgets);
-            await revealUi(t, find.text('확인'));
-            await t.tap(find.text('확인'));
+            await revealUi(t, find.byKey(const Key('reward-done')));
+            await t.tap(find.byKey(const Key('reward-done')));
             await frames(t, 16);
             expect(
               find.byKey(const Key('reward-flight-layer')),

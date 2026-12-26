@@ -17,7 +17,7 @@ import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/chick_room.dart';
 
 import 'foes_test.dart' show bring, house, kept, quiet;
 
@@ -361,7 +361,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final p = await Profile.load();
     for (var i = 0; i < petNames.length; i++) {
-      p.petLevels[i] = 1;
+      p.nest.rescued[i] = 1;
     }
     p.deployedChicks
       ..clear()
@@ -392,21 +392,11 @@ void main() {
       ..['deployedChicks'] = [5, 3, 0, 1, 2, 4];
     await prefs.setString(Profile.storageKey, jsonEncode(old));
     final six = await Profile.load();
-    expect(six.petLevels, List.filled(9, 4));
+    expect(six.nest.rescued.every((n) => n > 0), isTrue);
     expect(six.deployedChicks, [5, 3]);
     p.dispose();
     back.dispose();
     six.dispose();
-  });
-
-  test('a rescue ticket brings home the next missing chick kind', () async {
-    SharedPreferences.setMockInitialValues({});
-    final p = await Profile.load();
-    p.petEggs = 2;
-    final before = p.petLevels.where((l) => l > 0).length;
-    expect(p.rescuePet(), isTrue);
-    expect(p.petLevels.where((l) => l > 0).length, before + 1);
-    p.dispose();
   });
 
   Future<Profile> ready(WidgetTester t, int stage) async {
@@ -572,11 +562,11 @@ void main() {
       addTearDown(t.view.reset);
       final p = await ready(t, 0);
       for (var i = 0; i < petNames.length; i++) {
-        p.petLevels[i] = 1;
+        if (!p.nest.home(i)) p.nest.add(i);
       }
-      await show(t, p, Scaffold(body: ContentHub(profile: p)));
+      await show(t, p, Scaffold(body: ChickRoom(profile: p)));
       for (final job in ChickJob.values) {
-        await t.tap(find.byKey(ValueKey('pet-slot-${job.index}')));
+        await t.tap(find.byKey(ValueKey('chick-${job.index}')));
         await t.pump(const Duration(milliseconds: 400));
         for (final line in [job.always, job.onPounce]) {
           expect(find.text(line), findsOneWidget);

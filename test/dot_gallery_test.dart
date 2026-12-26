@@ -17,13 +17,12 @@ import 'package:shootingstar/l10n/app_language.dart';
 import 'package:shootingstar/ui/account_screen.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
-import 'package:shootingstar/ui/catalog_screens.dart';
+import 'package:shootingstar/ui/snack_truck.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
-import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/chick_room.dart';
 import 'package:shootingstar/ui/favor_board.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
 import 'package:shootingstar/ui/flight_history_screen.dart';
-import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
@@ -171,10 +170,19 @@ void main() {
         await shot('lobby$n');
       }
     }
+    for (final (name, night) in const [('shop', false), ('nest', true)]) {
+      if (!wanted('tab-$name')) continue;
+      p.selectStage(0, night: night);
+      await tester.tap(find.text(tr(name == 'shop' ? '상점' : '둥지')).last);
+      await settle(6);
+      await shot('tab-$name');
+      await tester.tap(find.text(tr('동네')).last);
+      await settle(3);
+    }
     await page('houses', () => CampaignSelector(profile: p));
     await page('gear', () => HangarPage(profile: p));
     await page('tower', () => CatTowerScreen(profile: p));
-    await page('box', () => SupplyShop(profile: p));
+    await page('box', () => SnackTruck(profile: p));
     await page(
       'box-open',
       () => PartBoxShow(
@@ -193,7 +201,16 @@ void main() {
         }(),
       ),
     );
-    await page('chicks', () => ContentHub(profile: p));
+    for (final (n, rescued, aboard) in const [
+      (0, [1, 0, 0, 0, 0, 0, 0, 0, 0], [0]),
+      (1, [4, 2, 1, 7, 1, 1, 0, 0, 0], [0, 3]),
+      (2, [8, 3, 5, 9, 22, 2, 4, 6, 1], [4, 6]),
+    ]) {
+      p.nest.rescued.setAll(0, rescued);
+      p.deployedChicks = [...aboard];
+      p.selectStage(0, night: n == 2);
+      await page('chicks$n', () => ChickRoom(profile: p));
+    }
     await page('hangar', () => ShipHangar(profile: p));
     await page('nap', () => NapSheet(profile: p));
     for (final (n, done, paid) in const [
@@ -230,7 +247,6 @@ void main() {
     await page('controls', () => ControlSettingsScreen(profile: p));
     await page('history', () => FlightHistoryScreen(profile: p));
     await page('supporter', () => SupporterScreen(profile: p));
-    await page('bond', () => PetBondScreen(profile: p, pet: 0));
     await page('story', () => const PrologueScreen());
     if (wanted('settings')) {
       showFlightSettings(nav.context, p);
@@ -265,9 +281,7 @@ void main() {
       find.byKey(const ValueKey('ship-slot-1')),
     ]);
     if (wanted('stamp')) {
-      nav.push(
-        MaterialPageRoute<void>(builder: (_) => ShipHangar(profile: p)),
-      );
+      nav.push(MaterialPageRoute<void>(builder: (_) => ShipHangar(profile: p)));
       await settle(4);
       ShipSpriteArt.moving = true;
       addTearDown(() => ShipSpriteArt.moving = null);
@@ -282,8 +296,20 @@ void main() {
       nav.pop();
       await settle(2);
     }
-    await tapped('exchange', () => SupplyShop(profile: p), [find.text('교환')]);
-    await tapped('shop', () => SupplyShop(profile: p), [find.text('상점')]);
+    p.nest.rescued.setAll(0, const [4, 2, 1, 7, 1, 1, 0, 0, 0]);
+    p.deployedChicks = [0, 3];
+    p.selectStage(0, night: false);
+    await tapped('chick-note', () => ChickRoom(profile: p), [
+      find.byKey(const Key('chick-poster')),
+    ]);
+    await tapped('chick-called', () => ChickRoom(profile: p), [
+      find.byKey(const ValueKey('chick-5')),
+    ]);
+    for (final ware in const ['dust', 'starter', 'fund', 'monthly', 'adPass']) {
+      await tapped('truck-$ware', () => SnackTruck(profile: p), [
+        find.byKey(ValueKey('ware-$ware')),
+      ]);
+    }
     await tapped('gear-popup', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-slot-nose')),
       find.byKey(const Key('hangar-side')),
@@ -297,11 +323,9 @@ void main() {
     await tapped('power', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-power')),
     ]);
-    await tapped(
-      'tower-all',
-      () => CatTowerScreen(profile: p),
-      [find.byKey(const Key('tower-sign'))],
-    );
+    await tapped('tower-all', () => CatTowerScreen(profile: p), [
+      find.byKey(const Key('tower-sign')),
+    ]);
     await tapped('weapon-popup', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-slot-W1')),
       find.byKey(const Key('hangar-side')),
@@ -323,6 +347,12 @@ void main() {
               300,
               Icons.star,
               asset: 'assets/art/icons_v14/coin.webp',
+            ),
+            RewardEntry(
+              '별가루',
+              20,
+              Icons.star,
+              asset: 'assets/art/icons_v14/stardust.webp',
             ),
           ],
         ),

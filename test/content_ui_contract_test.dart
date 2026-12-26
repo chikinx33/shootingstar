@@ -5,15 +5,12 @@ import 'ui_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/content_catalog.dart';
 import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
-import 'package:shootingstar/ui/components.dart';
-import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 
 void main() {
@@ -31,17 +28,10 @@ void main() {
     final parts = box.earned(p);
     expect(parts.every((e) => e.part != null), isTrue);
     expect(parts.fold(0, (n, e) => n + e.amount), 3);
-    p.petEggs = 1;
-    // every kind rescued: a ticket turns into genes for Lumi (serial 0)
-    for (var i = 0; i < p.petLevels.length; i++) {
-      if (p.petLevels[i] == 0) p.petLevels[i] = 1;
-    }
-    p.petSerial = 0;
-    final pet = RewardSnapshot(p);
-    expect(p.rescuePet(), isTrue);
-    expect(pet.earned(p).single.name, contains('유전자'));
-    expect(pet.earned(p).single.amount, 1);
-    expect(pet.earned(p).single.atlas, 'ships');
+    final chick = RewardSnapshot(p);
+    p.rescueChick(0, night: true);
+    expect(chick.earned(p).single.amount, 2);
+    expect(chick.earned(p).single.asset, contains('pet_1'));
     p.dispose();
   });
   for (final size in [
@@ -62,11 +52,6 @@ void main() {
         final p = await Profile.load();
         p.credits = 5000;
         p.blueprints = 100;
-        p.petFood = 500;
-        p.petLevels[0] = 5;
-        p.petRanks[0] = 1;
-        p.petShards[0] = 10;
-        p.petBond.favor[0] = 50;
         p.grantItem(0);
         p.grantItem(0);
         final inventoryIds = p.inventory.map((g) => g.id).toList();
@@ -101,36 +86,6 @@ void main() {
           expect(tester.takeException(), isNull);
         }
 
-        void checkDecisions() {
-          for (final element in find.byType(GameActionButton).evaluate()) {
-            final action = element.widget as GameActionButton;
-            final painted = find.descendant(
-              of: find.byWidget(action),
-              matching: find.byType(RasterPanel),
-            );
-            final box = tester.getSize(painted);
-            expect(box.width, lessThanOrEqualTo(264));
-            expect(
-              box.height,
-              greaterThanOrEqualTo(
-                action.compact ? 48 : (action.primary ? 72 : 64),
-              ),
-            );
-            expect(box.width / box.height, lessThanOrEqualTo(4.25));
-            final label = tester.widget<Text>(
-              find.descendant(
-                of: find.byWidget(action),
-                matching: find.byType(Text),
-              ),
-            );
-            expect(
-              label.style!.fontSize,
-              anyOf(16, 32), // whole dot letters only
-            );
-          }
-          expect(tester.takeException(), isNull);
-        }
-
         // growing gear in the hangar leaves the legacy GearItem stock alone
         await mount(HangarPage(profile: p));
         final cost = PartKit.price(p.kit.level(KitPlace.nose));
@@ -140,48 +95,11 @@ void main() {
         expect(p.credits, 5000 - cost);
         expect(p.inventory.map((g) => g.id).toList(), inventoryIds);
 
-        await mount(PetBondScreen(profile: p, pet: 0));
-        await tap(find.widgetWithText(GameActionButton, '선물 10'));
-        expect(p.petBond.favor[0], 60);
-        expect(p.petFood, 490);
-        // A live growth notice must not cover the fixed pagination controls.
-        // v12.4.3: phones from 360x720 fit one page; smaller ones still page.
-        final back = find.byKey(const Key('game-page-previous'));
-        final forward = find.byKey(const Key('game-page-next'));
-        if (forward.evaluate().isNotEmpty) {
-          final arrow = tester.widget<IconButton>(back).onPressed != null
-              ? back
-              : forward;
-          final pageCounter = find.descendant(
-            of: find.byType(GamePages).last,
-            matching: find.byWidgetPredicate(
-              (w) => w is Text && RegExp(r'^\d+ / \d+$').hasMatch(w.data ?? ''),
-            ),
-          );
-          final pageBefore = tester.widget<Text>(pageCounter).data;
-          await tester.tapAt(tester.getCenter(arrow));
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(tester.widget<Text>(pageCounter).data, isNot(pageBefore));
-        }
-
-        await tap(find.widgetWithText(GameActionButton, '각성 1단계'));
-        expect(p.petBond.awakening[0], 1);
-        expect(p.petFood, 470);
-        await tap(find.text('신속 동행'));
-        expect(p.petBond.skills[0], 1);
-        await tap(find.widgetWithText(GameActionButton, '각성 되돌리기'));
-        checkDecisions();
-        await tap(find.widgetWithText(GameActionButton, '취소'));
-        expect(p.petBond.awakening[0], 1);
-        expect(p.petBond.favor[0], 60);
-
         await p.save();
         final restored = await Profile.load();
         expect(restored.inventory.map((g) => g.id).toList(), inventoryIds);
         expect(restored.equippedGear, equipped);
         expect(restored.kit.level(KitPlace.nose), 2);
-        expect(restored.petBond.favor[0], 60);
-        expect(restored.petBond.awakening[0], 1);
         await tester.pumpWidget(const SizedBox());
         p.dispose();
         restored.dispose();

@@ -7,11 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/content_catalog.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
-import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
 import 'package:shootingstar/ui/components.dart';
-import 'package:shootingstar/ui/part_box.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
+import 'package:shootingstar/ui/snack_truck.dart';
 
 import 'ui_actions.dart';
 
@@ -46,7 +45,6 @@ void main() {
             '원정 지원',
             credits: 70,
             plans: 3,
-            food: 15,
             gearKeys: 1,
           ),
         );
@@ -120,21 +118,24 @@ void main() {
         await settleScreen(tester);
         expect(controls.map(tester.getRect).toList(), before);
         expect(jsonEncode(p.exportProgress()), unchanged);
-        await mount(Scaffold(body: SupplyShop(profile: p)));
-        final heading = tester.getRect(find.text('고양이 상점'));
-        await tester.drag(find.byType(PartBoxShelf), const Offset(0, -240));
-        await settleScreen(tester);
-        expect(tester.getRect(find.text('고양이 상점')), heading);
-        await tapUi(tester, find.text('교환'));
-        // v12.15: exchange goods are product cards with their price button.
+        // the snack truck: one thing is picked, one button deals
+        await mount(Scaffold(body: SnackTruck(profile: p)));
+        expect(find.byType(Scrollable), findsNothing);
         final credits = p.credits, plans = p.blueprints;
-        await tapUi(tester, action('별가루 교환'));
+        await tester.tap(find.byKey(const ValueKey('ware-dust')));
+        await settleScreen(tester);
+        await tester.tap(find.byKey(const Key('truck-deal')));
+        await tester.pump();
         expect(p.credits, credits - 100);
         expect(p.blueprints, plans + 3);
-        expect(find.byType(RewardPopup), findsOneWidget);
-        final earned = jsonEncode(p.exportProgress());
-        await tapUi(tester, action('확인'));
-        expect(jsonEncode(p.exportProgress()), earned);
+        expect(find.byType(RewardPopup), findsNothing);
+        await tester.pump(const Duration(seconds: 2));
+        for (final ware in const ['starter', 'monthly', 'supporter', 'key']) {
+          await tester.tap(find.byKey(ValueKey('ware-$ware')));
+          await tester.pump();
+          expect(find.byKey(const Key('truck-deal')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+        }
         await mount(CollectionScreen(profile: p));
         expect(find.byType(Scrollable), findsNothing);
         await tapUi(tester, action('유물 조사 · 탐사권 1'));
@@ -148,7 +149,7 @@ void main() {
               .amount,
           3,
         );
-        await tapUi(tester, action('확인'));
+        await tapUi(tester, find.byKey(const Key('reward-done')));
         await tapUi(tester, find.text('보관함'));
         final collectionHeader = tester.getRect(find.text('수집품').last);
         await tester.drag(find.byType(ListView), const Offset(0, -240));

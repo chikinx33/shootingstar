@@ -238,7 +238,9 @@ void main() {
       ..remove('moduleFleet');
     legacy['credits'] = 876;
     legacy['unlockedShips'] = [0, 1];
-    (legacy['content'] as Map)['petLevels'] = [3, 2, 0];
+    (legacy['content'] as Map)
+      ..remove('nest')
+      ..['petLevels'] = [3, 2, 0];
     (legacy['content'] as Map)['assistingPets'] = [1];
     SharedPreferences.setMockInitialValues({
       Profile.storageKey: jsonEncode(legacy),
@@ -264,7 +266,7 @@ void main() {
     expect(reload.moduleLoadout.parts['S1']!.partId, 'capacitor');
     await reload.replaceProgress(p.exportProgress());
     expect(reload.moduleLoadout.toJson(), next.modules!.toJson());
-    expect(reload.petLevels, [3, 2, 0, 0, 0, 0, 0, 0, 0]);
+    expect(reload.nest.rescued.map((n) => n > 0).take(3), [true, true, false]);
     expect(reload.credits, 876);
   });
   test('new modular combat stays bounded through eight minutes in early middle and final worlds', () {

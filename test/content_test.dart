@@ -112,26 +112,6 @@ void main() {
       expect(p.inventory.last.rank, 3);
     },
   );
-  test(
-    'pet feeding, rescue, assistants and promotion consume correct resources',
-    () async {
-      final p = await Profile.load();
-      expect(p.feedPet(0), true);
-      expect(p.petFood, 20);
-      expect(p.petLevels[0], 2);
-      expect(p.rescuePet(), true);
-      expect(p.petLevels[1], 1);
-      expect(p.assistPet(1), true);
-      expect(p.gearPickup, greaterThan(0));
-      expect(p.deployPet(1), true);
-      expect(p.assistingPets, isEmpty);
-      expect(p.assistPet(1), false);
-      expect(p.evolvePet(0), false);
-      p.petShards[0] = 3;
-      expect(p.evolvePet(0), true);
-      expect(p.petShards[0], 0);
-    },
-  );
   test('a flight is settled once, whatever its id is sent again for', () async {
     final p = await Profile.load();
     void fly() => p.completeRun(
@@ -161,11 +141,13 @@ void main() {
   });
   test('mail receipt deduplicates server retries', () async {
     final p = await Profile.load();
-    final reward = {'id': 'server-1', 'title': 'test', 'food': 30};
+    final reward = {'id': 'server-1', 'title': 'test', 'food': 30, 'eggs': 1};
     expect(p.acceptServerReward(reward), true);
     expect(p.acceptServerReward(reward), false);
+    final churu = p.credits, keys = p.gearKeys;
     expect(p.claimMail('server-1'), true);
-    expect(p.petFood, 60);
+    // food and rescue tickets are gone: churu and a key instead
+    expect((p.credits, p.gearKeys), (churu + 60, keys + 1));
     expect(p.claimMail('server-1'), false);
   });
   test(

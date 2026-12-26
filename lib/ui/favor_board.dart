@@ -57,8 +57,6 @@ class GiftRow extends StatelessWidget {
     if (r.credits > 0) (GameIcons.churu, '츄르', r.credits),
     if (r.plans > 0) (GameIcons.stardust, '별가루', r.plans),
     if (r.gearKeys > 0) (GameIcons.gearTicket, '상자 열쇠', r.gearKeys),
-    if (r.food > 0) (GameIcons.food, '먹이', r.food),
-    if (r.eggs > 0) (GameIcons.petTicket, '펫 구조권', r.eggs),
   ];
 
   @override

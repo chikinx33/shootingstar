@@ -5,24 +5,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 
-GameEngine combat({
-  int pet = -1,
-  double power = 0,
-  double cooldown = 0,
-}) => GameEngine(
-  stageIndex: 0,
-  shipIndex: 0,
-  attackLevel: 0,
-  hullLevel: 0,
-  magnetLevel: 0,
-  equipmentIndex: 0,
-  seed: 47,
-  petKind: pet,
-  petLevel: 5,
-  petRank: 1,
-  petAwakePower: power,
-  petAwakeCooldown: cooldown,
-)..seatChicks();
+GameEngine combat({int pet = -1, double power = 0, double cooldown = 0}) =>
+    GameEngine(
+      stageIndex: 0,
+      shipIndex: 0,
+      attackLevel: 0,
+      hullLevel: 0,
+      magnetLevel: 0,
+      equipmentIndex: 0,
+      seed: 47,
+      petKind: pet,
+      petLevel: 5,
+      petRank: 1,
+      petAwakePower: power,
+      petAwakeCooldown: cooldown,
+    )..seatChicks();
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -35,7 +32,6 @@ void main() {
       for (final key in [
         'advancedProgressionVersion',
         'advancedEquipment',
-        'petBond',
         'dailyChallenge',
       ]) {
         content.remove(key);
@@ -79,7 +75,6 @@ void main() {
         'advancedProgressionVersion',
         'dailyChallenge',
         'advancedEquipment',
-        'petBond',
       ]) {
         content.remove(field);
       }
@@ -88,7 +83,6 @@ void main() {
       expect(p.gearDamage, damage);
       expect(p.gearHull, hull);
       expect(p.gearPickup, pickup);
-      expect(p.petBond.favor, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect(p.credits, 500);
       expect(p.blueprints, 30);
     },
@@ -125,27 +119,30 @@ void main() {
     expect(q.credits, wallet);
   });
 
-  test('advanced materials stay protected from ordinary and advanced fusion', () async {
-    final p = await Profile.load();
-    p.credits = 10000;
-    p.blueprints = 100;
-    p.item(1)!.rank = 2;
-    for (var i = 0; i < 3; i++) {
-      p.refineEquipment(1, 0);
-    }
-    final material = p.grantItem(0, rank: 1)!;
-    p.equipItem(material.id);
-    expect(
-      p.advancedMaterialCandidates(1).map((g) => g.id),
-      isNot(contains(material.id)),
-    );
-    expect(p.refineEquipment(material.id, 0), true);
-    final baseTarget = p.grantItem(0, rank: 1)!;
-    expect(
-      p.mergeMaterials(baseTarget).map((g) => g.id),
-      isNot(contains(material.id)),
-    );
-  });
+  test(
+    'advanced materials stay protected from ordinary and advanced fusion',
+    () async {
+      final p = await Profile.load();
+      p.credits = 10000;
+      p.blueprints = 100;
+      p.item(1)!.rank = 2;
+      for (var i = 0; i < 3; i++) {
+        p.refineEquipment(1, 0);
+      }
+      final material = p.grantItem(0, rank: 1)!;
+      p.equipItem(material.id);
+      expect(
+        p.advancedMaterialCandidates(1).map((g) => g.id),
+        isNot(contains(material.id)),
+      );
+      expect(p.refineEquipment(material.id, 0), true);
+      final baseTarget = p.grantItem(0, rank: 1)!;
+      expect(
+        p.mergeMaterials(baseTarget).map((g) => g.id),
+        isNot(contains(material.id)),
+      );
+    },
+  );
 
   test('equipped advanced modes change the real loadout and refund capacity rejects atomically', () async {
     final p = await Profile.load();
@@ -162,32 +159,6 @@ void main() {
     final record = p.advancedEquipment.toJson();
     expect(p.resetAdvancedEquipment(1), false);
     expect(p.advancedEquipment.toJson(), record);
-  });
-
-  test('favor uses actual deployed pet and excludes training, duplicate or inaccessible runs', () async {
-    final p = await Profile.load();
-    p.petLevels[1] = 1;
-    p.activePet = 1;
-    void finish(String id, {bool training = false, int stage = 0}) =>
-        p.completeRun(
-          runId: id,
-          victory: false,
-          stageIndex: stage,
-          kills: 20,
-          level: 3,
-          seconds: 130,
-          training: training,
-          deployedPet: 0,
-        );
-    finish('training', training: true);
-    finish('locked', stage: 99);
-    expect(p.petBond.favor, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    finish('real');
-    finish('real');
-    expect(p.petBond.favor, [10, 0, 0, 0, 0, 0, 0, 0, 0]);
-    await p.save();
-    final q = await Profile.load();
-    expect(q.petBond.favor, [10, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   test('awakening makes a chick help more or rest less, never the guns', () {
