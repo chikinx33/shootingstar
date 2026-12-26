@@ -51,7 +51,7 @@ class FlightHistoryScreen extends StatelessWidget {
                             houseOwner(record.stage),
                             size: 72,
                           ),
-                          status: 'Lv.${record.level}\n${record.seconds}초',
+                          status: '${record.seconds}초',
                           semanticLabel:
                               '${record.stage ~/ 10 + 1}-${record.stage % 10 + 1} ${record.outcome} 출격 기록 상세',
                           onTap: audible(() => _detail(context, record)),
@@ -83,7 +83,6 @@ class FlightHistoryScreen extends StatelessWidget {
               rarity: record.outcome.contains('승리') ? 4 : 0,
               chips: [
                 (message('{0}회차', [record.loop + 1]), GameColors.sky),
-                ('Lv.${record.level}', GameColors.gold),
               ],
             ),
             // v12.14: the run's numbers in labelled tiles, the last hit and

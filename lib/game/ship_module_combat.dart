@@ -146,7 +146,8 @@ extension ShipModuleCombat on GameEngine {
     for (final mount in moduleProfiles.where((m) => m.weapon)) {
       final part = moduleLoadout!.parts[mount.id];
       // v12.16: a shed part fires only once it has merged back
-      if (part == null || !partAttached(mount.id)) continue;
+      // and in a real sortie as a card of the deck (run_bolts.dart)
+      if (part == null || deck != null || !partAttached(mount.id)) continue;
       final stats = partStats(mount.id), definition = part.definition;
       final growthId = 'part:${mount.id}';
       // v12 growth: the vulcan's ultimate turns into free-aiming turrets

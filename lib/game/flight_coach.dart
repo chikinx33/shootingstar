@@ -74,9 +74,9 @@ class FlightCoach {
       FlightLesson.hold => '누른 채 끌면 날아요!',
       FlightLesson.release => '손을 떼면 웅크린다냥!',
       FlightLesson.pounce => '이때 다른 곳을 콕! 덮친다냥!',
-      FlightLesson.move => '다시 눌러 초록 보석 쪽으로!',
-      FlightLesson.collect => '보석을 모으면 레벨업!',
-      FlightLesson.draft => '카드 하나로 기체를 키워요',
+      FlightLesson.move => '떨어진 사료를 주워라냥!',
+      FlightLesson.collect => '다 쫓아내면 카드가 온다냥!',
+      FlightLesson.draft => '카드 하나를 골라라냥!',
       FlightLesson.ultimate =>
         game.ultimateReady ? '항성포 충전 완료! 기체 옆 버튼을 눌러요' : '',
       FlightLesson.complete => '',

@@ -240,6 +240,50 @@ abstract final class FieldPainter {
 
   /// What the cat's own move shows: how far it can pounce while it crouches
   /// (the dots go out as its patience does), the paws it has left, and the
+  /// The parts that have joined this flight, small, round the craft. The
+  /// newest one flies in while it merges; foes tied with yarn hang together.
+  static void parts(Canvas canvas, GameEngine game, Offset hero) {
+    final deck = game.deck;
+    if (deck == null) return;
+    const k = PixelStage.cell;
+    const seats = [
+      Offset(-17, 1),
+      Offset(17, 1),
+      Offset(-13, 12),
+      Offset(13, 12),
+      Offset(0, -17),
+    ];
+    final tied = deck.tied.keys.toList();
+    for (var i = 1; i < tied.length; i++) {
+      final from = tied[i - 1].position, to = tied[i].position;
+      if ((to - from).distance > 260) continue;
+      PixelShots.beam(canvas, from, to, 2, const Color(0xFFFF6FB5));
+    }
+    final merging = game.mergingPart != null;
+    final spread = merging ? game.mergeScale : 1.0;
+    for (var i = 0; i < deck.parts.length && i < seats.length; i++) {
+      final p = deck.parts[i];
+      var at = hero + seats[i] * k * spread;
+      if (merging && i == deck.parts.length - 1) {
+        at += Offset(seats[i].dx.sign * 70, 150) * (1 - game.mergeAttach);
+      }
+      if (p.merged) {
+        PixelStage.picture(
+          canvas,
+          'seat-${p.effect.name}',
+          at + const Offset(3, 2) * k,
+          k,
+        );
+      }
+      PixelStage.picture(
+        canvas,
+        'seat-${p.travel.name}',
+        p.merged ? at - const Offset(2, 1) * k : at,
+        k,
+      );
+    }
+  }
+
   /// scratches it leaves.
   static void pounce(Canvas c, GameEngine g, bool still, bool mirrored) {
     if (!g.screenMode || !PixelStage.active || g.resolvingBoss) return;
@@ -290,7 +334,9 @@ abstract final class FieldPainter {
     final left = g.pounces, whole = left.floor();
     // just about to be ready again: it winks
     final wink = !still && left - whole > .9;
-    final x = (at.dx + (mirrored ? 1 : -1) * 23 * _dot).clamp(
+    // clear of the parts on the craft
+    final aside = g.deck == null ? 23 : 28;
+    final x = (at.dx + (mirrored ? 1 : -1) * aside * _dot).clamp(
       r.left + 5 * _dot,
       r.right - 5 * _dot,
     );

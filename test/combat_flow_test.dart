@@ -178,11 +178,11 @@ void main() {
       await finger.moveTo(const Offset(250, 650));
       expect(g.steerTarget!.dx, lessThan(right.dx));
       await tester.pump(const Duration(milliseconds: 50));
-      // The draft opens when a gem reaches the cat (v12.4.1, first level 60).
-      g.xp = g.xpNeeded;
-      g.crystals.add(g.position);
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(g.level, 2);
+      // a box: the cards are dealt with the finger still down
+      g.deck!.boxes = 1;
+      for (var i = 0; i < 40 && g.choices.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       expect(g.choices.length, 3);
       expect(g.input, Offset.zero);
       expect(g.steerTarget, isNull);
@@ -195,6 +195,9 @@ void main() {
       expect(g.hp, hp);
       expect(g.position, position);
       final choice = g.choices.first.id;
+      // the first touch only looks, the second takes the card
+      await tester.tap(find.byKey(Key('upgrade-$choice')));
+      await tester.pump(const Duration(milliseconds: 32));
       await tester.tap(find.byKey(Key('upgrade-$choice')));
       // v12.7: the choice commits when its card celebration ends.
       await tester.pump();

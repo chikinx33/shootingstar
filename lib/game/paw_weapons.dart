@@ -18,6 +18,12 @@ class PawFx {
   List<Offset> chain = const [];
   final Map<Foe, double> hitClock = {};
   bool returning = false;
+
+  /// A shot of the run deck (run_bolts.dart): its part, and how many foes it
+  /// may still go through or jump on to. A [small] one has no effect left.
+  RunPart? part;
+  int pierce = 0, bounce = 0;
+  bool small = false;
 }
 
 extension PawWeapons on GameEngine {
@@ -59,6 +65,7 @@ extension PawWeapons on GameEngine {
   );
 
   void updatePawWeapons(double step) {
+    if (deck != null) _stepRunParts(step);
     for (final id in ownedPaws) {
       switch (id) {
         case 'paw:orbit':
@@ -128,6 +135,7 @@ extension PawWeapons on GameEngine {
       }
       fx.age += step;
       fx.hitClock.updateAll((_, v) => v - step);
+      if (_stepRunBolt(fx, step)) continue;
       switch (fx.kind) {
         case 'orbit':
           _moveOrbitPaw(fx, step);

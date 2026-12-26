@@ -65,7 +65,7 @@ void main() {
         );
         // v12.7 skill cards deal in from the bottom over ~1.15 s.
         await tester.pump(const Duration(milliseconds: 1300));
-        expect(find.byKey(const Key('upgrade-dark-backdrop')), findsOneWidget);
+        expect(find.byKey(const Key('card-box')), findsOneWidget);
         expect(g.choices.length, 3);
         final choiceIds = g.choices.map((c) => c.id).toList();
         for (final id in choiceIds) {
@@ -76,6 +76,9 @@ void main() {
           expect(rect.bottom, lessThanOrEqualTo(size.height));
         }
         expect(tester.takeException(), isNull);
+        // the first touch only looks, the second takes the card
+        await tester.tap(find.byKey(Key('upgrade-${choiceIds.first}')));
+        await tester.pump(const Duration(milliseconds: 32));
         await tester.tap(find.byKey(Key('upgrade-${choiceIds.first}')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 2100));

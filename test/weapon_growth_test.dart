@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
-import 'package:shootingstar/ui/upgrade_slots.dart';
+import 'package:shootingstar/ui/card_box.dart';
 
 /// v12 weapon growth: enhance 3 + evolve 3 + ultimate for every weapon
 /// (docs/WEAPON_EVOLUTION_DESIGN.md).
@@ -136,7 +136,7 @@ void main() {
               child: child!,
             ),
             home: Scaffold(
-              body: UpgradeSlots(game: g, onChoose: (_) {}, onReroll: () {}),
+              body: CardBox(game: g, onChoose: (_) {}, onReroll: () {}),
             ),
           ),
         );

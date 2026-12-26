@@ -31,7 +31,7 @@ class FlightRecord {
     }
     if (cause == '환경 위험' || cause == '바닥 함정') return causeTip(cause);
     if (level < 5 && seconds >= 30) {
-      return '경험치 회수가 부족했습니다. 가까운 보석을 회수하고 자석을 찾으세요. 회수 연구와 회수 모듈도 도움이 됩니다.';
+      return '오래 버틸수록 카드가 모인다냥! 떨어진 사료도 챙기자냥!';
     }
     if (!defeated) return '격납고에서 손보고 다시 나가자냥!';
     return causeTip(cause);

@@ -69,6 +69,7 @@ extension CatPounce on GameEngine {
     if (way.distance < least) return false;
     _pounceGoal = position + _unit(way) * math.min(reach, way.distance);
     _pounceSpent += 1;
+    if (_crouched && (deck?.has(CatHabit.wiggle) ?? false)) deck!.wound = 1.5;
     _bitten.clear();
     pouncesMade++;
     onEvent?.call('pounce');
@@ -121,6 +122,11 @@ extension CatPounce on GameEngine {
     if (!there) return;
     _pounceGoal = null;
     pounceMarks.add(PounceTrace(PounceMark.land, goal));
+    final d = deck;
+    if (d == null) return;
+    if (d.has(CatHabit.liquid)) d.slim = 1.5;
+    if (d.has(CatHabit.push))
+      growthBlast(goal, 40 * damageFactor, 76, 'pounce');
   }
 
   /// Everything along the last step.
@@ -178,6 +184,9 @@ extension CatPounce on GameEngine {
             : blow,
         'pounce',
       );
+      if (e.hp <= 0 && (deck?.has(CatHabit.hunt) ?? false)) {
+        _pounceSpent = math.max(0, _pounceSpent - 1);
+      }
     }
   }
 

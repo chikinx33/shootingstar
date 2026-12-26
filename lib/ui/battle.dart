@@ -14,7 +14,6 @@ import 'ad_offer.dart';
 import '../data/daily_challenge.dart';
 import '../game/engine.dart';
 import '../game/developer_battle.dart';
-import '../game/survival_skills.dart';
 import '../game/battle_painter.dart';
 import '../game/flight_coach.dart';
 import '../services/sound.dart';
@@ -22,17 +21,19 @@ import '../main.dart';
 import 'components.dart';
 import 'battle_hud.dart';
 import 'dot_hud.dart';
+import '../art/hangar_art.dart';
+import '../art/town_art.dart';
 import '../art/dot_screen.dart';
 import 'boss_intro_card.dart';
 import 'launch_assembly.dart';
 import 'ultimate_banner.dart';
 import '../art/ship_sprite_art.dart';
 import '../art/flight_scene_art.dart';
-import 'skill_cards.dart';
 import '../art/ui_kit.dart';
 import 'game_motion.dart';
 import 'game_decor.dart';
-import 'upgrade_slots.dart';
+import 'card_box.dart';
+import 'hangar_scene.dart';
 import 'battle_statistics.dart';
 import '../art/game_art.dart';
 import '../data/campaign_rewards.dart';
@@ -294,8 +295,12 @@ class _BattleScreenState extends State<BattleScreen>
         BattleScreen.warmArt(game.stageIndex),
         // skill cards decode now, not when the first draft is dealt
         if (mounted)
-          for (final asset in SkillCardArt.preload)
-            precacheImage(AssetImage(asset), context),
+          for (final name in CardPictures.all) ...[
+            precacheImage(AssetImage(CardPictures.asset(name)), context),
+            TownArt.fetch(name),
+          ],
+        HangarArt.load(),
+        TownArt.load(game.stageIndex, night: game.nightStage),
       ]);
     } catch (_) {
       if (mounted) setState(() => _artError = true);
@@ -325,10 +330,7 @@ class _BattleScreenState extends State<BattleScreen>
         game.shake = (game.shake - dt.clamp(0.0, .05)).clamp(0.0, 1.0);
       } else if (dev == null) {
         final realStep = dt.clamp(0.0, .05);
-        game.update(
-          realStep * _pace(realStep),
-          presentationDelta: realStep,
-        );
+        game.update(realStep * _pace(realStep), presentationDelta: realStep);
       } else {
         final scaled = dt.clamp(0, .04) * dev.speed;
         final steps = dev.speed.ceil().clamp(1, 4);
@@ -759,6 +761,9 @@ class _BattleScreenState extends State<BattleScreen>
                               if (game.ultimateShow > 0)
                                 UltimateBanner(
                                   name: game.ultimateBanner,
+                                  over: game.ultimateBanner == game.ultimateName
+                                      ? '궁극 변신!'
+                                      : '융합!',
                                   t: game.ultimateShow / 1.6,
                                 ),
                               if (_intro)
@@ -1024,55 +1029,10 @@ class _BattleScreenState extends State<BattleScreen>
     ],
   );
 
-  Future<void> _replacePassive() async {
-    final newId = await showDialog<String>(
-      context: context,
-      builder: (c) => GameDialog(
-        title: '얻을 진화 재료',
-        actions: [
-          for (final id in game.missingPartners)
-            GameActionButton(
-              label: skillFor(id).name,
-              onPressed: () => Navigator.pop(c, id),
-            ),
-        ],
-        child: const SizedBox.shrink(),
-      ),
-    );
-    if (newId == null || !mounted) return;
-    final oldId = await showDialog<String>(
-      context: context,
-      builder: (c) => GameDialog(
-        title: message("{0} 1단계로 교체", [skillFor(newId).name]),
-        actions: [
-          for (final entry in game.passives.entries)
-            GameActionButton(
-              label: message("{0} Lv.{1} 교체", [
-                skillFor(entry.key).name,
-                entry.value,
-              ]),
-              onPressed: () => Navigator.pop(c, entry.key),
-            ),
-        ],
-        child: Text(
-          tr('이번 성장 선택과 교체 1회를 사용합니다. 고른 보조의 모든 단계가 사라집니다.'),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-    if (oldId != null && mounted) {
-      setState(() {
-        game.replacePassive(oldId, newId);
-        _clearInput();
-      });
-    }
-  }
-
   Future<void> _chooseUpgrade(String id) async {
     if (_selectedUpgrade != null || !game.choices.any((c) => c.id == id)) {
       return;
     }
-    // UpgradeSlots has already played the card's choice celebration.
     if (game.paused) return;
     _coach?.selected = true;
     setState(() {
@@ -1083,17 +1043,11 @@ class _BattleScreenState extends State<BattleScreen>
     _focus.requestFocus();
   }
 
-  Widget _upgrades() => UpgradeSlots(
+  Widget _upgrades() => CardBox(
     game: game,
-    selected: _selectedUpgrade,
+    sets: HangarPainter.setsOf(widget.profile),
     onChoose: _chooseUpgrade,
     onReroll: () => setState(game.rerollChoices),
-    onReplace:
-        game.passives.length == 6 &&
-            game.missingPartners.isNotEmpty &&
-            game.passiveReplacements > 0
-        ? _replacePassive
-        : null,
   );
 
   /// The flight at rest: the cat with its stop sign on a sheet of cardboard,
@@ -1164,15 +1118,6 @@ class _BattleScreenState extends State<BattleScreen>
                             ),
                             const SizedBox(width: 16),
                             Text(
-                              'Lv.${game.level}',
-                              textAlign: TextAlign.center,
-                              style: GameType.style(
-                                GameType.body,
-                                color: Kraft.cheeseLip,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
                               _clock(game.elapsed),
                               textAlign: TextAlign.center,
                               style: GameType.style(
@@ -1182,6 +1127,10 @@ class _BattleScreenState extends State<BattleScreen>
                             ),
                           ],
                         ),
+                        if (game.deck case final deck?) ...[
+                          gap(12),
+                          DeckRow(deck),
+                        ],
                         gap(16),
                         SizedBox(
                           height: 80,
@@ -1396,9 +1345,9 @@ class _BattleScreenState extends State<BattleScreen>
                               (
                                 1,
                                 game.level.toDouble(),
-                                '레벨',
+                                '카드',
                                 'assets/art/menu_v13/growth.webp',
-                                (double v) => 'Lv.${v.round()}',
+                                (double v) => '${v.round()}',
                               ),
                               (
                                 2,

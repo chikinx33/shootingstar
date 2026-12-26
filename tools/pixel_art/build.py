@@ -77,7 +77,7 @@ def menus():
     import cats, icons, parts, people, scenes
     for m in (icons, cats, people, parts, scenes):
         for name, a in m.ART.items():
-            whole = m is scenes or name.startswith(('cats_v11/', 'cards_v13/frame', 'houses_v12/owner'))
+            whole = m is scenes or name.startswith(('cats_v11/', 'houses_v12/owner'))
             picture(name, rgba(a if whole else crop(a)))
 
 

@@ -103,8 +103,8 @@ Future<void> showGuide(BuildContext context, VoidCallback done) async {
           ),
           GuideTip(
             icon: Icons.diamond,
-            title: '보석과 레벨업',
-            text: '보석을 모으면 레벨업해요.\n카드 3장 중 하나를 고르세요.',
+            title: '카드',
+            text: '다 쫓아내면 카드가 와요.\n사료로 다시 뽑아요.',
           ),
           GuideTip(
             icon: Icons.pause,

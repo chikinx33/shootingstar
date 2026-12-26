@@ -130,20 +130,23 @@ Future<Map<String, Object>> flight(
 }) async {
   SharedPreferences.setMockInitialValues({});
   final p = await Profile.load();
-  final g = GameEngine(
-    stageIndex: stage,
-    shipIndex: p.selectedShip,
-    aircraft: p.aircraftAssembly,
-    supportLevels: p.aircraftSupportLevels,
-    attackLevel: power,
-    hullLevel: power,
-    magnetLevel: p.magnetLevel,
-    equipmentIndex: -1,
-    armament: p.moduleLoadout.signature,
-    armamentLevel: p.moduleLoadout.airframeLevel - 1,
-    challenge: night,
-    seed: seed,
-  )..viewportHeight = 760;
+  final g =
+      GameEngine(
+          stageIndex: stage,
+          shipIndex: p.selectedShip,
+          aircraft: p.aircraftAssembly,
+          supportLevels: p.aircraftSupportLevels,
+          attackLevel: power,
+          hullLevel: power,
+          magnetLevel: p.magnetLevel,
+          equipmentIndex: -1,
+          armament: p.moduleLoadout.signature,
+          armamentLevel: p.moduleLoadout.airframeLevel - 1,
+          challenge: night,
+          seed: seed,
+        )
+        ..viewportHeight = 760
+        ..startDisassembled();
   // It cannot fall; what it takes is counted instead.
   var taken = 0.0, shots = 0, frames = 0, most = 0, drops = 0;
   final got = <Supply>{};
@@ -157,8 +160,10 @@ Future<Map<String, Object>> flight(
   var rested = 0.0;
   for (var t = 0.0; t < 600 && !g.finished; t += 1 / 30) {
     if (g.choices.isNotEmpty) {
+      // a player who likes to see things fuse, and otherwise picks around
       final c = g.choices.toList()..sort((a, b) => a.id.compareTo(b.id));
-      g.chooseUpgrade(c[g.level % c.length].id);
+      final fuse = c.where((e) => e.id.startsWith('fuse'));
+      g.chooseUpgrade(fuse.isEmpty ? c[g.level % c.length].id : fuse.first.id);
       levels.add(g.elapsed.round());
     }
     g.steerTarget = steer(g);
@@ -209,13 +214,18 @@ Future<Map<String, Object>> flight(
     'won': g.victory,
     'hearts': (taken / g.maxHp * 5).toStringAsFixed(1),
     'level': g.level,
+    'fused': g.deck!.fused,
+    'kibble': g.deck!.kibble,
+    'parts': g.deck!.parts.map((p) => '${p.title}+${p.mods.length}').join(', '),
+    'at': levels.join(' '),
     'first': levels.isEmpty ? '-' : levels.first,
     'kills': g.kills,
     'boss': bosses,
     'shots': (shots / frames).toStringAsFixed(1),
     'most': most,
     'foes': (calmFoes / calm).toStringAsFixed(1),
-    'keeps': '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned} pounce ${g.pouncesMade}',
+    'keeps':
+        '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned} pounce ${g.pouncesMade}',
     'drops': drops,
     'by': by,
     'lived': {
@@ -249,7 +259,7 @@ void main() {
         }
         final why = 'house $stage ${night ? 'night' : 'day'}: $r';
         expect(r['won'], isTrue, reason: why);
-        expect(r['level'], inInclusiveRange(9, 24), reason: why);
+        expect(r['level'], inInclusiveRange(8, 24), reason: why);
         expect(double.parse('${r['hearts']}'), lessThan(13), reason: why);
         expect(double.parse('${r['foes']}'), greaterThan(2.5), reason: why);
         expect(r['most'], lessThanOrEqualTo(66), reason: why);

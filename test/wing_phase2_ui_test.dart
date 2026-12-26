@@ -1,5 +1,3 @@
-import 'ui_actions.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,13 +71,12 @@ void main() {
           );
           // v12.7 skill cards deal in from the bottom over ~1.15 s.
           await tester.pump(const Duration(milliseconds: 1300));
-          await tester.longPress(find.byKey(const Key('upgrade-missile')));
-          await tester.pump(const Duration(milliseconds: 300));
-          await revealUi(tester, find.textContaining('우선 표적 · 폭발').last);
-          await tapUi(tester, find.byTooltip('닫기').last);
           final card = find.byKey(const Key('upgrade-missile'));
           await tester.ensureVisible(card);
           await tester.pump();
+          // the first touch only looks, the second takes the card
+          await tester.tap(card);
+          await tester.pump(const Duration(milliseconds: 32));
           await tester.tap(card);
           await tester.pump();
           // The choice lands after the card's pick celebration (≤2 s).

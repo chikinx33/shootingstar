@@ -257,6 +257,15 @@ class BattlePainter extends CustomPainter {
   static final _gems = PixelBatch();
 
   void _crystalField(Canvas canvas, bool Function(Offset, double) onScreen) {
+    // on a flight with cards the foes drop kibble, the big ones a bagful
+    if (game.deck != null && PixelStage.ready) {
+      for (final at in game.crystals) {
+        if (!onScreen(at, 12)) continue;
+        final grade = ExperienceCrystal.grade(ExperienceCrystal.valueOf(at));
+        PixelStage.picture(canvas, 'kibble-$grade', at, PixelStage.cell);
+      }
+      return;
+    }
     _gems.canvasDots = PixelStage.active ? canvas.getTransform() : null;
     for (final crystal in game.crystals) {
       if (!onScreen(crystal, 12)) continue;
@@ -338,6 +347,23 @@ class BattlePainter extends CustomPainter {
               PixelShots.orange,
             );
           }
+        case 'pellet':
+          PixelShots.paint(
+            canvas,
+            PixelShape.bean,
+            fx.position,
+            fx.radius * 2.4,
+            PixelShots.gold,
+            angle: math.atan2(fx.velocity.dx, -fx.velocity.dy),
+          );
+        case 'fish':
+          _missile(
+            canvas,
+            fx.position,
+            math.atan2(fx.velocity.dx, -fx.velocity.dy),
+            5,
+            fx.radius * (fx.small ? 2.4 : 3.6),
+          );
         case 'yarn':
           PixelShots.disc(canvas, fx.position, fx.radius, yarnPink);
           PixelShots.ring(
@@ -1906,9 +1932,7 @@ class BattlePainter extends CustomPainter {
         assets: ShipSpriteArt.battleAssets,
         attach: game.mergingPart == null
             ? null
-            : (id) => InFlightAssembly.layers[game.mergingPart]!.contains(id)
-                  ? game.mergeAttach
-                  : 1,
+            : (id) => game.mergingLayers.contains(id) ? game.mergeAttach : 1,
         flash: game.mergingPart == null
             ? 0
             : (1 - (game.mergeProgress - InFlightAssembly.lockAt).abs() / .1)
@@ -1923,6 +1947,8 @@ class BattlePainter extends CustomPainter {
       );
     }
     canvas.restore();
+    if (!hideHero && !game.resolvingBoss)
+      FieldPainter.parts(canvas, game, hero);
     if (showHitCore && !hideHero && !game.resolvingBoss) _hitCore(canvas);
     if (game.moduleShield > 0) _fx(canvas, 8, hero, 70 * k, opacity: .3);
     if (game.invincibleActive) _invincibleBubble(canvas, hero);

@@ -237,9 +237,6 @@ abstract final class CombatVfx {
           if (!reduced) PixelFx.draw(c, 'levelup-$sheet', at, progress: t);
           ring(c, at, 18 + v.radius * t, tone, fade * .8, width: 3);
           final text = switch (v.kind) {
-            CombatCueKind.evolution => 'EVOLUTION',
-            CombatCueKind.level => 'LEVEL UP',
-            CombatCueKind.synergy => 'SYNERGY',
             // the banner and the notice line say these
             CombatCueKind.ultimate => '',
             CombatCueKind.victory => '항로 확보',

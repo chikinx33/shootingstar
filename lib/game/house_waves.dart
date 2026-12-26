@@ -160,6 +160,10 @@ extension HouseWaves on GameEngine {
     if (_waveTimer < 15 && (busy > 1 || enemies.length > 6)) return;
     _waveGap -= dt;
     if (_waveGap > 0) return;
+    if (_handDue) {
+      if (!_hushing(dt)) _dealAfterWave();
+      return;
+    }
     _waveGap = .6;
     _startWave();
   }
@@ -185,6 +189,7 @@ extension HouseWaves on GameEngine {
     _pending
       ..clear()
       ..addAll(line);
+    _waveSize = line.length;
     final debut = debutAt(stageIndex);
     if (card.level == 0 && debut != null && card.jobs.contains(debut)) {
       final hint = debutHints[debut];
@@ -268,7 +273,7 @@ extension HouseWaves on GameEngine {
     _nextDropAt = elapsed + 20;
     final options = <(int, double)>[
       if (planKey('gun') != null && !ult('gun')) (7, 3),
-      if (missileGrowth.any((id) => !ult(id))) (8, 3),
+      if (deck == null && missileGrowth.any((id) => !ult(id))) (8, 3),
       (0, hp < maxHp * .4 ? 4 : (hp < maxHp * .75 ? 2 : .5)),
       if (crystals.length > 6) (1, 1.5),
       (2, 1),

@@ -83,6 +83,9 @@ abstract final class TownArt {
     return image;
   }
 
+  /// Decodes [name] ahead of its first paint.
+  static Future<void> fetch(String name) => _load(name);
+
   static Rect? prop(String name) {
     if (_props.isEmpty) return null;
     return _props[name];

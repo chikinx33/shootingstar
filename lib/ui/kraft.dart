@@ -299,6 +299,78 @@ class KraftButton extends StatelessWidget {
   );
 }
 
+/// A cardboard key with a price on it.
+class KraftPriceButton extends StatelessWidget {
+  const KraftPriceButton({
+    super.key,
+    required this.label,
+    required this.image,
+    required this.price,
+    required this.onPressed,
+  });
+  final String label, image;
+  final int price;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final off = onPressed == null;
+    Widget word(String text, Color color) => Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      textAlign: TextAlign.center,
+      style: GameType.style(GameType.body, color: color),
+    );
+    return Semantics(
+      button: true,
+      enabled: !off,
+      label: [tr(label), '$price'].join(' '),
+      excludeSemantics: true,
+      onTap: onPressed,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: KraftPress(
+          builder: (down) {
+            final flat = down || off;
+            return Padding(
+              padding: EdgeInsets.only(top: flat ? Dots.cell * 2 : 0),
+              child: KraftBox(
+                face: off ? Kraft.shade : Kraft.face,
+                lip: flat ? 1 : 3,
+                ribs: false,
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        word(tr(label), off ? Kraft.soft : Kraft.ink),
+                        const SizedBox(width: 8),
+                        Image.asset(
+                          image,
+                          width: 36,
+                          height: 28,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.none,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                        const SizedBox(width: 8),
+                        word('$price', off ? Kraft.lack : Kraft.ink),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 /// A sheet of cardboard held up in front of the screen; tapping beside it or
 /// its cross puts it away.
 class KraftSheet extends StatelessWidget {

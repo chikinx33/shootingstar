@@ -60,11 +60,14 @@ void main() {
           for (final id in ['gun', 'missile', 'attack'])
             tester.getRect(find.byKey(Key('upgrade-$id'))),
         ];
-        expect(cards[0].top, cards[1].top);
-        expect(cards[1].top, cards[2].top);
-        expect(cards[0].right, lessThan(cards[1].left));
+        expect(cards[0].left, cards[1].left);
+        expect(cards[0].bottom, lessThanOrEqualTo(cards[1].top));
+        expect(cards[1].bottom, lessThanOrEqualTo(cards[2].top));
         expect(cards[2].right, lessThanOrEqualTo(size.width));
         expect(tester.takeException(), isNull);
+        // the first touch only looks, the second takes the card
+        await tester.tap(find.byKey(const Key('upgrade-missile')));
+        await tester.pump(const Duration(milliseconds: 32));
         await tester.tap(find.byKey(const Key('upgrade-missile')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 2100));

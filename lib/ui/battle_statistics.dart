@@ -11,6 +11,7 @@ import '../art/game_icons.dart';
 import '../art/ship_sprite_art.dart';
 import '../art/toon_assets.dart';
 import '../art/ui_kit.dart';
+import 'card_box.dart';
 import 'skill_cards.dart';
 import 'game_motion.dart';
 import 'game_decor.dart';
@@ -189,9 +190,29 @@ class BattleStatisticsSnapshot {
         game.combatTime,
         labelFor: (source) => source == 'common-ultimate' && game.unifiedModules
             ? game.moduleLoadout!.ultimateName
-            : damageSourceLabel(source, armament: armament, pilot: pilot),
+            : (game.deck == null
+                      ? null
+                      : RunKind.values
+                            .where((k) => k.source == source)
+                            .firstOrNull
+                            ?.title) ??
+                  damageSourceLabel(source, armament: armament, pilot: pilot),
       ),
-      weapons: build(game.unifiedModules ? game.growthLevels : game.upgrades),
+      weapons: switch (game.deck) {
+        final deck? => List.unmodifiable([
+          for (final p in deck.parts)
+            BattleBuildEntry(
+              id: 'run:${p.travel.name}',
+              name: p.title,
+              rank: 1 + p.mods.length,
+              evolved: p.merged,
+              recipe: p.mods.isEmpty
+                  ? p.travel.line
+                  : p.mods.map((m) => tr(m.title)).join(', '),
+            ),
+        ]),
+        null => build(game.unifiedModules ? game.growthLevels : game.upgrades),
+      },
       passives: build(game.passives),
       armament: armament,
       armamentLevel: game.armamentLevel,
@@ -847,6 +868,17 @@ class BattleStatisticsDialog extends StatelessWidget {
                                       46,
                                       mount: bay.id,
                                     ),
+                                    _ when e.id.startsWith('run:') =>
+                                      Image.asset(
+                                        CardPictures.asset(
+                                          CardPictures.part(
+                                            RunKind.values.byName(
+                                              e.id.substring(4),
+                                            ),
+                                          ),
+                                        ),
+                                        fit: BoxFit.contain,
+                                      ),
                                     _ => RasterSkillIcon(e.id, size: 46),
                                   },
                                 ),
@@ -998,6 +1030,8 @@ String? damageArt(String label) {
     ('발칸', 'vulcan'),
     ('자주포', 'mortar'),
     ('통통 공', 'bounce'),
+    ('통통공', 'bounce'),
+    ('고등어', 'part_fish'),
     ('반달', 'crescent'),
     ('레이저', 'laser'),
     ('펀치', 'orbit'),

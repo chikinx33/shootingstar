@@ -60,7 +60,10 @@ void main() {
         final card = find.byKey(Key('upgrade-${g.choices.first.id}'));
         await tester.ensureVisible(card);
         await tester.pump();
-        expect(tester.getSize(card).height, greaterThanOrEqualTo(88));
+        expect(tester.getSize(card).height, greaterThanOrEqualTo(70));
+        // the first touch only looks, the second takes the card
+        await tester.tap(card);
+        await tester.pump(const Duration(milliseconds: 32));
         await tester.tap(card);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 2100));

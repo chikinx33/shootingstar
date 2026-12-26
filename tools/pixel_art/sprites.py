@@ -517,6 +517,18 @@ HUD = {                                                          # 전투 화면
     'pounce': '__K_K_K__ _KOKOKOK_ _KOKOKOK_ __KKKKK__ _KOOOOOK_ _KOOOOOK_ __KOOOK__ ___KKK___',
     'pounce-lit': '__K_K_K__ _KWKWKWK_ _KWKWKWK_ __KKKKK__ _KWWWWWK_ _KWWWWWK_ __KWWWK__ ___KKK___',
     'pounce-empty': '__K_K_K__ _KnKnKnK_ _KnKnKnK_ __KKKKK__ _KnnnnnK_ _KnnnnnK_ __KnnnK__ ___KKK___',
+    'kibble-0': '_KK_KK_ KYGKGgK KGGGggK KGgKggK _KK_KK_',
+    'kibble-1': '__KK_KK__ _KYGKGgK_ _KGGGggKK KKKGgKGgK KYGKKYGgK KGGGKGggK KGgKgKKK_ _KK_KK___',
+    'kibble-2': '__K_K_K__ _KEKEKEK_ __KEEEK__ _KROOORK_ KROYYOORK KRYGGYORK KROGgOORK KROOOOORK _KRRRRRK_ __KKKKK__',
+    'seat-vulcan': '_KKKKKKK_ KEEKKEEKK KnnKKnnK_ KnnKKnnK_ KTTKKTTK_ _KKKKKK__',
+    'seat-fish': '__KKKK__K_ _KaaaaKKaK KlNlNllaaK KKllllllaK KWWWWWKKaK _KKKKK__K_',
+    'seat-mortar': '__KKKK__ _KYOODK_ _KOOODK_ _KOODDK_ KKKKKKKK KnnnnnnK KKKKKKKK',
+    'seat-paw': '__K_K_K__ _KYKYKYK_ _KOKOKOK_ __KKKKK__ _KOPPPOK_ _KOPPPOK_ __KOOOK__ ___KKK___',
+    'seat-yarn': '__KKKKK__ _KPPMMMK_ KPMMPMMmK KMMPMMPmK KMPMMPMmK KMMMPMmmK _KMMMmmK_ __KKKKK__',
+    'seat-laser': '__KKK__ _KHRrK_ _KHRrK_ _KHRrK_ _KnnnK_ __KSK__ ___S___',
+    'seat-crescent': '___KKKK_ __KYYK__ _KYOK___ _KOOK___ _KOOK___ _KDOOKKK __KDDDDK ___KKKK_',
+    'seat-ball': '__KKKKK__ _K22TRlK_ K22TTRllK K2TTRlllK KTTTRlltK KTTRllltK _KTRlltK_ __KKKKK__',
+    'seat-zap': '___KKKK __KSSK_ _KSCK__ KSCCCK_ KKKCCK_ __KCK__ _KCK___ _KK____',
     'hud-pause': 'KKKKK_KKKKK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KwwwK_KwwwK KKKKK_KKKKK',
 }
 

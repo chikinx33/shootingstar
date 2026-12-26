@@ -11,7 +11,7 @@ import 'package:shootingstar/data/hangar_preset.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/experience_crystals.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
-import 'package:shootingstar/ui/upgrade_slots.dart';
+import 'package:shootingstar/ui/card_box.dart';
 import 'package:shootingstar/ui/battle_statistics.dart';
 
 
@@ -285,7 +285,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: UpgradeSlots(
+            body: CardBox(
               game: g,
               onChoose: g.chooseUpgrade,
               onReroll: () {},
@@ -294,6 +294,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // the first touch only looks, the second takes the card
+      await tester.tap(find.byKey(const Key('upgrade-enh|part:W3')));
+      await tester.pump(const Duration(milliseconds: 32));
       await tester.tap(find.byKey(const Key('upgrade-enh|part:W3')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2100));

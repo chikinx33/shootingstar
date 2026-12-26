@@ -308,7 +308,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(completed, 0);
           await tapUi(tester, action('guide'));
-          for (final label in ['이동', '자동 발사', '보석과 레벨업', '일시정지']) {
+          for (final label in ['이동', '자동 발사', '카드', '일시정지']) {
             await revealUi(tester, find.text(label));
           }
           // v12.6.0 (user): the guide has no '자세히' page any more.

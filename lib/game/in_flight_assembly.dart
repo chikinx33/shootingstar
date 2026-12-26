@@ -24,6 +24,8 @@ extension InFlightAssembly on GameEngine {
 
   /// Ship sprite layers carried by each part.
   static const layers = {
+    // a card part that has no picture on the airframe
+    'seat': <String>[],
     'W1': ['gun_l', 'gun_r'],
     'W2': ['missile_l', 'missile_r'],
     'W3': ['rear_gun'],
@@ -34,6 +36,7 @@ extension InFlightAssembly on GameEngine {
     'engines': ['engine_l', 'engine_r', 'flame_l', 'flame_r'],
   };
   static const names = {
+    'seat': '',
     'W1': '윙건',
     'W2': '미사일',
     'W3': '자주포',
@@ -73,7 +76,10 @@ extension InFlightAssembly on GameEngine {
       ? const {}
       : {
           for (final id in order)
-            if (!attached.contains(id) && id != mergingPart) ...layers[id]!,
+            if (!attached.contains(id) &&
+                id != mergingPart &&
+                id != _mergingHull)
+              ...layers[id]!,
         };
 
   /// Every detachable layer (the intro sheds these).
@@ -94,6 +100,7 @@ extension InFlightAssembly on GameEngine {
   void startDisassembled() {
     if (!unifiedModules || assembleInFlight) return;
     assembleInFlight = true;
+    if (screenMode) deck = RunDeck();
     attached.clear();
     // gear stats wait for their parts: drop the armour's share of hull now
     maxHp /= 1 + gearHull;
@@ -115,7 +122,11 @@ extension InFlightAssembly on GameEngine {
   /// Presentation only: the hit core and muzzles do not change.
   double get bareCraftScale {
     if (!assembleInFlight) return 1;
-    final all = assemblyParts;
+    // a bay stays empty when its card never comes
+    final all = [
+      for (final id in assemblyParts)
+        if (deck == null || !id.startsWith('W')) id,
+    ];
     if (all.isEmpty) return 1;
     final missing = all.where((id) => !attached.contains(id)).length;
     return 1 + .35 * missing / all.length;
@@ -151,13 +162,30 @@ extension InFlightAssembly on GameEngine {
     }
   }
 
-  void _beginMerge(String id) {
+  /// The airframe's own pieces still out there: with the first cards of a
+  /// flight one of them comes back each time.
+  List<String> get hullPieces => [
+    for (final id in const ['wings', 'engines', 'nose', 'armor', 'S1'])
+      if (shedParts.contains(id)) id,
+  ];
+
+  /// Layers flying in right now.
+  Set<String> get mergingLayers => {
+    ...?layers[mergingPart],
+    ...?layers[_mergingHull],
+  };
+
+  void _beginMerge(String id, {String? name}) {
     mergingPart = id;
+    _mergingHull = deck == null ? null : hullPieces.firstOrNull;
     mergeTime = mergeSeconds;
     _mergeLocked = false;
     visuals.emit(CombatCueKind.level, position, radius: 70);
-    pickupNotice = '${names[id]} 합체!';
-    noticeTime = 2;
+    name ??= names[id]!;
+    if (name.isNotEmpty) {
+      pickupNotice = '$name 합체!';
+      noticeTime = 2;
+    }
     onEvent?.call('launch');
   }
 
@@ -167,8 +195,10 @@ extension InFlightAssembly on GameEngine {
     mergeTime = math.max(0, mergeTime - dt);
     if (!_mergeLocked && mergeProgress >= lockAt) {
       _mergeLocked = true;
-      attached.add(id);
-      if (gearParts.contains(id)) {
+      final hull = _mergingHull;
+      if (id != 'seat') attached.add(id);
+      if (hull != null) attached.add(hull);
+      if (gearParts.contains(id) || gearParts.contains(hull)) {
         final before = 1 + gearHull * gearShare;
         gearShare = math.min(1, gearShare + .25);
         final grow = (1 + gearHull * gearShare) / before;
@@ -178,6 +208,6 @@ extension InFlightAssembly on GameEngine {
       visuals.emit(CombatCueKind.evolution, position, radius: 96);
       onEvent?.call('equip');
     }
-    if (mergeTime <= 0) mergingPart = null;
+    if (mergeTime <= 0) mergingPart = _mergingHull = null;
   }
 }

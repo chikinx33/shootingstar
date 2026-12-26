@@ -52,6 +52,8 @@ part 'gear_combat.dart';
 part 'foes.dart';
 part 'keeps.dart';
 part 'pounce.dart';
+part 'run_deck.dart';
+part 'run_bolts.dart';
 part 'in_flight_assembly.dart';
 part 'chick_squad.dart';
 
@@ -288,8 +290,11 @@ class GameEngine {
   /// v12.16 in-flight assembly (in_flight_assembly.dart): parts shed in
   /// the intro come back one per level-up; gear stats apply by share.
   bool assembleInFlight = false;
+
+  /// The cards of a real sortie (run_deck.dart).
+  RunDeck? deck;
   final Set<String> attached = {};
-  String? mergingPart;
+  String? mergingPart, _mergingHull;
   double mergeTime = 0, gearShare = 1;
   bool _mergeLocked = false;
 
@@ -361,6 +366,7 @@ class GameEngine {
   final _slipped = <int, int>{};
   double _nextDropAt = 0;
   double _waveGap = 1.2, _waveTimer = 0;
+  int _waveSize = 0;
   // v12.4 house stages: follow-touch steering target (field coordinates),
   // which map is under the cat and the cloud veil that swaps them.
   Offset? steerTarget;
@@ -656,6 +662,7 @@ class GameEngine {
   }
 
   bool rerollChoices() {
+    if (deck != null) return !finished && _redrawHand();
     if (rerolls <= 0 || choices.isEmpty || finished || chestSelection) {
       return false;
     }
@@ -793,6 +800,7 @@ class GameEngine {
       : content.stages[stageIndex.clamp(0, content.stages.length - 1)].duration
             .toDouble();
   double get damageFactor =>
+      habitPower *
       (1 + ((moduleLoadout?.airframeLevel ?? 1) - 1) * .04) *
       (1 + attackLevel * .08 + gearDamage * gearShare) *
       (pilot == 'common' ? 1 + pilotSkillLevel * .03 : 1) *
@@ -832,7 +840,8 @@ class GameEngine {
               math.sqrt(1 + bonusPickup * gearShare) *
               (dailyEntry?.pickupMultiplier ?? 1),
         );
-  double get hitRadius => moduleLoadout?.hitRadius ?? 5;
+  double get hitRadius =>
+      (moduleLoadout?.hitRadius ?? 5) * ((deck?.slim ?? 0) > 0 ? .5 : 1);
 
   /// How many times its hit radius an enemy is drawn (house formation
   /// planes are drawn well beyond their contact core, v12.4.2).
@@ -996,6 +1005,7 @@ class GameEngine {
     }
     noticeTime = math.max(0, noticeTime - dt);
     _updateSupplies(dt);
+    _openBoxes();
     if (choices.isNotEmpty) return;
     // v12.17: rescued chicks fly in a tail behind the craft
     _updateChicks(dt);
@@ -1587,6 +1597,7 @@ class GameEngine {
         _gearCollectedCrystal(value);
         // v12.17: a starlight chick in the tail adds 15%
         xp += value * (1 + (passives['xp'] ?? 0) * .08) * squad.xpFactor;
+        _gainKibble(value * .035 * squad.xpFactor);
         gemPicked = true;
       }
     }
@@ -1649,6 +1660,8 @@ class GameEngine {
   }
 
   void _checkLevel() {
+    // a real sortie deals its cards between the waves
+    if (deck != null) return;
     if (xp >= xpNeeded &&
         !finished &&
         choices.isEmpty &&
@@ -1665,6 +1678,7 @@ class GameEngine {
   void _damage(double amount, {String source = '교전 피해'}) {
     // v12.16: 까미's ultimate and an in-flight part merge are untouchable
     if (developerInvincible || invincibleActive || mergeTime > 0) return;
+    if (crouching && (deck?.has(CatHabit.loaf) ?? false)) return;
     if (unifiedModules && amount > 0) {
       // Absorbed hits interrupt recharge too; evading earns a recovery window.
       _moduleTimers['support-shield'] = math.max(
@@ -1701,6 +1715,7 @@ class GameEngine {
     );
     if (hp < beforeHp) {
       _damageFlash = .7;
+      deck?.unhurt = 0;
       _gearTookDamage(beforeHp - hp);
       lastDamageSource = source;
       damageTakenBySource[source] =
@@ -2193,6 +2208,7 @@ class GameEngine {
   }
 
   void _offerChoices({Set<String> exclude = const {}}) {
+    if (deck != null) return dealHand(exclude: exclude);
     if (unifiedModules) {
       _offerModuleChoices(exclude: exclude);
       return;
@@ -2291,7 +2307,9 @@ class GameEngine {
   void chooseUpgrade(String id) {
     if (finished || !choices.any((c) => c.id == id)) return;
     final choice = choices.firstWhere((c) => c.id == id);
-    if (choice.specialization) {
+    if (_playCard(id)) {
+      // joined, changed or fused a part, or a new habit (run_deck.dart)
+    } else if (choice.specialization) {
       return; // v12.17: the old main-gun branch cards no longer exist
     } else if (id.startsWith('merge:')) {
       _beginMerge(id.substring(6));
@@ -2371,7 +2389,7 @@ class GameEngine {
           pickupNotice = '선체 20% 회복';
         case 1:
           _attractCrystals();
-          pickupNotice = '자석 · 주변 경험치 회수';
+          pickupNotice = deck != null ? '사료 냄새다냥!' : '자석 · 주변 경험치 회수';
           magnetPulse = 1.1;
         case 2:
           for (final e in enemies) {
@@ -2392,6 +2410,15 @@ class GameEngine {
         case 9:
           // Mid-boss supply: both drop weapons grow, the hull is patched and
           // every gem on screen flies in.
+          if (deck != null) {
+            dropGrowthStep('gun');
+            hp = math.min(maxHp, hp + maxHp * .25);
+            _attractCrystals();
+            magnetPulse = 1.1;
+            deck!.boxes++;
+            pickupNotice = '보급 상자다냥!';
+            continue;
+          }
           final gun = dropGrowthStep('gun');
           final missile = nextMissileGrowth;
           final fish = missile != null && dropGrowthStep(missile);
@@ -2410,6 +2437,14 @@ class GameEngine {
           _mainPickup(2);
         case 3:
           chests++;
+          if (deck != null) {
+            // the last boss has no use for more cards
+            hp = math.min(maxHp, hp + maxHp * .2);
+            if (_bossWave < requiredBosses) deck!.boxes++;
+            pickupNotice = '보급 상자다냥!';
+            _event('level');
+            continue;
+          }
           final ready = upgrades.keys.where(canEvolve).toList();
           if (ready.length > 1) {
             choices = [

@@ -106,7 +106,7 @@ class _BattleHudState extends State<BattleHud> {
                           life: _hp,
                           lost: _life,
                           hurt: g.hurtFlash,
-                          card: (g.xp / g.xpNeeded).clamp(0.0, 1.0),
+                          card: g.cardGauge,
                           boss: g.boss == null ? null : _bossHp,
                           bossLost: _boss,
                           bossIn: _bossIn,
@@ -118,8 +118,8 @@ class _BattleHudState extends State<BattleHud> {
                   ),
                   told(
                     message('{0} · {1}', [
-                      '경험치',
-                      'Lv.${g.level} · XP ${(g.xp / g.xpNeeded * 100).clamp(0, 100).floor()}%',
+                      '다음 카드',
+                      '${(g.cardGauge * 100).floor()}%',
                     ]),
                     const Rect.fromLTWH(3, 1, 129, 5),
                     const Key('combat-xp'),

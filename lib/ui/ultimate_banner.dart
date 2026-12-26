@@ -6,8 +6,13 @@ import 'sky_text.dart';
 
 /// The name of an ultimate, stamped on the slowed-down battle. [t] runs 1 → 0.
 class UltimateBanner extends StatelessWidget {
-  const UltimateBanner({super.key, required this.name, required this.t});
-  final String name;
+  const UltimateBanner({
+    super.key,
+    required this.name,
+    required this.t,
+    this.over = '궁극 변신!',
+  });
+  final String name, over;
   final double t;
 
   @override
@@ -22,7 +27,7 @@ class UltimateBanner extends StatelessWidget {
           offset: Offset(0, landing ? -3 * Dots.cell : 0),
           child: SkyTitle(
             name,
-            over: '궁극 변신!',
+            over: over,
             color: landing ? Kraft.white : Kraft.cheeseLit,
           ),
         ),

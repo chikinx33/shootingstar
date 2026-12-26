@@ -90,6 +90,7 @@ extension BattleResolution on GameEngine {
           normal * math.sin(p * math.pi) * mote.bend;
       if (p >= 1) {
         xp += mote.value;
+        _gainKibble(mote.value * .035);
         absorbingCrystals.removeAt(i);
         visuals.emit(
           CombatCueKind.pickup,
@@ -171,7 +172,7 @@ extension BattleResolution on GameEngine {
   void _finishVictory() {
     // XP already carried by a collected magnet still counts in result growth;
     // there is no remaining combat in which to use another draft selection.
-    while (xp >= xpNeeded && xpNeeded > 0) {
+    while (deck == null && xp >= xpNeeded && xpNeeded > 0) {
       xp -= xpNeeded;
       level++;
       xpNeeded = GameEngine.growthCost(level);

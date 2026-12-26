@@ -83,10 +83,7 @@ class HangarPainter extends CustomPainter {
     required this.night,
   }) : hull = profile.selectedShip.clamp(0, 2),
        hidden = ShipSpriteArt.hiddenFor(profile.moduleLoadout),
-       sets = {
-         for (final s in CatGearSlot.values)
-           s.name: profile.catGear.equippedIn(s)?.set ?? '',
-       },
+       sets = setsOf(profile),
        super(repaint: state.changes);
   final HangarState state;
   final HangarLayout layout;
@@ -96,7 +93,8 @@ class HangarPainter extends CustomPainter {
   final Set<String> hidden;
   final Map<String, String> sets;
 
-  static const _order = [
+  /// Every layer of the craft, from the back to the front.
+  static const order = [
     'missile_l', 'missile_r', 'wing_l', 'wing_r', 'flame_base', 'base', //
     'flame_l', 'flame_r', 'engine_l', 'engine_r', 'gun_l', 'gun_r', 'nose',
     'armor', 'canopy', 'shield', 'rear_gun',
@@ -110,6 +108,26 @@ class HangarPainter extends CustomPainter {
     'engine_r': 'engines',
   };
   static const _stock = ['sunshine', 'night', 'bloom'];
+
+  /// The picture of a layer; gear looks like the set it is from.
+  static String layerName(
+    int hull,
+    String id,
+    Map<String, String> sets,
+    int beat,
+  ) {
+    if (_gear[id] case final slot?) {
+      final set = sets[slot] ?? '';
+      return '$hull-$id@${set.isEmpty ? _stock[hull] : set}';
+    }
+    return id.startsWith('flame') ? '$hull-$id#${beat % 4}' : '$hull-$id';
+  }
+
+  /// The set each fitted piece of gear belongs to.
+  static Map<String, String> setsOf(Profile p) => {
+    for (final s in CatGearSlot.values)
+      s.name: p.catGear.equippedIn(s)?.set ?? '',
+  };
 
   static final _sharp = Paint()
     ..filterQuality = FilterQuality.none
@@ -183,15 +201,9 @@ class HangarPainter extends CustomPainter {
     final push = state.push.value;
     final x = layout.craft.dx + push.dx.roundToDouble();
     final y = layout.craft.dy + dy + push.dy.roundToDouble();
-    for (final id in _order) {
+    for (final id in order) {
       if (hidden.contains(id)) continue;
-      var name = '$hull-$id';
-      if (_gear[id] case final slot?) {
-        final set = sets[slot]!;
-        name = '$name@${set.isEmpty ? _stock[hull] : set}';
-      } else if (id.startsWith('flame')) {
-        name = '$name#${beat % 4}';
-      }
+      final name = layerName(hull, id, sets, beat);
       var lx = x, ly = y;
       Paint? paint;
       final side = id.endsWith('_l') ? -1.0 : (id.endsWith('_r') ? 1.0 : 0.0);

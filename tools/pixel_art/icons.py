@@ -923,49 +923,253 @@ def _(s):
     paw(s, 0, 2.6, 'W')
 
 
-# ---------------------------------------------------------------- 카드 틀 (창은 13×13칸 이상 비운다)
-def frame(name, c, hi, lo, gem, deco=None):
-    s = S(42, 53, 21, 26.5)
-    m = s.box(-20, -25, 20, 25.5) & ~s.box(-15, -19, 15, 20)
-    s.part(m, c, (s.X < -18, hi), (s.Y < -23, hi), (s.X > 18, lo), (s.Y > 23, lo))
-    s.part(s.box(-17, -21, 17, 22) & ~s.box(-15, -19, 15, 20), lo, ink=False)
-    for x in (-19, 19):
-        for y in (-23.5, 23.5):
-            s.part(s.box(x - 2, y - 2, x + 2, y + 2), hi)
-    if deco:
-        deco(s)
-    s.part(s.poly((0, -26.5), (4, -22.5), (0, -18.5), (-4, -22.5)), gem, (s.X + s.Y < -23.5, 'U'))
-    s.a[s.box(-15, -19, 15, 20) & (s.a == 'K') & s.box(-14, -17, 14, 19)] = '.'
-    ART['cards_v13/' + name] = s.a
+# ---------------------------------------------------------------- 개조·습성 카드 그림 (v15.6)
+def arrow(s, pts, c='R', lo='r', w=1.5, head=4.2):
+    """점들을 잇는 굵은 화살표."""
+    m = np.zeros_like(s.a, dtype=bool)
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = int(max(abs(x1 - x0), abs(y1 - y0)) * 2) + 1
+        for i in range(n + 1):
+            m |= s.ell(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w)
+    (x0, y0), (x1, y1) = pts[-2:]
+    a = math.atan2(y1 - y0, x1 - x0)
+    tip = (x1 + math.cos(a) * head, y1 + math.sin(a) * head)
+    side = [(x1 + math.cos(a + q) * head, y1 + math.sin(a + q) * head) for q in (2.0, -2.0)]
+    m |= s.poly(tip, *side)
+    s.part(m, c, (s.Y > max(y0, y1), lo))
 
 
-def _vine(s):
-    for x in (-18, 18):
-        for y in range(-16, 18, 7):
-            s.part(s.ell(x, y, 2.6, 2), 'F', (s.Y < y, 'E'))
+def flame(s, x, y, k=1.0):
+    s.part(s.poly((x - 6 * k, y + 5 * k), (x - 5 * k, y - 1 * k), (x - 2 * k, y - 3 * k), (x, y - 9 * k), (x + 3 * k, y - 4 * k),
+                  (x + 5 * k, y - 5 * k), (x + 6 * k, y + 4 * k), (x + 3 * k, y + 8 * k), (x - 3 * k, y + 8 * k)), 'O', (s.Y > y + 5 * k, 'R'))
+    s.part(s.ell(x, y + 4 * k, 3 * k, 3.6 * k), '1', (s.Y > y + 5 * k, '2'), ink=False)
 
 
-def _fire(s):
-    for x in (-18, 18):
-        for y in range(-14, 20, 8):
-            s.part(s.poly((x - 2.6, y + 3), (x + 2.6, y + 3), (x, y - 4)), 'O', (s.Y > y, '1'))
+def heart(s, x, y, k=1.0, c='R', hi='H', lo='r'):
+    s.part(s.ell(x - 3 * k, y - 2 * k, 3.6 * k) | s.ell(x + 3 * k, y - 2 * k, 3.6 * k)
+           | s.poly((x - 6.4 * k, y - .6 * k), (x + 6.4 * k, y - .6 * k), (x, y + 6.6 * k)), c,
+           (s.X + s.Y < x + y - 5 * k, hi), (s.X + s.Y > x + y + 4.5 * k, lo))
 
 
-def _wing(s):
+def cathead(s, x, y, c='O', hi='Y', lo='D', eyes=True):
     for q in (-1, 1):
-        s.part(s.poly((q * 6, -25), (q * 18, -26), (q * 14, -21), (q * 6, -20)), '2')
-        s.part(s.box(min(q * 16, q * 20), 4, max(q * 16, q * 20), 16), 'l', (s.Y < 8, 'S'))
+        s.part(s.poly((x + q * 6, y - 1), (x + q * 6, y - 8), (x + q * 1.4, y - 4)), c)
+        s.part(s.box(x + q * 4 - .6, y - 5, x + q * 4 + .6, y - 3.4), 'P', ink=False)
+    s.part(s.ell(x, y, 6.6, 5.2), c, (s.Y < y - 3, hi), (s.Y > y + 3, lo))
+    s.part(s.ell(x, y + 2.2, 3, 2), 'W', ink=False)
+    if eyes:
+        for q in (-1, 1):
+            s.part(s.box(x + q * 3 - .6, y - 1.4, x + q * 3 + .6, y + .6), 'K', ink=False)
+    s.part(s.box(x - .6, y + .6, x + .6, y + 1.6), 'p', ink=False)
 
 
-def _stars(s):
-    for x in (-18, 18):
-        for y in (-10, 2, 14):
-            star(s, x, y, 3.4)
+@icon('cards_v13/mod_more')
+def _(s):
+    for x, y in ((-5, 4), (5, 4)):
+        s.part(s.ell(x, y, 4), 'T', (s.X - x + s.Y - y < -2, '2'), (s.X - x + s.Y - y > 3, 't'))
+    s.part(s.box(-1.6, -9, 1.6, 0) | s.box(-5, -6, 5, -3), 'F', (s.X < -2, 'E'), (s.Y > -4, 'f'))
 
 
-frame('frame_1', 'n', 'E', 'V', 'E')
-frame('frame_2', 'l', 'S', 'a', 'S')
-frame('frame_3', 'f', 'F', 'g', 'T', _vine)
-frame('frame_4', 'R', 'H', 'r', 'R', _fire)
-frame('frame_5', 'T', '2', 't', 'S', _wing)
-frame('frame_6', 'A', 'P', 'u', 'A', _stars)
+@icon('cards_v13/mod_big')
+def _(s):
+    s.part(s.ell(-6, 6, 3), 'T', (s.X + s.Y < -1.4, '2'))
+    s.part(s.ell(3, -2, 6.4), 'T', (s.X + s.Y < -3, '2'), (s.X + s.Y > 6, 't'))
+
+
+@icon('cards_v13/mod_fast')
+def _(s):
+    for y, c, lo in ((-5, '1', 'T'), (0, 'Y', 'O'), (5, 'O', 'D')):
+        s.part(s.poly((-7, y + 3), (0, y - 4), (7, y + 3), (7, y + 6), (0, y), (-7, y + 6)), c, (s.X > 1, lo))
+
+
+@icon('cards_v13/mod_pierce')
+def _(s):
+    s.part(s.ell(0, 1, 3.4, 8) & ~s.ell(0, 1, 1.4, 5.4), 'C', (s.X < -1.6, 'S'))
+    arrow(s, [(-8, 1), (4, 1)])
+
+
+@icon('cards_v13/mod_bounce')
+def _(s):
+    s.part(s.box(-9, 7, 9, 9), 'n', (s.Y < 8, 'E'))
+    arrow(s, [(-8, -5), (-3, 4), (1, -3), (5, -6)], w=1.2)
+    s.win(-5, 5, 'T_T')
+
+
+@icon('cards_v13/mod_home')
+def _(s):
+    m = s.ell(3, -3, 6.6) & ~s.ell(3, -3, 4.2)
+    s.part(m, 'R', (s.Y < -5, 'H'))
+    s.part(s.ell(3, -3, 1.6), 'R')
+    s.part(s.ell(-7, 8, 2) | s.ell(-7.4, 3.6, 1.4) | s.ell(-6, .4, 1.2), 'T', (s.Y < 3, '2'))
+
+
+@icon('cards_v13/mod_split')
+def _(s):
+    for x, y in ((-7, -4), (0, -7), (7, -4)):
+        s.part(s.ell(x, y, 2.6), 'T', (s.X - x + s.Y - y < -1, '2'))
+    s.part(s.ell(0, 6, 3.6), 'O', (s.X + s.Y < 4, 'Y'))
+    s.win(0, 0, '1___1___1 _1__1__1_ __1_1_1__')
+
+
+@icon('cards_v13/mod_back')
+def _(s):
+    arrow(s, [(-5, 8), (-5, -2), (-3, -6), (1, -7.4), (4, -5), (5, -1), (5, 3)], 'C', 'c')
+
+
+@icon('cards_v13/mod_hot')
+def _(s):
+    flame(s, 0, 0)
+
+
+@icon('cards_v13/mod_cold')
+def _(s):
+    m = np.zeros_like(s.a, dtype=bool)
+    for i in range(3):
+        a = i * math.pi / 3 + math.pi / 2
+        for q in range(-8, 9):
+            m |= s.ell(math.cos(a) * q, math.sin(a) * q, .9)
+        for e in (-1, 1):
+            for t in (-.8, .8):
+                for q in range(3):
+                    m |= s.ell(math.cos(a) * e * 4.6 + math.cos(a + t + (math.pi if e < 0 else 0)) * q,
+                               math.sin(a) * e * 4.6 + math.sin(a + t + (math.pi if e < 0 else 0)) * q, .8)
+    s.part(m, 'S', (s.Y > 3, 'C'))
+
+
+@icon('cards_v13/mod_fifth')
+def _(s):
+    for x in (-7, -2.4, 2.4, 7):
+        s.part(s.ell(x, 7, 1.7), 'T', (s.Y < 6.4, '2'))
+    star(s, 0, -2, 7.4, 'O', 'Y', 'D')
+
+
+def kibble(s, x, y, k=1.0):
+    """건사료: 네 귀 달린 갈색 알."""
+    m = s.box(x - 3 * k, y - 1.6 * k, x + 3 * k, y + 1.6 * k)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            m |= s.ell(x + a * 3.2 * k, y + b * 1.7 * k, 2 * k)
+    s.part(m, 'G', (s.Y < y - 1.6 * k, 'Y'), (s.Y > y + 1.6 * k, 'g'))
+
+
+@icon('cards_v13/mod_fetch')
+def _(s):
+    kibble(s, -3, 3, 1.1)
+    kibble(s, 4, -4, 1.0)
+
+
+@icon('cards_v13/kibble', w=13, h=11)
+def _(s):
+    kibble(s, 0, 0, 1)
+
+
+@icon('cards_v13/hab_wiggle', w=22, h=22)
+def _(s):
+    s.part(s.poly((-1, -4), (-2, -9), (3, -10), (4, -8), (1, -6), (2, -3)), 'O', (s.Y < -8, 'Y'))
+    s.part(s.ell(0, 3, 8, 6.6), 'O', (s.Y < -1, 'Y'), (s.Y > 7, 'D'))
+    s.part(s.ell(-5, 8, 2.6, 1.8) | s.ell(5, 8, 2.6, 1.8), 'W')
+    for x in (-10, 10):
+        s.part(s.box(x - .6, -1, x + .6, 4), '1', ink=False)
+
+
+@icon('cards_v13/hab_hunt', w=22, h=22)
+def _(s):
+    cathead(s, -3, 4)
+    for x in (3, 6, 9):
+        s.part(s.poly((x, -9), (x + 1.8, -8), (x - 2.4, 1), (x - 3.4, 0)), 'R', (s.Y < -5, 'H'), ink=False)
+
+
+@icon('cards_v13/hab_liquid', w=22, h=22)
+def _(s):
+    s.part(s.ell(0, 6, 10, 3.6), 'O', (s.Y < 4, 'Y'), (s.Y > 7.4, 'D'))
+    cathead(s, 0, 0)
+
+
+@icon('cards_v13/hab_groom', w=22, h=22)
+def _(s):
+    cathead(s, -2, 3)
+    s.part(s.ell(-2, 7.4, 1.4, 1.8), 'P', ink=False)
+    heart(s, 6, -6, .62)
+
+
+@icon('cards_v13/hab_high', w=22, h=24)
+def _(s):
+    s.part(s.box(-1.6, 1, 1.6, 10), 'G', ((s.Y.astype(int) % 2) == 0, 'g'))
+    s.part(s.box(-8, 9, 8, 11), 'l', (s.Y < 10, 'S'))
+    s.part(s.box(-8, 1, 8, 4), 'l', (s.Y < 2, 'S'))
+    cathead(s, 0, -3)
+
+
+@icon('cards_v13/hab_push', w=22, h=22)
+def _(s):
+    s.part(s.poly((-1, -4), (8, -1), (5, 8), (-1, 6)), 'D', (s.X + s.Y < 1, 'O'), (s.X > 6, 'd'))
+    s.part(s.ell(3, -6, 3.4) | s.ell(7.6, -5, 2.6), 'F', (s.Y < -7, 'E'))
+    s.part(s.ell(-6, 0, 3.6, 3), 'O', (s.Y < -1, 'Y'))
+    s.part(s.box(-11, -1.6, -7, 2), 'O')
+    s.win(-6, 9, '1_1___1')
+
+
+@icon('cards_v13/hab_loaf', w=22, h=22)
+def _(s):
+    s.part(s.ell(0, 5, 10, 4.6) | s.box(-9, 3, 9, 9), 'G', (s.Y < 3, 'Y'), (s.Y > 7.4, 'g'))
+    cathead(s, 0, -1)
+
+
+@icon('cards_v13/hab_thanks', w=22, h=22)
+def _(s):
+    s.part(s.box(-8, 0, 8, 9), 'l', (s.X < -5, 'L'), (s.X > 5, 'a'))
+    s.part(s.box(-9, -4, 9, 0), 'L', (s.Y < -3, 'S'))
+    s.part(s.box(-1.6, -4, 1.6, 9), 'R', ink=False)
+    heart(s, 0, -6, .7)
+
+
+@icon('cards_v13/hab_scratch', w=22, h=22)
+def _(s):
+    s.part(s.box(-4, -9, 4, 7), 'G', ((s.Y.astype(int) % 3) == 0, 'g'), (s.X < -2, 'Y'))
+    s.part(s.box(-9, 7, 9, 10), 'l', (s.Y < 8, 'S'))
+    for x in (-2, 1, 4):
+        for i in range(6):
+            s.part(s.ell(x + i * .5, -5 + i * 1.6, .7), 'K', ink=False)
+
+
+@icon('cards_v13/hab_belly', w=22, h=24)
+def _(s):
+    s.part(s.ell(0, 5, 9, 6), 'O', (s.X < -6, 'Y'), (s.X > 6, 'D'))
+    s.part(s.ell(0, 6, 6, 4.6), 'W', ink=False)
+    heart(s, 0, 6.4, .6)
+    cathead(s, 0, -3.6)
+
+# 부품 카드 그림
+@icon('cards_v13/part_paw', w=22, h=22)
+def _(s):
+    s.part(s.ell(0, 4, 6.4, 5), 'O', (s.Y < 1, 'Y'), (s.Y > 7, 'D'))
+    s.part(s.ell(0, 4.6, 3.4, 2.4), 'P', (s.Y > 5.6, 'p'), ink=False)
+    for x, y in ((-7.4, -2), (-2.8, -6), (2.8, -6), (7.4, -2)):
+        s.part(s.ell(x, y, 2.6, 3), 'O', (s.Y < y - 1, 'Y'))
+        s.part(s.ell(x, y + .4, 1.2, 1.4), 'P', ink=False)
+
+
+@icon('cards_v13/part_yarn', w=22, h=22)
+def _(s):
+    s.part(s.ell(0, -1, 8.6), 'M', ((s.X + s.Y) < -7, 'P'), ((s.X + s.Y) > 6, 'm'))
+    for q in (-5, -1.6, 1.8, 5.2):
+        for i in range(-6, 7):
+            x, y = i, q + i * .5
+            if x * x + (y + 1) ** 2 < 52:
+                s.part(s.ell(x, y, .6), 'P' if q < 1 else 'm', ink=False)
+    s.part(s.ell(7, 8.4, 2.6, 1) | s.ell(2.6, 8.8, 2.4, .8), 'M')
+
+
+@icon('cards_v13/part_fish', w=26, h=20)
+def _(s):
+    s.part(s.poly((6, 0), (12, -6), (11, 0), (12, 6)), 'a', (s.Y < 0, 'l'))
+    s.part(s.ell(-2, 0, 9.4, 5), 'l', (s.Y > 1, 'W'), (s.Y < -3, 'a'))
+    for x in (-3, 0, 3, 6):
+        s.part(s.box(x - .6, -4, x + .4, -.4) & s.ell(-2, 0, 8.6, 4.4), 'N', ink=False)
+    s.part(s.ell(-7.4, -.6, 1.1), 'K', ink=False)
+    s.part(s.poly((-2, 4), (2, 4), (1, 7)), 'a')
+
+
+@icon('cards_v13/burst', w=26, h=26)
+def _(s):
+    burst(s, 0, 0, 12.6, 'T', '2', 11)
