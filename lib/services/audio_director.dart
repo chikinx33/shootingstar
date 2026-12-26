@@ -151,6 +151,9 @@ class AudioDirector {
   static const aliases = {
     'lightning': 'skill-electric',
     'explode': 'explosion',
+    'pounce': 'skill-blade',
+    'bite': 'impact',
+    'swat': 'synergy',
   };
   // Continuous weapons / hits / pickups cannot consume alert voices 4 and 5.
   static const specs = <String, SoundSpec>{

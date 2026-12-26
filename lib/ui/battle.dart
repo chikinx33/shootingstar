@@ -137,11 +137,26 @@ class _BattleScreenState extends State<BattleScreen>
       game.paused ||
       game.choices.isNotEmpty ||
       game.finished;
-  bool get slowMotion =>
-      !widget.presentationAutoplay &&
-      !controlsLocked &&
-      _pointer == null &&
-      _keys.isEmpty;
+  bool get _held =>
+      widget.presentationAutoplay ||
+      controlsLocked ||
+      _pointer != null ||
+      _keys.isNotEmpty;
+
+  /// The flight waits for a finger it has not had yet, or that a card, a
+  /// pause or a scene took away. Lifting it on purpose is a crouch instead.
+  bool _waiting = true;
+
+  double _pace(double real) => game.screenMode
+      ? game.catClock(
+          real,
+          held: _held,
+          waiting: _waiting && !_held,
+          long: p.controls.longCrouch,
+        )
+      : _held
+      ? 1
+      : CatPounce.waitPace;
 
   @override
   void initState() {
@@ -311,7 +326,7 @@ class _BattleScreenState extends State<BattleScreen>
       } else if (dev == null) {
         final realStep = dt.clamp(0.0, .05);
         game.update(
-          realStep * (slowMotion ? .05 : 1),
+          realStep * _pace(realStep),
           presentationDelta: realStep,
         );
       } else {
@@ -319,7 +334,7 @@ class _BattleScreenState extends State<BattleScreen>
         final steps = dev.speed.ceil().clamp(1, 4);
         for (var i = 0; i < steps && !blocked; i++) {
           game.update(
-            scaled / steps * (slowMotion ? .05 : 1),
+            scaled / steps * _pace(dt.clamp(0.0, .04) / steps),
             presentationDelta: dt.clamp(0.0, .04) / steps,
           );
           if (dev.autoChoose && game.choices.isNotEmpty) {
@@ -375,6 +390,7 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   void _clearInput() {
+    _waiting = true;
     _keys.clear();
     _anchor = null;
     _stick = null;
@@ -384,6 +400,24 @@ class _BattleScreenState extends State<BattleScreen>
     _dragFinger = null;
     _dragCat = null;
   }
+
+  /// The finger went up: the cat crouches. In drag steering a quick tap has
+  /// no slide in it, so it is the pounce.
+  void _lift(Offset local, double width) {
+    final tap =
+        _dragSteer &&
+        _tapFrom != null &&
+        _wall - _tapAt < .22 &&
+        (local - _tapFrom!).distance < 14;
+    _clearInput();
+    _waiting = false;
+    if (!tap) return;
+    final view = local * (420 / width);
+    game.pounceTo(game.screenToField(view), touched: game.camera + view);
+  }
+
+  double _tapAt = 0;
+  Offset? _tapFrom;
 
   bool get _followTouch => p.controls.followTouch && game.screenMode;
   bool get _dragSteer => !p.controls.followTouch && game.screenMode;
@@ -498,6 +532,7 @@ class _BattleScreenState extends State<BattleScreen>
       _clearInput();
       return KeyEventResult.handled;
     }
+    _waiting = false;
     if (event is KeyUpEvent) {
       _keys.remove(key);
     } else {
@@ -607,15 +642,28 @@ class _BattleScreenState extends State<BattleScreen>
                                   }
                                   _focus.requestFocus();
                                   _pointer = e.pointer;
+                                  final back = !_waiting;
+                                  _waiting = false;
                                   if (_followTouch) {
                                     _follow(
                                       e.localPosition,
                                       bounds.maxWidth,
                                       e.kind,
                                     );
+                                    if (back) {
+                                      game.pounceTo(
+                                        game.steerTarget!,
+                                        touched:
+                                            game.camera +
+                                            e.localPosition *
+                                                (420 / bounds.maxWidth),
+                                      );
+                                    }
                                     return;
                                   }
                                   if (_dragSteer) {
+                                    _tapAt = _wall;
+                                    _tapFrom = back ? e.localPosition : null;
                                     _dragFinger = e.localPosition;
                                     _dragCat = game.position;
                                     game.steerTarget = game.position;
@@ -664,17 +712,20 @@ class _BattleScreenState extends State<BattleScreen>
                                 },
                                 onPointerUp: (e) {
                                   if (e.pointer == _pointer) {
-                                    _clearInput();
+                                    _lift(e.localPosition, bounds.maxWidth);
                                   }
                                 },
                                 onPointerCancel: (e) {
                                   if (e.pointer == _pointer) {
                                     _clearInput();
+                                    _waiting = false;
                                   }
                                 },
                                 child: MouseRegion(
                                   onExit: (_) {
-                                    if (_pointer != null) _clearInput();
+                                    if (_pointer == null) return;
+                                    _clearInput();
+                                    _waiting = false;
                                   },
                                   child: Semantics(
                                     label: tr('전투 영역'),
@@ -685,6 +736,7 @@ class _BattleScreenState extends State<BattleScreen>
                                           game,
                                           reducedEffects: p.reducedEffects,
                                           hideHero: _intro,
+                                          mirrored: p.controls.leftActions,
                                           showHitCore:
                                               _pointer != null ||
                                               _keys.isNotEmpty,
@@ -808,6 +860,9 @@ class _BattleScreenState extends State<BattleScreen>
                                             setState(() {
                                               game.activateCommonUltimate();
                                               _clearInput();
+                                              // the thumb was on the button
+                                              _waiting = false;
+                                              game.crouch = 1;
                                             });
                                             _focus.requestFocus();
                                           },

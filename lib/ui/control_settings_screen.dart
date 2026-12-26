@@ -31,6 +31,7 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
     int? deadZone,
     bool? leftActions,
     bool? followTouch,
+    bool? longCrouch,
   }) {
     final c = p.controls;
     p.updateControls(
@@ -39,6 +40,7 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
         deadZone: deadZone ?? c.deadZone,
         leftActions: leftActions ?? c.leftActions,
         followTouch: followTouch ?? c.followTouch,
+        longCrouch: longCrouch ?? c.longCrouch,
       ),
     );
     setState(() {
@@ -70,7 +72,8 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
       RuleLine(GameIcons.speed, '드래그 이동: 민 만큼만 움직이고 멈추면 멈춤'),
       RuleLine(GameIcons.fastForward, '드래그 속도: 손가락 이동의 0.9 · 1.15 · 1.4배'),
       RuleLine(GameIcons.bolt, '능력 버튼: 항성포·파일럿 능력의 위치'),
-      RuleLine(GameIcons.hourglass, '손을 떼면 전투 시간이 5%로 느려짐'),
+      RuleLine(GameIcons.hourglass, '손 떼기: 웅크리며 잠깐 느려짐'),
+      RuleLine(GameIcons.launch, '다른 곳 누르기: 그 자리로 덮침'),
       RuleLine(GameIcons.check, '어느 방식이든 속도·공격·보상은 같음'),
     ],
   );
@@ -182,18 +185,43 @@ class _ControlSettingsScreenState extends State<ControlSettingsScreen> {
               ),
             ),
             gap(10),
-            GameChoiceRow(
-              label: '능력 버튼 위치',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GameCompactChoice(
-                  title: '오른쪽',
-                  selected: !c.leftActions,
-                  onPressed: audible(() => update(leftActions: false)),
+                Expanded(
+                  child: GameChoiceRow(
+                    label: '웅크리기',
+                    children: [
+                      GameCompactChoice(
+                        title: '보통',
+                        selected: !c.longCrouch,
+                        onPressed: audible(() => update(longCrouch: false)),
+                      ),
+                      GameCompactChoice(
+                        title: '길게',
+                        selected: c.longCrouch,
+                        onPressed: audible(() => update(longCrouch: true)),
+                      ),
+                    ],
+                  ),
                 ),
-                GameCompactChoice(
-                  title: '왼쪽',
-                  selected: c.leftActions,
-                  onPressed: audible(() => update(leftActions: true)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GameChoiceRow(
+                    label: '능력 버튼 위치',
+                    children: [
+                      GameCompactChoice(
+                        title: '오른쪽',
+                        selected: !c.leftActions,
+                        onPressed: audible(() => update(leftActions: false)),
+                      ),
+                      GameCompactChoice(
+                        title: '왼쪽',
+                        selected: c.leftActions,
+                        onPressed: audible(() => update(leftActions: true)),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

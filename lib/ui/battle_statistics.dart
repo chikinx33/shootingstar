@@ -310,6 +310,7 @@ String damageSourceLabel(
     'module-rear': '후방 방어포',
     'module-ground': '지상 폭격창',
     'swat': '받아친 털실',
+    'pounce': '덮치기',
     'pet': '펫 지원',
     'bomb': '전장 폭탄',
     'status': '지속 상태 피해',

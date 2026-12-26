@@ -514,6 +514,9 @@ HUD = {                                                          # 전투 화면
     'hud-paw': '____KKK_KKK____ ___KTTTKTTTK___ _KKKTTTKTTTKKK_ KTTKTTTKTTTKTTK KTTTKKKKKKKTTTK KTTTKTTTTTKTTTK _KKKTTTTTTTKKK_ __KTTTTTTTTTK__ __KTTTTTTTTTK__ __KTTTTTTTTtK__ ___KTTtttTtK___ ____KKKKKKK____',
     'hud-paw-lit': '____KKK_KKK____ ___KWW1KWW1K___ _KKKW11KW11KKK_ KWWK111K111KWWK KW11KKKKKKKW11K KTTTKWW11TKTTTK _KKKWW1111TKKK_ __KWW111111TK__ __KW1111111TK__ __K111111TTTK__ ___K1TTTTTTK___ ____KKKKKKK____',
     'hud-paw-hollow': '____KKK_KKK____ ___KnnnKnnnK___ _KKKnnnKnnnKKK_ KnnKnnnKnnnKnnK KnnnKKKKKKKnnnK KnnnKnnnnnKnnnK _KKKnnnnnnnKKK_ __KnnnnnnnnnK__ __KnnnnnnnnnK__ __KnnnnnnnnnK__ ___KnnnnnnnK___ ____KKKKKKK____',
+    'pounce': '__K_K_K__ _KOKOKOK_ _KOKOKOK_ __KKKKK__ _KOOOOOK_ _KOOOOOK_ __KOOOK__ ___KKK___',
+    'pounce-lit': '__K_K_K__ _KWKWKWK_ _KWKWKWK_ __KKKKK__ _KWWWWWK_ _KWWWWWK_ __KWWWK__ ___KKK___',
+    'pounce-empty': '__K_K_K__ _KnKnKnK_ _KnKnKnK_ __KKKKK__ _KnnnnnK_ _KnnnnnK_ __KnnnK__ ___KKK___',
     'hud-pause': 'KKKKK_KKKKK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KwwwK_KwwwK KKKKK_KKKKK',
 }
 

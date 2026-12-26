@@ -29,11 +29,6 @@ Offset steer(GameEngine g) {
   for (final k in g.keeps) {
     if (k.state == KeepState.falling) want = k.position;
   }
-  for (final y in g.yarns) {
-    if (!y.back && (y.position - g.position).distance < 110) {
-      want = y.position;
-    }
-  }
   if (want == null) {
     var best = double.infinity;
     for (final e in g.enemies) {
@@ -62,6 +57,13 @@ Offset steer(GameEngine g) {
       for (final t in const [.05, .15, .3, .45]) {
         final d = (s.position + s.velocity * t - p).distance;
         if (d < 30) c += (30 - d) * .5;
+      }
+    }
+    for (final y in g.yarns) {
+      if (y.back) continue;
+      for (final t in const [.0, .2, .4]) {
+        final d = (y.position + y.velocity * t - p).distance;
+        if (d < 48) c += (48 - d) * .5;
       }
     }
     for (final z in g.zones) {
@@ -93,6 +95,31 @@ Offset steer(GameEngine g) {
     }
   }
   return choice;
+}
+
+/// What a player pounces on: a thief with its loot, yarn, a robot's guard, a
+/// foe right in the face. Never as fast as a machine could.
+Offset? prey(GameEngine g) {
+  Offset? best;
+  var worth = 0.0;
+  void look(Offset at, double value) {
+    final d = (at - g.position).distance;
+    if (d < CatPounce.least || d > CatPounce.reach || value <= worth) return;
+    worth = value;
+    best = at;
+  }
+
+  for (final y in g.yarns) {
+    if (!y.back) look(y.position, 2);
+  }
+  for (final e in g.enemies) {
+    if (e.hp <= 0 || e.retired) continue;
+    if (e.job == FoeJob.thief && e.step == 2) look(e.position, 4);
+    if (e.job == FoeJob.thief && e.step == 1) look(e.position, 3);
+    if (e.job == FoeJob.robot && g.robotGuards(e)) look(e.position, 1);
+    if (e.worn != null) look(e.position, 1);
+  }
+  return best;
 }
 
 Future<Map<String, Object>> flight(
@@ -127,6 +154,7 @@ Future<Map<String, Object>> flight(
   var clock = 0.0, calm = 0, calmFoes = 0;
   final bosses = <String>[];
   double? bossAt;
+  var rested = 0.0;
   for (var t = 0.0; t < 600 && !g.finished; t += 1 / 30) {
     if (g.choices.isNotEmpty) {
       final c = g.choices.toList()..sort((a, b) => a.id.compareTo(b.id));
@@ -134,6 +162,10 @@ Future<Map<String, Object>> flight(
       levels.add(g.elapsed.round());
     }
     g.steerTarget = steer(g);
+    if (clock > rested) {
+      final at = prey(g);
+      if (at != null && g.pounceTo(at, touched: at)) rested = clock + 1.6;
+    }
     final before = g.hp;
     g.update(1 / 30);
     clock += 1 / 30;
@@ -183,7 +215,7 @@ Future<Map<String, Object>> flight(
     'shots': (shots / frames).toStringAsFixed(1),
     'most': most,
     'foes': (calmFoes / calm).toStringAsFixed(1),
-    'keeps': '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned}',
+    'keeps': '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned} pounce ${g.pouncesMade}',
     'drops': drops,
     'by': by,
     'lived': {

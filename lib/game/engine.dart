@@ -51,6 +51,7 @@ part 'growth_arms.dart';
 part 'gear_combat.dart';
 part 'foes.dart';
 part 'keeps.dart';
+part 'pounce.dart';
 part 'in_flight_assembly.dart';
 part 'chick_squad.dart';
 
@@ -379,10 +380,17 @@ class GameEngine {
   /// Seconds left of the hurry an alarm clock causes.
   double alarmTime = 0;
 
-  /// How far the wind carries the craft off the finger, and its own pace.
+  /// How far the wind carries the craft off the finger.
   Offset gust = Offset.zero;
-  double catPace = 0;
-  Offset? _lastCat;
+
+  /// The pounce ([CatPounce]): charges used up, where it is headed, what it
+  /// has bitten, the safe moment after it and the patience left to crouch.
+  double _pounceSpent = 0, pounceGrace = 0, crouch = 1;
+  Offset? _pounceGoal;
+  bool _crouched = false;
+  final _bitten = <Foe>{};
+  final pounceMarks = <PounceTrace>[];
+  int pouncesMade = 0;
 
   /// v12.9.4 follow-touch: a very slight glide (user 2026-10-25: "아주 살짝
   /// 관성", never the slow drift of old). Drag steering stays dead-exact.
@@ -1016,7 +1024,11 @@ class GameEngine {
         : gust == Offset.zero
         ? steerTarget
         : clampToField(steerTarget! + gust);
-    if (steer != null) {
+    _restPounce(dt);
+    if (pouncing) {
+      movement = _unit(_pounceGoal! - position);
+      _pounceStep(dt);
+    } else if (steer != null) {
       // Follow-touch steering: glide straight to the finger point without
       // overshoot (fast, but capped so it never teleports).
       final to = steer - position;

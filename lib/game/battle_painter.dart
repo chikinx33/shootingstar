@@ -33,11 +33,15 @@ class BattlePainter extends CustomPainter {
 
   /// v12.19 S2: shows the cat's small hit core while a finger steers.
   final bool showHitCore;
+
+  /// The ultimate's paw floats on the left, so the pounce paws go right.
+  final bool mirrored;
   BattlePainter(
     this.game, {
     this.reducedEffects = false,
     this.hideHero = false,
     this.showHitCore = false,
+    this.mirrored = false,
   }) : super(repaint: RasterAssets.revision);
 
   static const _booms = [9, 20, 42];
@@ -1823,10 +1827,7 @@ class BattlePainter extends CustomPainter {
     }
     // v12.16 구름's shadow clones fly beside the cat
     if (!hideHero && game.moduleLoadout != null && ShipSpriteArt.ready) {
-      for (final clone in game.clonePositions) {
-        if (!reducedEffects) {
-          PixelShots.disc(canvas, clone, 30, PixelShots.cyan, opacity: .35);
-        }
+      void copy(Offset clone, double opacity) {
         canvas.save();
         canvas.translate(clone.dx, clone.dy);
         canvas.scale(AircraftGeometry.combatScale * game.bareCraftScale);
@@ -1841,9 +1842,23 @@ class BattlePainter extends CustomPainter {
             ...game.detachedLayers,
           },
           assets: ShipSpriteArt.battleAssets,
-          opacity: .55,
+          opacity: opacity,
         );
         canvas.restore();
+      }
+
+      for (final clone in game.clonePositions) {
+        if (!reducedEffects) {
+          PixelShots.disc(canvas, clone, 30, PixelShots.cyan, opacity: .35);
+        }
+        copy(clone, .55);
+      }
+      // the streak of cats a pounce leaves behind
+      if (!reducedEffects) {
+        for (final m in game.pounceMarks) {
+          if (m.mark != PounceMark.ghost) continue;
+          copy(m.position, .5 * (1 - m.age / PounceTrace.life));
+        }
       }
     }
     final hero = ResolutionVfx.heroPosition(game);
@@ -1862,6 +1877,11 @@ class BattlePainter extends CustomPainter {
     }
     canvas.save();
     canvas.translate(hero.dx, hero.dy);
+    // crouching: down it goes, and the bottom wiggles
+    if (game.crouching && !reducedEffects) {
+      final side = (game.crouch * 11).floor().isEven ? 1 : -1;
+      canvas.translate(PixelStage.cell * side, PixelStage.cell * 2);
+    }
     canvas.scale(k);
     // v12.16 a part merging back: the craft soars (grows) while it locks on
     if (game.mergingPart != null) canvas.scale(game.mergeScale);
@@ -1953,6 +1973,7 @@ class BattlePainter extends CustomPainter {
       }
     }
     FieldPainter.over(canvas, game, reducedEffects);
+    if (!hideHero) FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
     if (!reducedEffects) {
       int drawn = 0;
       for (final p in game.sparks) {

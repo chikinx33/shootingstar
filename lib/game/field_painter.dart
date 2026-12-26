@@ -16,6 +16,12 @@ abstract final class FieldPainter {
   /// Under every plane: the roof, the mats and the spots that will hurt.
   static void under(Canvas c, GameEngine g, bool still) {
     if (!g.screenMode || !PixelStage.active) return;
+    if (g.crouching) {
+      c.drawRect(
+        g.screenRect.inflate(60),
+        Paint()..color = PixelStage.ink.withValues(alpha: .26),
+      );
+    }
     final bottom = g.screenOrigin + Offset(210, g.viewportHeight);
     PixelStage.sprite(
       c,
@@ -229,6 +235,75 @@ abstract final class FieldPainter {
         PixelStage.text(c, '$left', at - Offset(0, e.radius + 34), _alarm);
       default:
         break;
+    }
+  }
+
+  /// What the cat's own move shows: how far it can pounce while it crouches
+  /// (the dots go out as its patience does), the paws it has left, and the
+  /// scratches it leaves.
+  static void pounce(Canvas c, GameEngine g, bool still, bool mirrored) {
+    if (!g.screenMode || !PixelStage.active || g.resolvingBoss) return;
+    final at = g.position, r = g.screenRect;
+    if (g.crouching) {
+      const dots = 36;
+      final can = g.pounces >= 1;
+      final edge = Paint()
+        ..isAntiAlias = false
+        ..color = PixelStage.ink.withValues(alpha: .75);
+      final lamp = Paint()
+        ..isAntiAlias = false
+        ..color = can ? PixelStage.gold : const Color(0xFFA094B0);
+      for (var i = 0; i < (dots * g.crouch).ceil(); i++) {
+        final a = -math.pi / 2 + i * 2 * math.pi / dots;
+        final spot = at + Offset(math.cos(a), math.sin(a)) * CatPounce.reach;
+        c.drawRect(
+          Rect.fromCenter(center: spot, width: 4 * _dot, height: 4 * _dot),
+          edge,
+        );
+        c.drawRect(
+          Rect.fromCenter(center: spot, width: 2 * _dot, height: 2 * _dot),
+          lamp,
+        );
+      }
+    }
+    for (final m in g.pounceMarks) {
+      final t = m.age / PounceTrace.life;
+      if (m.mark == PounceMark.land) {
+        PixelInk.ring(c, m.position, 26 + 34 * t, _white, width: 2);
+      } else if (m.mark == PounceMark.claw) {
+        // three claws, raked down from the right
+        final from = still ? 0.0 : math.max(0.0, t * 1.6 - .6);
+        final to = still ? 1.0 : math.min(1.0, t * 2.5);
+        for (var i = -1; i < 2; i++) {
+          final top = m.position + Offset(24.0 + i * 15, -30.0 + i * 5);
+          const way = Offset(-44, 58);
+          PixelInk.line(
+            c,
+            top + way * from,
+            top + way * to,
+            _white,
+            width: i == 0 ? 4 : 3,
+          );
+        }
+      }
+    }
+    final left = g.pounces, whole = left.floor();
+    // just about to be ready again: it winks
+    final wink = !still && left - whole > .9;
+    final x = (at.dx + (mirrored ? 1 : -1) * 23 * _dot).clamp(
+      r.left + 5 * _dot,
+      r.right - 5 * _dot,
+    );
+    for (var i = 0; i < g.pounceMax; i++) {
+      PixelStage.sprite(
+        c,
+        i < whole
+            ? 'pounce'
+            : i == whole && wink
+            ? 'pounce-lit'
+            : 'pounce-empty',
+        Offset(x, at.dy + (10 - i * 9.0) * _dot),
+      );
     }
   }
 

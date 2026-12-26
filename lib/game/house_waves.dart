@@ -315,12 +315,12 @@ extension HouseWaves on GameEngine {
 /// The one line a new foe is met with, at the house it first shows up.
 const debutHints = {
   FoeJob.thief: '도둑이다냥! 살림을 되찾아!',
-  FoeJob.spinner: '털실은 받아쳐야 제맛이다냥!',
-  FoeJob.robot: '정면은 막는다냥! 옆에서!',
+  FoeJob.spinner: '털실은 덮쳐서 튕겨라냥!',
+  FoeJob.robot: '정면은 막는다냥! 덮쳐라!',
   FoeJob.clipper: '붉은 줄에서 비켜라냥!',
   FoeJob.alarm: '시계가 울리기 전에 꺼라냥!',
   FoeJob.dryer: '바람이다냥! 버텨!',
-  FoeJob.laundry: '빨래는 들이받아 찢어라냥!',
+  FoeJob.laundry: '빨래는 덮쳐서 찢어라냥!',
   FoeJob.iron: '지붕 위 다리미를 조심해라냥!',
   FoeJob.fixer: '고치는 줄을 지나가 끊어라냥!',
   FoeJob.washer: '세탁기냐 도둑이냐, 골라라냥!',

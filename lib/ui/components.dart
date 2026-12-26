@@ -89,7 +89,12 @@ Future<void> showGuide(BuildContext context, VoidCallback done) async {
           GuideTip(
             icon: Icons.navigation,
             title: '이동',
-            text: '누른 채 드래그하면 이동해요.\n손을 떼면 5% 속도로 느려져요.',
+            text: '누른 채 드래그하면 이동해요.\n손을 떼면 웅크리며 잠깐 느려져요.',
+          ),
+          GuideTip(
+            icon: Icons.pets,
+            title: '덮치기',
+            text: '손을 뗐다가 다른 곳을 콕 누르세요.\n털실은 튕기고 작은 적은 물어요.',
           ),
           GuideTip(
             icon: Icons.gps_fixed,

@@ -2,12 +2,21 @@ import 'dart:ui' show Offset;
 
 import 'engine.dart';
 
-enum FlightLesson { hold, release, move, collect, draft, ultimate, complete }
+enum FlightLesson {
+  hold,
+  release,
+  pounce,
+  move,
+  collect,
+  draft,
+  ultimate,
+  complete,
+}
 
 /// Observes actual actions; never grants XP, weapons, damage or tutorial rewards.
 class FlightCoach {
   FlightLesson lesson = FlightLesson.hold;
-  double held = 0, moved = 0;
+  double held = 0, moved = 0, waited = 0;
   bool selected = false;
   Offset? _lastSteer;
 
@@ -35,7 +44,11 @@ class FlightCoach {
       held += dt;
       if (held >= .7) lesson = FlightLesson.release;
     } else if (lesson == FlightLesson.release && !pressed) {
-      lesson = FlightLesson.move;
+      lesson = FlightLesson.pounce;
+    } else if (lesson == FlightLesson.pounce) {
+      // whoever would rather just fly is not kept waiting
+      if (pressed) waited += dt;
+      if (game.pouncesMade > 0 || waited >= 12) lesson = FlightLesson.move;
     } else if (lesson == FlightLesson.move &&
         (game.input.distance > .1 || steering)) {
       moved += dt;
@@ -59,7 +72,8 @@ class FlightCoach {
     if (game.boss != null || game.bossWarning || game.bossIncoming) return '';
     return switch (lesson) {
       FlightLesson.hold => '누른 채 끌면 날아요!',
-      FlightLesson.release => '손을 떼면 시간이 느려져요',
+      FlightLesson.release => '손을 떼면 웅크린다냥!',
+      FlightLesson.pounce => '이때 다른 곳을 콕! 덮친다냥!',
       FlightLesson.move => '다시 눌러 초록 보석 쪽으로!',
       FlightLesson.collect => '보석을 모으면 레벨업!',
       FlightLesson.draft => '카드 하나로 기체를 키워요',

@@ -122,7 +122,7 @@ extension FoeWork on GameEngine {
       e.habitHits--;
       return .05;
     }
-    if (source == 'swat') return 1;
+    if (source == 'swat' || source == 'pounce') return 1;
     if (e.shut) return .3;
     if (robotGuards(e)) return .15;
     return 1;
@@ -140,9 +140,6 @@ extension FoeWork on GameEngine {
 
   /// Everything on the field that is not a foe or a plain shot.
   void updateField(double dt) {
-    final moved = _lastCat == null ? 0.0 : (position - _lastCat!).distance;
-    _lastCat = position;
-    catPace += (moved / dt - catPace) * math.min(1, dt / .07);
     alarmTime = math.max(0, alarmTime - dt);
     for (final l in dangerLines) {
       l.time -= dt;
@@ -219,10 +216,6 @@ extension FoeWork on GameEngine {
         _dryer(e, go);
       case FoeJob.laundry:
         _hold(e, .3, go, sway: 0, stay: 15);
-        // a cat simply flies through washing
-        if ((e.position - position).distance < e.radius + 24) {
-          _hit(e, e.maxHp * dt * 3.5, 'swat');
-        }
       case FoeJob.iron:
         _iron(e, go);
       case FoeJob.fixer:
@@ -579,12 +572,15 @@ extension FoeWork on GameEngine {
     if (to == null || e.act > 0) return;
     // flying through the cable cuts it for a while
     if (_nearLine(position, e.position, to.position) < 20) {
-      e.act = 3.5;
-      visuals.emit(CombatCueKind.impact, position, radius: 24, amount: 0);
-      onEvent?.call('swat');
-      return;
+      return _cutCable(e);
     }
     to.hp = math.min(to.maxHp, to.hp + to.maxHp * .07 * dt);
+  }
+
+  void _cutCable(Foe e) {
+    e.act = 3.5;
+    visuals.emit(CombatCueKind.impact, position, radius: 24, amount: 0);
+    onEvent?.call('swat');
   }
 
   double _nearLine(Offset p, Offset a, Offset b) {

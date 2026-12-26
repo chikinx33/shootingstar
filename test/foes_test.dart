@@ -172,26 +172,22 @@ void main() {
     },
   );
 
-  test('yarn: struck on the move it flies back, sat under it hurts', () async {
+  test('yarn: pounced on it flies back, run into it hurts', () async {
     final g = await house(1);
     quiet(g, .1);
     final from = bring(g, FoeJob.spinner, 210, 150)..act = 99;
     g.yarns.add(
       YarnBall(
-        g.position - const Offset(0, 60),
-        const Offset(0, 160),
+        g.position - const Offset(0, 120),
+        const Offset(0, 20),
         from: from,
       ),
     );
-    for (var i = 0; i < 40 && g.yarnsReturned == 0; i++) {
-      g.steerTarget = g.position + Offset(i.isEven ? 40 : -40, 0);
-      g.update(.025);
-    }
+    expect(g.pounceTo(g.position - const Offset(0, 200)), isTrue);
+    quiet(g, .3);
     expect(g.yarnsReturned, 1);
     final before = from.hp;
-    for (var i = 0; i < 60 && from.stun <= 0; i++) {
-      g.update(.025);
-    }
+    quiet(g, 1.5, until: () => from.stun > 0);
     expect(from.hp, lessThan(before));
     expect(from.stun, greaterThan(0), reason: 'a hit stops it for a while');
 
@@ -254,18 +250,21 @@ void main() {
     expect(g.alarmTime, greaterThan(5));
   });
 
-  test('washing tears when the cat flies into it, and never hurts', () async {
+  test('washing never hurts and tears at one pounce', () async {
     final g = await house(6);
     quiet(g, .1);
     final e = bring(g, FoeJob.laundry, 210, 300)..step = 1;
     final hp = g.hp;
-    for (var i = 0; i < 40 && e.hp > 0; i++) {
+    for (var i = 0; i < 10; i++) {
       g.position = e.position;
-      g.steerTarget = e.position;
       g.update(.025);
     }
-    expect(e.hp, lessThanOrEqualTo(0));
     expect(g.hp, hp);
+    expect(e.hp, greaterThan(0));
+    g.position = e.position + const Offset(0, 150);
+    expect(g.pounceTo(e.position), isTrue);
+    quiet(g, .2);
+    expect(e.hp, lessThanOrEqualTo(0));
   });
 
   test('the fixer mends until the cat cuts its cable', () async {

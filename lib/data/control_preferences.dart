@@ -9,6 +9,7 @@ class ControlPreferences {
     this.deadZone = 1,
     this.leftActions = false,
     this.followTouch = true,
+    this.longCrouch = false,
   });
   final int sensitivity, deadZone;
   final bool leftActions;
@@ -17,6 +18,9 @@ class ControlPreferences {
   /// follows the finger); false is drag steering in the house stages — the
   /// cat moves as far as the finger slides and stops when it stops.
   final bool followTouch;
+
+  /// More time to look around while the cat crouches.
+  final bool longCrouch;
   double get radius => const [60.0, 45.0, 32.0][sensitivity];
   double get threshold => const [0.0, 5.0, 10.0][deadZone];
 
@@ -36,6 +40,7 @@ class ControlPreferences {
           deadZone: _choice(raw['deadZone']),
           leftActions: raw['leftActions'] == true,
           followTouch: raw['followTouch'] != false,
+          longCrouch: raw['longCrouch'] == true,
         )
       : const ControlPreferences();
   Map<String, dynamic> toJson() => {
@@ -43,6 +48,7 @@ class ControlPreferences {
     'deadZone': deadZone,
     'leftActions': leftActions,
     'followTouch': followTouch,
+    'longCrouch': longCrouch,
   };
 
   /// The floating anchor follows a long drag so direction can reverse quickly.

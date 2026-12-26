@@ -46,7 +46,7 @@ class HouseKeep {
   double hop = 0;
 }
 
-/// A yellow ball of yarn: swat it on the move and it flies back.
+/// A yellow ball of yarn: pounce on it and it flies back.
 class YarnBall {
   YarnBall(this.position, this.velocity, {this.from, this.football = false});
   Offset position, velocity;
@@ -140,9 +140,6 @@ extension HouseKeeps on GameEngine {
 
   // ------------------------------------------------------------------ yarn
 
-  /// Fast enough to be a swat rather than being run into.
-  static const swatPace = 55.0;
-
   void _updateYarns(double dt) {
     final field = fieldRect;
     for (final y in yarns) {
@@ -182,13 +179,8 @@ extension HouseKeeps on GameEngine {
         }
       }
       if ((y.position - position).distance > 30) continue;
-      if (catPace >= swatPace) {
-        y
-          ..back = true
-          ..age = 0;
-        yarnsReturned++;
-        visuals.emit(CombatCueKind.pickup, y.position, radius: 30);
-        onEvent?.call('swat');
+      if (pounceGrace > 0) {
+        _batYarn(y);
       } else if (_hurt <= 0) {
         _damage(10, source: '털실');
         y.left = 0;

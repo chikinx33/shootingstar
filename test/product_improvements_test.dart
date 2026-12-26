@@ -53,6 +53,11 @@ void main() {
     coach.observe(g, .8, pressed: true);
     expect(coach.lesson, FlightLesson.release);
     coach.observe(g, .1, pressed: false);
+    expect(coach.lesson, FlightLesson.pounce);
+    coach.observe(g, 1, pressed: true);
+    expect(coach.lesson, FlightLesson.pounce);
+    g.pouncesMade = 1;
+    coach.observe(g, .1, pressed: true);
     expect(coach.lesson, FlightLesson.move);
     coach.observe(g, 1, pressed: true);
     expect(coach.lesson, FlightLesson.move);
