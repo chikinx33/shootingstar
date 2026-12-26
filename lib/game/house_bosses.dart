@@ -64,6 +64,7 @@ extension HouseBosses on GameEngine {
     _hbBig = 2.4;
     _hbTurn = 0;
     _hbStep = 0;
+    _armsSent = 0;
     yarns.clear();
     zones.clear();
     _pending.clear();
@@ -112,17 +113,128 @@ extension HouseBosses on GameEngine {
       if (k.state == KeepState.stolen) k.state = KeepState.worn;
     }
     for (var i = 0; i < things.length && i < spots.length; i++) {
-      final hp = b.maxHp * .05;
-      // the quilt always hangs in front
-      final at = things[i] == Keep.quilt ? const Offset(0, 92) : spots[i];
-      enemies.add(
-        Foe(b.position + at, hp, 0, 24, 2, role: content.EnemyRole.scout)
-          ..anchor = b
-          ..mount = at
-          ..partKind = 3
-          ..worn = things[i]
-          ..act = 2.2 + i * 1.1,
-      );
+      _putOn(b, things[i], spots[i], 2.2 + i * 1.1);
+    }
+  }
+
+  void _putOn(Foe b, Keep keep, Offset spot, double rest) {
+    // the quilt always hangs in front
+    final at = keep == Keep.quilt ? const Offset(0, 92) : spot;
+    enemies.add(
+      Foe(
+          b.position + at,
+          b.maxHp * .15,
+          0,
+          24,
+          2,
+          role: content.EnemyRole.scout,
+        )
+        ..anchor = b
+        ..mount = at
+        ..partKind = 3
+        ..worn = keep
+        ..act = rest,
+    );
+  }
+
+  // ------------------------------------------------------------- its long arm
+
+  /// How much life the boss has left when it reaches for the roof: a star is
+  /// never safe before the boss is down.
+  List<double> get _reaches => gentleOpening
+      ? const [.45]
+      : challenge
+      ? const [.8, .5, .2]
+      : const [.6, .22];
+
+  void _sendArm(Foe b) {
+    final plan = _reaches;
+    if (_armsSent >= plan.length || b.hp > b.maxHp * plan[_armsSent]) return;
+    if (bossParts.any((p) => p.partKind == 4)) return;
+    _armsSent++;
+    final left = keeps.where((k) => k.state == KeepState.home).toList();
+    if (left.isEmpty) return;
+    final prey = left[random.nextInt(left.length)];
+    enemies.add(
+      Foe(
+          b.position,
+          b.maxHp * (challenge ? .13 : .11),
+          0,
+          22,
+          2,
+          role: content.EnemyRole.scout,
+        )
+        ..anchor = b
+        ..partKind = 4
+        ..prey = prey
+        ..act = 1.1,
+    );
+    pickupNotice = '살림을 노린다냥! 집게를 막아라!';
+    noticeTime = 1.6;
+    onEvent?.call('warning');
+  }
+
+  /// Out over the roof, one squeeze, and back up with the thing: what gets
+  /// there is bolted on.
+  void _workArm(Foe e, double dt) {
+    final b = e.anchor!, prey = e.prey;
+    // hit on the way: it lets go, or comes back with nothing
+    if (prey == null ||
+        (e.step < 2 && prey.state != KeepState.home) ||
+        (e.step == 2 && prey.state != KeepState.carried)) {
+      e
+        ..prey = null
+        ..step = 3
+        ..tell = 0;
+    }
+    switch (e.step) {
+      case 0:
+        e
+          ..position = b.position + Offset(0, b.radius)
+          ..act -= dt
+          ..tell = math.max(0, e.act);
+        if (e.act <= 0) e.step = 1;
+      case 1:
+        final to = keepHome(prey!) - const Offset(0, 40) - e.position;
+        final step = 430 * dt;
+        if (to.distance > step) {
+          e.position += _unit(to) * step;
+          e.act = .7;
+          return;
+        }
+        e
+          ..position += to
+          ..act -= dt
+          ..tell = math.max(0, e.act);
+        if (e.act > 0) return;
+        prey.state = KeepState.carried;
+        e
+          ..step = 2
+          ..tell = 0;
+      case 2:
+        final to = b.position + Offset(0, b.radius) - e.position;
+        final step = (viewportHeight * .6 / 2.8) * dt;
+        e.position += _unit(to) * math.min(step, to.distance);
+        prey!.position = e.position + const Offset(0, 40);
+        if (to.distance > step) return;
+        prey.state = KeepState.worn;
+        keepsLost++;
+        pickupNotice = '붙은 살림을 떼어 내라냥!';
+        noticeTime = 1.6;
+        onEvent?.call('warning');
+        final taken = {for (final p in wornKeeps) p.mount};
+        const spots = [Offset(-104, 46), Offset(104, 46), Offset(0, 104)];
+        _putOn(
+          b,
+          prey.keep,
+          spots.firstWhere((s) => !taken.contains(s), orElse: () => spots[2]),
+          1.6,
+        );
+        e.retired = true;
+      default:
+        final to = b.position - e.position;
+        e.position += _unit(to) * math.min(520 * dt, to.distance);
+        if (to.distance < 60) e.retired = true;
     }
   }
 
@@ -134,15 +246,25 @@ extension HouseBosses on GameEngine {
     }
   }
 
+  void _wornGone(Foe e) {
+    for (final k in keeps) {
+      if (k.state == KeepState.worn && k.keep == e.worn) {
+        k.state = KeepState.stolen;
+      }
+    }
+  }
+
   /// Parts ride on the hull and work on their own clocks.
   void followAnchor(Foe e, double dt) {
     final b = e.anchor!;
     if (b.hp <= 0 || b.retired) {
-      // beaten with the thing still on it: it falls off all the same
-      if (e.partKind == 3) _wornFell(e);
+      // beaten with the thing still on it: the next boss gets it, or nobody
+      if (e.partKind == 3) _wornGone(e);
+      if (e.prey?.state == KeepState.carried) _dropKeep(e.prey, e.position);
       e.retired = true;
       return;
     }
+    if (e.partKind == 4) return _workArm(e, dt);
     e.position = b.position + e.mount;
     if (!_bossArrived(b)) return;
     if (e.partKind == 3) return _workWorn(e, dt);
@@ -314,6 +436,7 @@ extension HouseBosses on GameEngine {
   void updateHouseBoss(double dt) {
     final b = boss;
     if (b == null || b.hp <= 0 || !_bossArrived(b)) return;
+    _sendArm(b);
     final angry = bossPhase >= 1, furious = bossPhase >= 2;
     final mouth = b.position + Offset(0, b.radius * .8);
     _hbAct -= dt;

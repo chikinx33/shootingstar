@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../art/raster_assets.dart';
 import '../art/ship_sprite_art.dart';
+import '../art/town_art.dart';
 import '../data/content.dart';
 import '../data/profile.dart';
 import '../services/audio_director.dart';
@@ -15,6 +16,7 @@ import 'dot_hud.dart';
 import 'game_theme.dart';
 import 'game_ui.dart';
 import 'kraft.dart';
+import 'reward_popup.dart';
 import 'supporter_cosmetic.dart';
 import 'town_scene.dart';
 
@@ -121,9 +123,34 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
     }
   }
 
-  void _say(String line) {
+  final _courier = GlobalKey();
+  bool _byCourier = false;
+
+  /// The messenger chick hands over what the guarded houses earned.
+  void _collect() {
+    final now = DateTime.now(), before = RewardSnapshot(p);
+    if (!p.claimPatrol(now)) {
+      _say('아직 모으는 중이다삐약!', courier: true);
+      return;
+    }
+    AudioDirector.current?.play('reward');
+    final box = _courier.currentContext?.findRenderObject();
+    RewardFlights.show(
+      context,
+      before.earned(p),
+      from: box is RenderBox && box.hasSize
+          ? box.localToGlobal(box.size.center(Offset.zero))
+          : null,
+    );
+    _say('내 영역에서 모아 왔다삐약!', courier: true);
+  }
+
+  void _say(String line, {bool courier = false}) {
     _hush?.cancel();
-    setState(() => _speech = line);
+    setState(() {
+      _speech = line;
+      _byCourier = courier;
+    });
     _hush = Timer(const Duration(milliseconds: 1900), () {
       if (mounted) setState(() => _speech = null);
     });
@@ -193,6 +220,11 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
     AppLanguage.watch(context);
     final quests = p.questAttention;
     final mails = p.mail.where((m) => !m.claimed).length;
+    final now = DateTime.now();
+    final earned = (
+      ready: p.patrolMinutes(now) >= 120,
+      churu: p.patrolYield(now).credits,
+    );
     return LayoutBuilder(
       key: const Key('fixed-lobby'),
       builder: (context, box) {
@@ -246,6 +278,8 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
                       open: p.canStage,
                       quests: quests > 0,
                       mails: mails > 0,
+                      income: earned.ready,
+                      kept: (stage, night) => p.stars.mask(stage, night: night),
                     ),
                   ),
                 ),
@@ -280,7 +314,12 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
               () => _go(_at + 1),
             ),
             thing(at.box(0, 203, 22, 22), '병아리', widget.onNest),
-            thing(at.box(12, 226, 28, 21), '순찰', () => widget.onActivity(3)),
+            thing(
+              at.box(12, 226, 28, 21),
+              message('내 영역 · 츄르 {0}', [earned.churu]),
+              _collect,
+              key: _courier,
+            ),
             thing(
               at.box(79, 209, 21, 38),
               mails > 0 ? message('우편 · {0}통', [mails]) : '우편',
@@ -294,8 +333,13 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
             if (_speech != null)
               Positioned(
                 left: 16,
-                top: cat.bottom + 14,
-                child: IgnorePointer(child: _Speech(_speech!)),
+                top: _byCourier ? null : cat.bottom + 14,
+                bottom: _byCourier
+                    ? box.maxHeight - at.box(0, 214, 1, 1).top
+                    : null,
+                child: IgnorePointer(
+                  child: _Speech(_speech!, below: _byCourier),
+                ),
               ),
             Positioned(
               left: 8,
@@ -350,9 +394,7 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
       );
     }
 
-    return KraftBox(
-      tape: true,
-      stamp: p.clearedStages.contains(_at),
+    final tag = KraftBox(
       child: SizedBox(
         height: 48,
         child: Row(
@@ -387,6 +429,34 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
           ],
         ),
       ),
+    );
+    final stars = p.stars.of(_at, night: p.nightSortie);
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.topCenter,
+      children: [
+        tag,
+        // the things that stayed, the best flight's
+        Positioned(
+          top: -20,
+          child: Semantics(
+            key: const Key('lobby-stars'),
+            label: message('별 {0}개', [stars]),
+            child: IgnorePointer(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 3; i++)
+                    TownPicture(
+                      i < stars ? 'star-1' : 'star-0',
+                      cells: const Size(13, 13),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -450,8 +520,11 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
 
 /// A line of the guardian cat's on a scrap of tape, its tail to the roof.
 class _Speech extends StatelessWidget {
-  const _Speech(this.line);
+  const _Speech(this.line, {this.below = false});
   final String line;
+
+  /// Its owner stands below the scrap, not above.
+  final bool below;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -470,13 +543,17 @@ class _Speech extends StatelessWidget {
             style: GameType.style(GameType.body, color: Kraft.ink),
           ),
         ),
-        const Positioned(
+        Positioned(
           left: 32,
-          top: -8,
-          child: SizedBox(
-            width: 16,
-            height: 8 + 8 / 3,
-            child: CustomPaint(painter: _TailPainter()),
+          top: below ? null : -8,
+          bottom: below ? -8 : null,
+          child: Transform.flip(
+            flipY: below,
+            child: const SizedBox(
+              width: 16,
+              height: 8 + 8 / 3,
+              child: CustomPaint(painter: _TailPainter()),
+            ),
           ),
         ),
       ],

@@ -27,6 +27,7 @@ import 'content_catalog.dart';
 import 'control_preferences.dart';
 import 'aircraft_assembly.dart';
 import 'ship_modules.dart';
+import 'star_book.dart';
 
 part 'module_profile.dart';
 part 'developer_profile.dart';
@@ -428,6 +429,17 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   int selectedArmament = 0, selectedPilot = 0;
   CampaignRewardBook campaignRewards = CampaignRewardBook();
   CampaignRewardReceipt? lastCampaignReward;
+  StarBook stars = StarBook();
+
+  /// Every guarded house adds a churu an hour, one with all three stars two.
+  @override
+  int get territoryIncome =>
+      super.territoryIncome +
+      clearedStages.length +
+      clearedStages.where((stage) => stars.of(stage) == 3).length;
+
+  /// Stars the last flight won on top of the house's best.
+  int newStars = 0;
   BossGearBook bossGear = BossGearBook();
   Set<int> cycleClears = {};
   Set<int> get activeClears => campaignLoop == 0 ? clearedStages : cycleClears;
@@ -466,7 +478,12 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     _ => 0,
   };
   static const missionTargets = [100, 3, 1, 5];
-  static const missionNames = ['군집 100기 처치', '출격 3회 완료', '첫 챕터 정복', '부품 키우기 5회'];
+  static const missionNames = [
+    '군집 100기 처치',
+    '출격 3회 완료',
+    '첫 챕터 정복',
+    '부품 키우기 5회',
+  ];
   bool claimMission(int id) {
     if (id < 0 ||
         id >= 4 ||
@@ -669,6 +686,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     cycleClears = data['cycleClears'] is List
         ? validSet(data['cycleClears'], 100)
         : {...clearedStages};
+    stars = StarBook.restore(data['stars'], clearedStages, clearedChallenges);
     if (!canStage(selectedStage)) selectedStage = 0;
     _night = data['nightSortie'] == true;
     equipment = _integer(data['equipment'], 0, equipmentOptions.length - 1);
@@ -708,6 +726,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'armamentProgressionVersion': 1,
     'campaignRewardsVersion': 1,
     'campaignRewards': campaignRewards.toJson(),
+    'stars': stars.toJson(),
     'bossGearVersion': 1,
     'bossGear': bossGear.toJson(),
     'selectedPilot': selectedPilot,
@@ -940,8 +959,12 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     int bossesDefeated = 0,
     double creditBonus = 0,
     int? deployedPet,
+
+    /// Which of the house's three things stayed, one bit each.
+    int kept = 0,
   }) {
     lastCampaignReward = null;
+    newStars = 0;
     lastFinds = const [];
     if (training ||
         !canStage(stageIndex) ||
@@ -1014,13 +1037,32 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     for (final (title, extra) in newRewards) {
       receiptEntries.add((title, _deliverCampaignReward(extra)));
     }
+    if (victory) {
+      final before = stars.total;
+      newStars = stars.record(stageIndex, kept, night: challenge);
+      if (newStars > 0) {
+        final keys = stars.total ~/ StarBook.step - before ~/ StarBook.step;
+        receiptEntries.add((
+          '새 별',
+          _deliverCampaignReward(
+            FleetReward(
+              credits: challenge ? 0 : newStars * 20,
+              plans: challenge ? newStars : 0,
+              gearKeys: keys,
+            ),
+          ),
+        ));
+      }
+      if (challenge && clearedChallenges.add(stageIndex)) {
+        receiptEntries.add((
+          '첫 밤 지킴',
+          _deliverCampaignReward(const FleetReward(plans: 3)),
+        ));
+      }
+    }
     if (payout.eligible) {
       lastCampaignReward = CampaignRewardReceipt(baseCredits, receiptEntries);
       bossGear.record(stageIndex ~/ 10, bosses);
-    }
-    if (challenge && victory && !clearedChallenges.contains(stageIndex)) {
-      clearedChallenges.add(stageIndex);
-      blueprints += 5;
     }
     if (safeKills > bestKills) bestKills = safeKills;
     if (payout.eligible) {

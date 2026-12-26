@@ -556,6 +556,68 @@ def perch(hull):
     return s.a
 
 
+def bigstar(on):
+    """결과 화면의 큰 별. 못 지킨 자리는 어두운 별."""
+    s = S(27, 26, 13.5, 14)
+    tip = [(math.sin(i * math.pi / 5) * r, -math.cos(i * math.pi / 5) * r) for i in range(10) for r in [(12.4, 6.2)[i % 2]]]
+    m = s.poly(*tip)
+    if on:
+        s.part(m, 'T', (s.X + s.Y * .5 > 4.5, 't'), (s.ell(-2.6, -2.4, 3.4, 4.2), '2'), (s.ell(-3, -3.4, 1.4, 2), 'W'))
+    else:
+        s.part(m, 'q', (s.X + s.Y * .5 > 4.5, 'K'))
+    return s.a
+
+
+def hide(hull):
+    """졌을 때: 고양이는 상자 속에 숨어 귀와 눈만 내민다."""
+    fur, dark, inner = (('D', 'd', 'P'), ('n', 'N', 'P'), ('q', 'K', 'p'))[hull]
+    s = S(48, 46, 24, 46)
+    for q in (-1, 1):
+        s.part(s.poly((q * 17, -17), (q * 21, -17), (q * 24, -10), (q * 18, -11)), 'G', (s.X * q > 21, 'g'))
+    s.part(s.box(-18, -18, 18, -12), 'g')
+    for q in (-1, 1):
+        s.part(s.poly((q * 3, -25), (q * 9, -33), (q * 11, -22)), fur, (s.poly((q * 6, -25), (q * 8.6, -29.6), (q * 9.4, -24)), inner))
+    s.part(s.ell(0, -17, 12, 9.4, 2.4) & (s.Y < -14), fur, (s.X > 7, dark))
+    for q in (-1, 0, 1):
+        s.part(s.box(q * 4 - 1, -26, q * 4 + 1, -23), dark, ink=False)
+    for q in (-1, 1):
+        s.part(s.ell(q * 5, -18.4, 2.8, 2.8), 'W', (s.box(q * 5 - 1, -20, q * 5 + 1, -16), 'K'), ink=False)
+    s.part(s.box(-19, -15, 19, -1), 'G', (s.Y < -13, 'Y'), (s.X > 14, 'g'), (s.Y > -3, 'g'))
+    s.win(-2, -7, 'd___d dd_dd ddddd ddddd _ddd_')
+    return s.a
+
+
+def life(on):
+    """고양이 목숨 하나. 잃은 자리는 빈 자국만 남는다."""
+    a = rows('__KKK_KKK__ _KRRRKRRRK_ KRHHRRRRRrK KRHRRRRRRrK KRRRRRRRRrK _KRRRRRRrK_ __KRRRRrK__ ___KRRrK___ ____KrK____ _____K_____')
+    if not on:
+        for c, d in zip('RHr', 'qqN'):
+            a[a == c] = d
+    return a
+
+
+def stamp(k):
+    """발도장: 0 빈 자리, 1 찍힌 것, 2 이제 찍을 수 있는 자리."""
+    s = S(23, 22, 11.5, 11)
+    c, d = (('g', 'g'), ('R', 'r'), ('T', 't'))[k]
+    pads = [(-7.5, -1.5, 2.5, 3), (-2.8, -6, 2.4, 3), (2.8, -6, 2.4, 3), (7.5, -1.5, 2.5, 3)]
+    whole = s.ell(0, 4.4, 5.8, 4.4)
+    for x, y, a, b in pads:
+        whole |= s.ell(x, y, a, b)
+    if k == 0:
+        inner = s.ell(0, 4.4, 4.6, 3.2)
+        for x, y, a, b in pads:
+            inner |= s.ell(x, y, a - 1.1, b - 1.1)
+        whole &= ~inner
+        s.part(whole, c, ink=False)
+    else:
+        s.part(whole, c, (s.X * .4 + s.Y > 6, d), ink=k == 2)
+        if k == 1:
+            for x, y in ((-3, 3), (2, 6), (5, 3), (-7, -2), (3, -7)):
+                s.part(s.box(x, y, x + 1, y + 1), 'H', ink=False)
+    return s.a
+
+
 def cheep(t):                                                    # 울타리에서 조는 병아리
     s = S(17, 13, 8.5, 8)
     s.part(s.ell(0, 0, 7, 4.4) | s.ell(-2, -2.4 + t, 4.6, 4), '1', (s.Y < -3 + t, '2'), (s.Y > 2, 'Y'))
@@ -664,14 +726,23 @@ def sprite(a):
 
 def pictures():
     """한 장짜리 그림: 이름 → 색 칸 배열. 이름 뒤 0/1은 움직임 두 장."""
-    from rebuild_proto import ball, stand_fan, teddy
+    from foes import ball, lamp, mat, plant, pot, quilt, radio, star
+    from rebuild_proto import stand_fan, teddy
     out = {f'perch-{h}': sprite(perch(h)) for h in range(3)}
     for t in (0, 1):
         for n, f in dict(cheep=cheep, courier=courier, mailbox=mailbox, board=board, fan=stand_fan).items():
             out[f'{n}-{t}'] = sprite(f(t))
         for tag, night in (('day', False), ('night', True)):
             out[f'far-{t}-{tag}'] = far_house(t, night); out[f'cloud-{t}-{tag}'] = cloud(t, night)
-    out['teddy'], out['ball'] = sprite(teddy()), sprite(ball())
+    for n, f in dict(teddy=teddy, ball=ball, lamp=lamp, plant=plant, pot=pot, quilt=quilt, radio=radio).items():
+        out[n] = sprite(f())
+    for t in (0, 1):
+        out[f'life-{t}'] = sprite(life(t))
+        out[f'star-{t}'] = sprite(star(t)); out[f'bigstar-{t}'] = sprite(bigstar(t))
+    for i, c in enumerate((('P', 'p', 'p'), ('T', 't', 't'), ('L', 'l', 'l'))):
+        out[f'mat-{i}'] = sprite(mat(*c))
+    for h in range(3):
+        out[f'hide-{h}'] = sprite(hide(h)); out[f'stamp-{h}'] = sprite(stamp(h))
     out.update({k: sprite(a) for k, a in nav_icons().items()})
     return out
 

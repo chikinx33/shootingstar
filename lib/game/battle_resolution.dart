@@ -177,6 +177,12 @@ extension BattleResolution on GameEngine {
       level++;
       xpNeeded = GameEngine.growthCost(level);
     }
+    // what is still in the air, or in a claw that let go, lands at home
+    for (final k in keeps) {
+      if (k.state == KeepState.falling || k.state == KeepState.carried) {
+        k.state = KeepState.home;
+      }
+    }
     finished = true;
     victory = true;
     input = Offset.zero;

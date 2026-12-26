@@ -67,7 +67,8 @@ extension CatWays on GameEngine {
       if (k.state == KeepState.falling && near(k.position)) yield k.position;
     }
     for (final e in enemies) {
-      if (e.job != FoeJob.thief || e.step == 0) continue;
+      final arm = e.partKind == 4 && e.prey?.state == KeepState.carried;
+      if (!arm && (e.job != FoeJob.thief || e.step == 0)) continue;
       if (e.hp > 0 && !e.retired && near(e.position)) yield e.position;
     }
   }

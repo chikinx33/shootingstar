@@ -125,7 +125,7 @@ class Foe {
   /// A thief keeps its lid shut until its hands are full.
   bool get shut => job == FoeJob.thief && step == 0 && prey != null;
   // v12 fortress boss parts ride on [anchor] at [mount]; 1 turret, 2 shield,
-  // 3 a stolen thing.
+  // 3 a stolen thing, 4 the arm that fetches one.
   Foe? anchor;
   Offset mount = Offset.zero;
   int partKind = 0;
@@ -398,7 +398,7 @@ class GameEngine {
   bool legacyArena = false;
   int _waveId = 0;
   double _hbDodge = 0, _hbAct = 2, _hbBig = 3;
-  int _hbTurn = 0, _hbStep = 0;
+  int _hbTurn = 0, _hbStep = 0, _armsSent = 0;
   final Set<int> _leakedWaves = {};
   final _slipped = <int, int>{};
   double _nextDropAt = 0;

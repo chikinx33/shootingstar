@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/art/dot_screen.dart';
+import 'package:shootingstar/art/ship_sprite_art.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
@@ -70,7 +71,11 @@ void main() {
     for (var i = 0; i < 6; i++) {
       p.clearedStages.add(i);
       p.cycleClears.add(i);
+      p.stars.record(i, const [7, 7, 5, 7, 3, 1][i]);
     }
+    p.stars.record(0, 6, night: true);
+    p.clearedChallenges.add(0);
+    p.clearedStages.add(13);
     // a box that has been rummaged in for a while
     for (final (id, n) in const [
       ('nose:sunshine@0', 2), ('vulcan@1', 3), ('laser@2', 1), ('fish@0', 1), //
@@ -147,6 +152,18 @@ void main() {
       await settle(2);
     }
 
+    if (wanted('lobby')) {
+      p.lastPatrol = DateTime.now().millisecondsSinceEpoch - 5 * 3600 * 1000;
+      for (final (n, stage, night) in const [
+        (0, 1, false), (1, 2, false), (2, 0, true), (3, 6, false), //
+      ]) {
+        p.selectStage(stage, night: night);
+        await settle(6);
+        DotCanvas.squeezed.clear();
+        await settle(1);
+        await shot('lobby$n');
+      }
+    }
     await page('houses', () => CampaignSelector(profile: p));
     await page('gear', () => HangarPage(profile: p));
     await page('tower', () => CatTowerScreen(profile: p, onChallenge: () {}));
@@ -314,8 +331,13 @@ void main() {
       ('cards2', 3, false, 40.0, 'cards'),
       ('cards3', 3, false, 85.0, 'cards'),
       ('boss', 4, false, 0.0, 'boss'),
+      ('arm', 0, false, 0.0, 'arm'),
+      ('arm2', 0, false, 2.0, 'arm'),
       ('win', 6, false, 0.0, 'win'),
+      ('win2', 2, false, 0.0, 'win'),
+      ('win3', 5, true, 0.0, 'win'),
       ('lose', 0, false, 0.0, 'lose'),
+      ('lose2', 4, false, 0.0, 'lose'),
     ]) {
       if (!wanted(name)) continue;
       final g = GameEngine(
@@ -352,23 +374,57 @@ void main() {
         case 'boss':
           run(() => g.enemies.any((e) => e.kind == 3), 400);
           run(() => false, 6);
+        case 'arm':
+          run(() => g.enemies.any((e) => e.kind == 3), 400);
+          run(() => false, 4);
+          g.enemies.removeWhere((e) => e.worn != null);
+          for (final k in g.keeps) {
+            k.state = KeepState.home;
+          }
+          g.boss!.hp = g.boss!.maxHp * .4;
+          run(
+            () => g.enemies.any(
+              (e) => e.partKind == 4 && e.step == (seconds > 0 ? 2 : 0),
+            ),
+            6,
+          );
+          run(() => false, .8);
         case 'win' || 'lose':
           run(() => false, 32);
           g
             ..kills = 48
             ..finished = true
-            ..victory = state == 'win';
+            ..victory = state == 'win'
+            ..lastDamageSource = state == 'win' ? '' : '적탄';
+          for (final k in g.keeps) {
+            k.state = KeepState.home;
+          }
+          if (name == 'win2') g.keeps[1].state = KeepState.stolen;
         default:
           run(() => false, seconds);
       }
+      if (Platform.environment['PIXEL_FILM'] != null) {
+        ShipSpriteArt.moving = true;
+        addTearDown(() => ShipSpriteArt.moving = null);
+      }
       nav.push(
         MaterialPageRoute<void>(
-          builder: (_) => BattleScreen(profile: p, engineFactory: () => g),
+          builder: (_) => BattleScreen(
+            profile: p,
+            engineFactory: () => g,
+            challenge: night,
+          ),
         ),
       );
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 700)),
       );
+      if (state == 'win' && Platform.environment['PIXEL_FILM'] != null) {
+        for (var i = 0; i < 24; i++) {
+          await shot('$name-${'$i'.padLeft(2, '0')}');
+          await tester.pump(const Duration(milliseconds: 150));
+        }
+      }
       await settle(state == '' || state == 'boss' ? 2 : 8);
       DotCanvas.squeezed.clear();
       await tester.pump(const Duration(milliseconds: 30));

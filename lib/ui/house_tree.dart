@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/houses.dart';
+import '../data/star_book.dart';
 import '../l10n/app_language.dart';
 import 'audio_feedback.dart';
+import 'dot_hud.dart';
 import 'game_theme.dart';
 import '../art/raster_assets.dart';
 
@@ -19,7 +21,9 @@ class HouseTree extends StatelessWidget {
     required this.available,
     required this.onPick,
     this.nightWaits,
+    this.stars,
   });
+  final StarBook? stars;
   final int firstStage;
   final int selected;
   final bool Function(int stage) cleared, available;
@@ -46,6 +50,7 @@ class HouseTree extends StatelessWidget {
             cleared: cleared(firstStage + n),
             available: available(firstStage + n),
             nightWaits: nightWaits?.call(firstStage + n) ?? false,
+            stars: stars,
             onPressed: () => onPick(firstStage + n),
           ),
         ),
@@ -68,6 +73,24 @@ class HouseTree extends StatelessWidget {
     }
     return Column(children: rows);
   }
+}
+
+/// A house's three stars by day or by night.
+class StarRow extends StatelessWidget {
+  const StarRow(this.count, {super.key, required this.night});
+  final int count;
+  final bool night;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      DotIcon(night ? 'icon-moon' : 'icon-sun', dot: 8 / 3),
+      for (var i = 0; i < 3; i++) ...[
+        const SizedBox(width: 4),
+        DotIcon(i < count ? 'star-1' : 'star-0', dot: 8 / 3, cells: 7),
+      ],
+    ],
+  );
 }
 
 class _RoadPainter extends CustomPainter {
@@ -108,7 +131,11 @@ class HouseNode extends StatelessWidget {
     required this.available,
     required this.onPressed,
     this.nightWaits = false,
+    this.stars,
   });
+
+  /// Shown under a house once it is guarded, in place of a word.
+  final StarBook? stars;
   final int stage;
   final bool selected, cleared, available, nightWaits;
   final VoidCallback onPressed;
@@ -137,6 +164,7 @@ class HouseNode extends StatelessWidget {
       label: '${tr(house.place)} · ${tr(status)}',
       excludeSemantics: true,
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: audible(available ? onPressed : null),
         child: Opacity(
           opacity: available ? 1 : .55,
@@ -194,7 +222,7 @@ class HouseNode extends StatelessWidget {
                         fit: BoxFit.contain,
                       ),
                     ),
-                    if (!available || cleared)
+                    if (!available || cleared && stars == null)
                       Positioned(
                         right: -6,
                         top: -6,
@@ -221,15 +249,25 @@ class HouseNode extends StatelessWidget {
                     height: GameType.line,
                   ),
                 ),
-                Text(
-                  tr(status),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: GameType.caption,
-                    height: GameType.line,
-                    color: selected ? GameColors.gold : null,
+                if (stars != null && cleared)
+                  for (final night in const [false, true])
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: StarRow(
+                        stars!.of(stage, night: night),
+                        night: night,
+                      ),
+                    )
+                else
+                  Text(
+                    tr(status),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: GameType.caption,
+                      height: GameType.line,
+                      color: selected ? GameColors.gold : null,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

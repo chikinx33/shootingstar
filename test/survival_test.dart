@@ -217,7 +217,7 @@ void main() {
         challenge: true,
         runId: 'first',
       );
-      expect(p.blueprints, 7);
+      expect(p.blueprints, 5);
       p.completeRun(
         victory: true,
         stageIndex: 0,
@@ -228,7 +228,7 @@ void main() {
         challenge: true,
         runId: 'second',
       );
-      expect(p.blueprints, 10);
+      expect(p.blueprints, 8);
     },
   );
 }

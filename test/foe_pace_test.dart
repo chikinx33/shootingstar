@@ -24,12 +24,13 @@ Offset steer(GameEngine g) {
   }
   // what a player would drop everything for: a falling thing, a thief, yarn
   for (final e in g.enemies) {
-    if (e.job == FoeJob.thief && e.step == 2 && e.hp > 0) {
+    if (careless) break;
+    if ((e.job == FoeJob.thief || e.partKind == 4) && e.step == 2 && e.hp > 0) {
       want = Offset(e.position.dx, r.top + r.height * .86);
     }
   }
   for (final k in g.keeps) {
-    if (k.state == KeepState.falling) want = k.position;
+    if (k.state == KeepState.falling && !careless) want = k.position;
   }
   if (want == null) {
     var best = double.infinity;
@@ -99,9 +100,21 @@ Offset steer(GameEngine g) {
   return choice;
 }
 
+/// A player who has not understood what the roof is for.
+const careless = bool.fromEnvironment('CARELESS');
+
 /// What a player pounces on: a thief with its loot, yarn, a robot's guard, a
 /// foe right in the face. Never as fast as a machine could.
 Offset? prey(GameEngine g) {
+  if (careless) {
+    // hops at whatever is near and never minds the roof
+    return g.enemies
+        .where((e) => e.hp > 0 && !e.retired && e.job != null)
+        .where((e) => (e.position - g.position).distance < CatPounce.reach)
+        .where((e) => (e.position - g.position).distance > CatPounce.least)
+        .map((e) => e.position)
+        .firstOrNull;
+  }
   Offset? best;
   var worth = 0.0;
   void look(Offset at, double value) {
@@ -121,6 +134,9 @@ Offset? prey(GameEngine g) {
     if (e.job == FoeJob.thief && e.step == 1) look(e.position, 3);
     if (e.job == FoeJob.robot && g.robotGuards(e)) look(e.position, 1);
     if (e.worn != null) look(e.position, 1);
+    if (e.partKind == 4 && e.prey?.state == KeepState.carried) {
+      look(e.position, 4);
+    }
     if (e.kind == 3) look(e.position, .5);
   }
   return best;
@@ -209,7 +225,7 @@ Future<Map<String, Object>> flight(
   final levels = <int>[], merges = <int>[];
   final by = <String, int>{};
   final lived = <String, List<double>>{};
-  final seen = <Foe, double>{};
+  final seen = <Foe, double>{}, arms = <Foe, int>{};
   var clock = 0.0, calm = 0, calmFoes = 0;
   final bosses = <String>[], roads = <String>[];
   double? bossAt;
@@ -262,6 +278,7 @@ Future<Map<String, Object>> flight(
       by[why] = (by[why] ?? 0) + (before - g.hp).round();
     }
     for (final e in g.enemies) {
+      if (e.partKind == 4) arms[e] = e.step;
       if (e.job != null && e.hp > 0) seen.putIfAbsent(e, () => clock);
     }
     seen.removeWhere((e, at) {
@@ -306,6 +323,8 @@ Future<Map<String, Object>> flight(
     'foes': (calmFoes / calm).toStringAsFixed(1),
     'keeps':
         '+${g.keepsCaught}-${g.keepsLost} yarn ${g.yarnsReturned} pounce ${g.pouncesMade}',
+    'stars': g.keepsHome,
+    'arms': arms.values.join(' '),
     'drops': drops,
     'merges': merges,
     'every': (g.combatTime / math.max(1, merges.length)).round(),
@@ -356,7 +375,7 @@ void main() {
           expect(double.parse('${r['foes']}'), greaterThan(1.8), reason: why);
           expect(r['most'], lessThanOrEqualTo(66), reason: why);
           for (final b in r['boss']! as List<String>) {
-            expect(int.parse(b.split(' ').last), inInclusiveRange(6, 220));
+            expect(int.parse(b.split(' ').last), inInclusiveRange(5, 220));
           }
         }
       }

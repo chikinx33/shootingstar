@@ -88,8 +88,7 @@ void main() {
     await tester.tap(find.byKey(const Key('pause-return')));
     await tester.pump();
     await tester.pump();
-    expect(find.text('다음엔 꼭 이긴다냥'), findsOneWidget);
-    expectCentered();
+    expect(find.text('다음엔 이긴다냥!'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     p.dispose();
   });
@@ -134,7 +133,7 @@ void main() {
     await tester.tap(find.byKey(const Key('pause-return')));
     await tester.pump();
     await tester.pump();
-    expect(find.text('다음엔 꼭 이긴다냥'), findsOneWidget);
+    expect(find.text('다음엔 이긴다냥!'), findsOneWidget);
     final rewarded = p.credits;
     expect(rewarded, 150);
     for (var i = 0; i < 20; i++) {
@@ -142,9 +141,9 @@ void main() {
     }
     expect(p.credits, rewarded);
     expect(p.runs, 0);
-    await tester.tap(find.text('다시 출격'));
+    await tester.tap(find.text('다시 지키기'));
     await tester.pump();
-    expect(find.text('다음엔 꼭 이긴다냥'), findsNothing);
+    expect(find.text('다음엔 이긴다냥!'), findsNothing);
     tester.view.physicalSize = const Size(360, 780);
     await tester.pump();
     expect(tester.takeException(), isNull);

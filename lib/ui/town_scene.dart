@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import '../art/dot_screen.dart';
 import '../art/town_art.dart';
 import '../data/houses.dart';
+import '../game/engine.dart' show houseKeeps;
 import 'cat_pictures.dart';
 import 'game_theme.dart';
+import 'result_yard.dart' show ResultScene;
 
 /// Where the street's rows (tools/pixel_art/town.py, 0–319) land on a screen
 /// of [size]: the pavement keeps its distance to the bottom; a longer screen
@@ -62,13 +64,19 @@ class TownPainter extends CustomPainter {
     required this.open,
     required this.quests,
     required this.mails,
+    required this.kept,
+    required this.income,
   }) : super(repaint: state.changes);
   final TownState state;
   final int hull;
   final bool Function(int stage) open;
 
-  /// Something to collect: the board or the mailbox shakes.
-  final bool quests, mails;
+  /// Something to collect: the board or the mailbox shakes, the messenger
+  /// chick hops.
+  final bool quests, mails, income;
+
+  /// Which of a house's things were saved there, one bit each.
+  final int Function(int stage, bool night) kept;
 
   static final _sharp = Paint()
     ..filterQuality = FilterQuality.none
@@ -156,10 +164,20 @@ class TownPainter extends CustomPainter {
         124 + up,
         paint: open(i) ? null : _unlit,
       );
-      if (houseArt(i) == 0) {
-        _prop(c, 'teddy', x + 18, 200 + up);
-        _prop(c, 'ball', x + 37, 202 + up);
-        _prop(c, 'fan-${beat % 2}', x + 105, 195 + up);
+      // what was saved stands in the yard again
+      final mask = kept(i, night), things = houseKeeps[i % houseKeeps.length];
+      for (var n = 0; n < things.length && n < 3; n++) {
+        if (mask >> n & 1 == 0) continue;
+        final name = ResultScene.picture(things[n], beat);
+        final from = TownArt.prop(name);
+        if (from == null) continue;
+        final at = const [26.0, 47.0, 113.0][n];
+        _prop(
+          c,
+          name,
+          x + (at - from.width / 2).roundToDouble(),
+          216 + up - from.height,
+        );
       }
     }
     _riders(c, up, pos, beat);
@@ -228,7 +246,9 @@ class TownPainter extends CustomPainter {
     _prop(c, 'board-${quests ? 1 : 0}', x + 101, 215 + dy + board);
     if (mails) _call(c, x + 88, 210 + dy + mail);
     if (quests) _call(c, x + 115, 206 + dy + board);
-    _prop(c, 'courier-${beat ~/ 3 % 2}', x + 15, 229 + dy);
+    final hop = income && beat % 12 < 2 ? 2.0 : 0.0;
+    _prop(c, 'courier-${beat ~/ 3 % 2}', x + 15, 229 + dy - hop);
+    if (income) _call(c, x + 24, 218 + dy - hop);
   }
 
   /// "!" over something to collect.
@@ -245,5 +265,6 @@ class TownPainter extends CustomPainter {
       old.hull != hull ||
       old.quests != quests ||
       old.mails != mails ||
+      old.income != income ||
       old.state != state;
 }

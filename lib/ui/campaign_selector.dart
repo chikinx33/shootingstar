@@ -8,6 +8,7 @@ import '../art/toon_assets.dart';
 import '../data/content.dart';
 import '../data/houses.dart';
 import '../data/profile.dart';
+import '../data/star_book.dart';
 import 'components.dart';
 import 'catalog_screens.dart';
 import 'campaign_reward_views.dart';
@@ -19,6 +20,8 @@ import '../data/fleet_journal.dart';
 import '../data/campaign_rewards.dart';
 import 'game_theme.dart';
 import '../art/raster_assets.dart';
+import '../art/game_icons.dart';
+import 'game_decor.dart';
 
 class CampaignSelector extends StatelessWidget {
   const CampaignSelector({super.key, required this.profile});
@@ -33,22 +36,9 @@ class CampaignSelector extends StatelessWidget {
         child: Column(
           children: [
             const CatalogHeader(title: '동네 지도', icon: Icons.map, status: ''),
-            // v12.14: the pilot's progress as labelled tiles, not one line.
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-              child: GameFactRow([
-                GameFact(
-                  '순환',
-                  message('{0}회차', [profile.campaignLoop + 1]),
-                  tone: GameTone.gold,
-                ),
-                GameFact('조종사', 'Lv.${profile.pilotLevel + 1}'),
-                GameFact(
-                  '경험치',
-                  '${profile.pilotXp} / ${profile.pilotXpNeeded}',
-                  tone: GameTone.good,
-                ),
-              ]),
+              child: StarRoad(profile.stars),
             ),
             Expanded(
               child: ListView(
@@ -131,6 +121,7 @@ class CampaignSelector extends StatelessWidget {
                               selected: profile.selectedStage,
                               cleared: profile.activeClears.contains,
                               available: profile.canStage,
+                              stars: profile.stars,
                               nightWaits: (id) =>
                                   profile.nightOpen(id) &&
                                   !profile.clearedChallenges.contains(id),
@@ -308,7 +299,7 @@ class CampaignSelector extends StatelessWidget {
             const GameTag('지키면', tone: GameTone.good),
             for (final r in GameReward.of(
               night
-                  ? const FleetReward(plans: 5)
+                  ? const FleetReward(plans: 3)
                   : CampaignRewardBook.clearReward(id),
             )) ...[
               const SizedBox(width: 8),
@@ -325,6 +316,48 @@ class CampaignSelector extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// All stars won, and how far it is to the next box key.
+class StarRoad extends StatelessWidget {
+  const StarRoad(this.book, {super.key});
+  final StarBook book;
+  @override
+  Widget build(BuildContext context) {
+    AppLanguage.watch(context);
+    final total = book.total, on = total % StarBook.step;
+    return Semantics(
+      label: message('별 {0}개, 열쇠까지 {1}개', [total, StarBook.step - on]),
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          const DotIcon('star-1', dot: 4, cells: 7),
+          const SizedBox(width: 6),
+          Text(
+            '$total',
+            textAlign: TextAlign.center,
+            style: GameType.style(GameType.subheading),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                KitGauge(on / StarBook.step, height: 22),
+                Text(
+                  '$on / ${StarBook.step}',
+                  textAlign: TextAlign.center,
+                  style: GameType.style(GameType.body),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const GameIconImage(GameIcons.gearTicket, size: 40),
+        ],
+      ),
+    );
+  }
 }
 
 /// v14: day (normal) or night (hard) for a house, on its picture.

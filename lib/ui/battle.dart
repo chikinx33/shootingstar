@@ -2,6 +2,8 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -12,6 +14,7 @@ import '../data/profile.dart';
 import '../data/cat_tower.dart';
 import '../data/part_kit.dart';
 import '../data/shop_ledger.dart';
+import '../data/star_book.dart';
 import 'ad_offer.dart';
 import '../data/daily_challenge.dart';
 import '../game/engine.dart';
@@ -32,7 +35,6 @@ import 'launch_assembly.dart';
 import 'ultimate_banner.dart';
 import '../art/ship_sprite_art.dart';
 import '../art/flight_scene_art.dart';
-import '../art/ui_kit.dart';
 import 'game_motion.dart';
 import 'game_decor.dart';
 import 'card_box.dart';
@@ -41,11 +43,11 @@ import '../art/game_art.dart';
 import '../data/campaign_rewards.dart';
 import 'campaign_reward_views.dart';
 import 'control_settings_screen.dart';
-import '../data/houses.dart';
 import '../data/fleet_journal.dart';
 import '../art/game_icons.dart';
 import 'game_slots.dart';
 import 'paw_button.dart';
+import 'result_yard.dart';
 import 'kraft.dart';
 import 'sky_text.dart';
 import '../data/control_preferences.dart';
@@ -401,6 +403,7 @@ class _BattleScreenState extends State<BattleScreen>
               training: widget.training,
               challenge: widget.challenge,
               deployedPet: game.petKind,
+              kept: game.keepsMask,
             );
       if (widget.dailyEntry == null && !widget.training) {
         _campaignReceipt = p.lastCampaignReward;
@@ -945,7 +948,8 @@ class _BattleScreenState extends State<BattleScreen>
                       SafeArea(child: _upgrades()),
                     if (_overlayUp) _bottomShade(context),
                     if (game.paused && !game.finished) _pausePanel(),
-                    if (game.finished) SafeArea(child: _result()),
+                    if (game.finished)
+                      SafeArea(bottom: false, child: _result()),
                   ],
                 ),
               ),
@@ -1279,391 +1283,313 @@ class _BattleScreenState extends State<BattleScreen>
         : [...items, ...GameReward.parts(widget.profile.lastFinds)];
   }
 
-  /// v12.15 (user 2026-10-26, mobile shooter results): the cat, big
-  /// VICTORY/DEFEAT lettering and ribbon, three picture stat tiles, the
-  /// earned rewards popping in as ×N slots, one big next button and round
-  /// picture buttons for rewards, statistics and home. One fixed page.
+  /// The end of a flight is a scene (docs/REBUILD_DESIGN.md 13.5 ⑤): the
+  /// yard with the things that stayed, and under it, on one board, what was
+  /// found and where to go next.
   Widget _result() {
-    final win = game.victory;
-    final house = houseOf(game.stageIndex).place;
-    return ColoredBox(
-      color: ink.withValues(alpha: .94),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                // a short phone with large text drops the portrait and the
-                // big lettering; the ribbon still carries the outcome
-                final text = MediaQuery.textScalerOf(context).scale(16) / 16;
-                final roomy = box.maxHeight >= 620 * text;
-                final offer = _adOfferShown;
-                final mascot = (box.maxHeight - (offer ? 612 : 548) * text)
-                    .clamp(0.0, 140.0);
-                final earned = _earned;
-                return Semantics(
-                  container: true,
-                  label: tr(win ? '승리' : '패배'),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (roomy && mascot >= 72)
-                        SizedBox(
-                          height: mascot + 8,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (win) ...[
-                                GlowRays(size: mascot * 1.8),
-                                SparkleBurst(
-                                  size: mascot * 1.7,
-                                  count: 12,
-                                  delay: 250,
-                                  color: GameColors.goldSoft,
-                                ),
-                              ],
-                              PopIn(
-                                child: MascotImage(
-                                  win ? Mascot.victory : Mascot.defeat,
-                                  key: const Key('result-cat'),
-                                  size: mascot,
-                                  sway: win ? .12 : .04,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (roomy)
-                        PopIn(
-                          delay: 80,
-                          child: GameLettering(
-                            win ? '승리!' : '패배',
-                            size: 44,
-                            colors: win
-                                ? const [
-                                    GameColors.goldLight,
-                                    GameColors.goldDeep,
-                                  ]
-                                : const [GameColors.text, GameColors.textDim],
-                          ),
-                        ),
-                      PopIn(
-                        delay: 150,
-                        child: RibbonTitle(
-                          _campaignComplete
-                              ? '모든 동네 완주!'
-                              : win
-                              ? '집을 지켜 냈다냥!'
-                              : '다음엔 꼭 이긴다냥',
-                          width: 320,
-                          height: 50,
-                        ),
-                      ),
-                      gap(6),
-                      Text(
-                        tr(
-                          widget.training
-                              ? '훈련 비행'
-                              : !win && game.lastDamageSource.isNotEmpty
-                              ? '마지막 피격 · ${game.lastDamageSource}'
-                              : house,
-                        ),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: GameType.compact,
-                          color: muted,
-                        ),
-                      ),
-                      gap(10),
-                      StaggerIn(
-                        index: 3,
-                        child: Row(
-                          children: [
-                            for (final (i, value, label, image, format) in [
-                              (
-                                0,
-                                game.kills.toDouble(),
-                                '격파',
-                                GameIcons.crosshair,
-                                (double v) => '${v.round()}',
-                              ),
-                              (
-                                1,
-                                game.level.toDouble(),
-                                '카드',
-                                'assets/art/menu_v13/growth.webp',
-                                (double v) => '${v.round()}',
-                              ),
-                              (
-                                2,
-                                game.combatTime,
-                                '시간',
-                                GameIcons.hourglass,
-                                (double v) => _clock(v),
-                              ),
-                            ]) ...[
-                              if (i > 0) const SizedBox(width: 6),
-                              Expanded(
-                                child: UiKitFrame(
-                                  'slot',
-                                  corner: 16,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 8,
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            GameIconImage(image, size: 26),
-                                            const SizedBox(width: 4),
-                                            CountUp(
-                                              value: value,
-                                              format: format,
-                                              delay: 300 + i * 150,
-                                              style: const TextStyle(
-                                                fontSize: GameType.subheading,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Text(
-                                        tr(label),
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontSize: GameType.caption,
-                                          color: muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      gap(10),
-                      widget.training
-                          ? Text(
-                              tr('훈련 보상 없음'),
-                              key: const Key('result-reward'),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: cyan,
-                                fontSize: GameType.label,
-                              ),
-                            )
-                          : Wrap(
-                              key: const Key('result-reward'),
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (var i = 0; i < earned.length; i++)
-                                  PopIn(
-                                    delay: 650 + i * 140,
-                                    child: GameRewardSlot(
-                                      earned[i],
-                                      size: earned.length > 4 ? 46 : 58,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                      if (offer) ...[
-                        gap(8),
-                        AdOfferButton(
-                          profile: p,
-                          offer: AdOffer.runBonus,
-                          reward: message('+{0} 츄르', [
-                            ShopSystems.runBonus(reward),
-                          ]),
-                          runId: _runId,
-                          runCredits: reward,
-                        ),
-                      ],
-                      gap(12),
-                      GameActionButton(
-                        primary: true,
-                        image: GameIcons.launch,
-                        onPressed: audible(
-                          p.commerce?.busy == true
-                              ? null
-                              : () {
-                                  sound.play('click');
-                                  if (widget.dailyEntry != null) {
-                                    p.refreshContentClock(DateTime.now());
-                                    if (p.dailyChallenge.day !=
-                                        widget.dailyEntry!.day) {
-                                      Navigator.of(context).pop(false);
-                                      return;
-                                    }
-                                  }
-                                  // v12.17: the next house's street and map
-                                  // load before it flies (was a blank sky)
-                                  setState(() {
-                                    _newGame();
-                                    _artLoading = true;
-                                  });
-                                  _loadArt();
-                                  _focus.requestFocus();
-                                },
-                        ),
-                        label: widget.dailyEntry != null
-                            ? '도전 다시 출격'
-                            : _campaignComplete
-                            ? '다음 회차 출격'
-                            : win
-                            ? '다음 집 출격'
-                            : '다시 출격',
-                        displayLabel: widget.dailyEntry != null
-                            ? '다시 도전'
-                            : _campaignComplete
-                            ? '다음 회차'
-                            : win
-                            ? '다음 집으로'
-                            : '다시 출격',
-                      ),
-                      gap(10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          if (!widget.training)
-                            _RoundAction(
-                              key: const Key('result-rewards'),
-                              label: '보상·기록 보기',
-                              short: '보상',
-                              image: GameIcons.chest,
-                              onPressed: _showResultDetails,
-                            ),
-                          _RoundAction(
-                            key: const Key('result-battle-statistics'),
-                            label: '전투 통계',
-                            short: '통계',
-                            image: 'assets/art/ui_v13/icon_stats.webp',
-                            onPressed: _showStatistics,
-                          ),
-                          _RoundAction(
-                            key: const Key('result-return'),
-                            label: widget.dailyEntry != null
-                                ? '도전 목록으로'
-                                : '성장 정비 · 귀환',
-                            short: '귀환',
-                            image: 'assets/art/ui_v13/icon_home.webp',
-                            onPressed: p.commerce?.busy == true
-                                ? null
-                                : () {
-                                    if (_returning) return;
-                                    _returning = true;
-                                    Navigator.of(context)
-                                        .pop(widget.dailyEntry == null);
-                                  },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
+    final win = game.victory, night = game.nightStage;
+    final kept = game.keepsMask;
+    final counts = !widget.training && widget.dailyEntry == null;
+    final offer = _adOfferShown;
+    final note = p.saveError ?? _adStatus;
+    final foot = Dots.snapCell(
+      158 + (offer ? 66.0 : 0) + (note != null ? 24 : 0),
+    );
+    final earned = _earned;
+    final again = win && counts && !night && StarBook.count(kept) < 3;
+    return Semantics(
+      container: true,
+      label: counts && win
+          ? message('승리, 별 {0}개', [StarBook.count(kept)])
+          : tr(win ? '승리' : '패배'),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ResultYard(
+              key: ValueKey('result-$_runId'),
+              stage: game.stageIndex,
+              night: night,
+              hull: game.shipIndex.clamp(0, 2),
+              win: win,
+              things: houseKeeps[game.stageIndex % houseKeeps.length],
+              kept: kept,
+              stars: counts,
+              foot: foot,
+              live: _liveMotion && !p.reducedEffects,
+              onStar: (n) {
+                sound.play('star-$n');
+                HapticFeedback.lightImpact();
               },
             ),
           ),
-        ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 8,
+            child: Center(
+              heightFactor: 1,
+              child: Column(
+                children: [
+                  PopIn(
+                    child: GameLettering(
+                      widget.training
+                          ? '훈련 비행'
+                          : _campaignComplete
+                          ? '모든 동네 완주!'
+                          : !win
+                          ? '다음엔 이긴다냥!'
+                          : kept == 7
+                          ? '몽땅 지켰다냥!'
+                          : '집을 지켰다냥!',
+                      size: 32,
+                      colors: win
+                          ? const [GameColors.goldLight, GameColors.goldDeep]
+                          : const [GameColors.text, GameColors.textDim],
+                    ),
+                  ),
+                  if (!win && game.lastDamageSource.isNotEmpty) ...[
+                    gap(10),
+                    PopIn(
+                      delay: 300,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
+                        child: KraftBox(
+                          face: Kraft.tape,
+                          shade: Kraft.face,
+                          ribs: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Text(
+                            tr(game.damageAdvice),
+                            key: const Key('result-advice'),
+                            textAlign: TextAlign.center,
+                            style: GameType.style(
+                              GameType.body,
+                              color: Kraft.ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: foot,
+            child: KraftBox(
+              padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 58,
+                    child: Row(
+                      children: [
+                        // the slots stay in the middle while they fit there
+                        if (earned.length < 5) const SizedBox(width: 48),
+                        Expanded(child: _found(earned)),
+                        _RoundAction(
+                          key: const Key('result-battle-statistics'),
+                          label: '전투 통계',
+                          image: 'assets/art/ui_v13/icon_stats.webp',
+                          onPressed: _showStatistics,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (offer) ...[
+                    gap(8),
+                    SizedBox(
+                      height: 58,
+                      child: AdOfferButton(
+                        profile: p,
+                        offer: AdOffer.runBonus,
+                        reward: message('+{0} 츄르', [
+                          ShopSystems.runBonus(reward),
+                        ]),
+                        runId: _runId,
+                        runCredits: reward,
+                      ),
+                    ),
+                  ],
+                  if (note != null)
+                    SizedBox(
+                      height: 24,
+                      child: Center(
+                        child: Text(
+                          tr(note),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: GameType.style(
+                            GameType.body,
+                            color: Kraft.lack,
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      if (again) ...[
+                        _RoundAction(
+                          key: const Key('result-again'),
+                          label: '다시 지키기',
+                          icon: Icons.refresh,
+                          onPressed: _busy
+                              ? null
+                              : () {
+                                  p.selectStage(game.stageIndex);
+                                  _flyAgain();
+                                },
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Expanded(child: _onward(win, night)),
+                      if (!(win && night)) ...[
+                        const SizedBox(width: 6),
+                        _RoundAction(
+                          key: const Key('result-return'),
+                          label: widget.dailyEntry != null ? '도전 목록으로' : '동네로',
+                          image: 'assets/art/ui_v13/icon_home.webp',
+                          onPressed: _busy ? null : _goHome,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// The run's secondary facts, on demand.
-  Future<void> _showResultDetails() async {
-    final saveError = p.saveError;
-    final loot = saveError ?? p.lastLoot;
-    final season = widget.dailyEntry == null && p.lastLoot.isNotEmpty;
-    await showDialog<void>(
-      context: context,
-      builder: (dialog) => GameDialog(
-        title: '보상·기록',
-        actions: [
-          if (_campaignReceipt != null)
-            GameActionButton(
-              label: '보상 내역',
-              icon: Icons.card_giftcard,
-              onPressed: audible(
-                () => showCampaignRewardReceipt(context, _campaignReceipt!),
-              ),
-            ),
-        ],
-        // v12.14: labelled facts and groups instead of one block of lines.
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GameFactRow([
-              GameFact(
-                '보스',
-                '${game.bossesDefeated}/${game.requiredBosses}',
-                tone: GameTone.danger,
-              ),
-              GameFact('진행', _clock(game.elapsed)),
-              if (season)
-                GameFact('시즌 XP', '${p.seasonXp}', tone: GameTone.gold),
-            ]),
-            if (loot.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              GameInfoBlock(
-                label: saveError != null ? '저장 오류' : '획득',
-                tone: saveError != null ? GameTone.danger : GameTone.good,
-                children: [
-                  for (final part in loot.split(' · '))
-                    Text(
-                      tr(part),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: GameType.body,
-                        height: GameType.line,
-                      ),
-                    ),
+  bool get _busy => p.commerce?.busy == true;
+
+  void _goHome() {
+    if (_returning) return;
+    _returning = true;
+    Navigator.of(context).pop(widget.dailyEntry == null);
+  }
+
+  void _flyAgain() {
+    sound.play('click');
+    if (widget.dailyEntry != null) {
+      p.refreshContentClock(DateTime.now());
+      if (p.dailyChallenge.day != widget.dailyEntry!.day) {
+        Navigator.of(context).pop(false);
+        return;
+      }
+    }
+    // v12.17: the next house's street and map load before it flies (was a
+    // blank sky)
+    setState(() {
+      _newGame();
+      _artLoading = true;
+    });
+    _loadArt();
+    _focus.requestFocus();
+  }
+
+  /// The one big action. A won night leads home: the next house is by day.
+  Widget _onward(bool win, bool night) {
+    final daily = widget.dailyEntry != null;
+    final home = win && night && !daily && !widget.training;
+    return GameActionButton(
+      key: home ? const Key('result-return') : null,
+      primary: true,
+      onPressed: audible(
+        _busy
+            ? null
+            : home
+            ? _goHome
+            : _flyAgain,
+      ),
+      label: daily
+          ? '다시 도전'
+          : home
+          ? '동네로'
+          : widget.training
+          ? '다시 출격'
+          : _campaignComplete
+          ? '다음 회차'
+          : win
+          ? '다음 집으로'
+          : '다시 지키기',
+    );
+  }
+
+  /// What the flight brought, as pictures; a tap opens the receipt.
+  Widget _found(List<GameReward> earned) {
+    if (widget.training) {
+      return Center(
+        key: const Key('result-reward'),
+        child: Text(
+          tr('훈련 보상 없음'),
+          textAlign: TextAlign.center,
+          style: GameType.style(GameType.body, color: Kraft.ink),
+        ),
+      );
+    }
+    final wait = game.victory && _liveMotion
+        ? (ResultScene.finish(game.keepsMask) * 1000).round()
+        : 200;
+    final receipt = _campaignReceipt;
+    return Semantics(
+      button: receipt != null,
+      child: GestureDetector(
+        key: const Key('result-rewards'),
+        behavior: HitTestBehavior.opaque,
+        onTap: receipt == null
+            ? null
+            : audible(() => showCampaignRewardReceipt(context, receipt)),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final n = earned.length, space = n > 4 ? 2 * Dots.dot : 6.0;
+            final size = Dots.snapCell(
+              math.min(56, (box.maxWidth - 4 - space * (n - 1)) / n) - 1,
+            );
+            return Row(
+              key: const Key('result-reward'),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < n; i++) ...[
+                  if (i > 0) SizedBox(width: space),
+                  PopIn(
+                    delay: wait + i * 140,
+                    child: GameRewardSlot(earned[i], size: size),
+                  ),
                 ],
-              ),
-            ],
-            if (!game.victory && game.lastDamageSource.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              GameInfoBlock(
-                label: '공략 팁',
-                tone: GameTone.sky,
-                detail: game.damageAdvice,
-              ),
-            ],
-            if (loot.isEmpty) ...[
-              const SizedBox(height: 6),
-              const GameHint('보상과 진행이 자동 저장됩니다.'),
-            ],
-            if (_adStatus != null) ...[
-              const SizedBox(height: 6),
-              GameHint(_adStatus!),
-            ],
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// v12.15: a secondary menu action as a round kit button with its picture
-/// and one short word under it; the full label is read out.
+/// A small way out beside the big one: only its picture; the label is read
+/// out.
 class _RoundAction extends StatelessWidget {
   const _RoundAction({
     super.key,
     required this.label,
-    required this.short,
-    required this.image,
+    this.image,
+    this.icon,
     required this.onPressed,
   });
-  final String label, short, image;
+  final String label;
+  final String? image;
+  final IconData? icon;
   final VoidCallback? onPressed;
   @override
   Widget build(BuildContext context) {
@@ -1673,28 +1599,19 @@ class _RoundAction extends StatelessWidget {
       enabled: onPressed != null,
       label: tr(label),
       excludeSemantics: true,
+      onTap: audible(onPressed, cue: buttonCue(label)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: audible(onPressed, cue: buttonCue(label)),
         child: Opacity(
           opacity: onPressed == null ? .5 : 1,
           child: SizedBox(
-            width: 76,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                KitRound(size: 56, child: GameIconImage(image, size: 34)),
-                const SizedBox(height: 3),
-                Text(
-                  tr(short),
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: GameType.compact,
-                    height: GameType.line,
-                  ),
-                ),
-              ],
+            width: 56,
+            child: KitRound(
+              size: 56,
+              child: image != null
+                  ? GameIconImage(image!, size: 34)
+                  : RasterIcon(icon!, size: 32),
             ),
           ),
         ),

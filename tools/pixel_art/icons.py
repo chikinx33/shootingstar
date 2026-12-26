@@ -1152,3 +1152,28 @@ def _(s):
 @icon('cards_v13/burst', w=26, h=26)
 def _(s):
     burst(s, 0, 0, 12.6, 'T', '2', 11)
+
+
+# 고양이 목숨과 추억 조각(그 고양이가 찍힌 사진 한 장)
+@icon('ui_v13/life')
+def _(s):
+    s.part(s.ell(-3.8, -3, 4.8) | s.ell(3.8, -3, 4.8) | s.poly((-8.2, -1), (8.2, -1), (0, 8.8)),
+           'R', (s.ell(-4.4, -4, 2, 1.6), 'U'), (s.X + s.Y > 3.4, 'r'))
+
+
+def memory(fur, dark, sky):
+    def f(s):
+        s.part(s.box(-8, -9, 8, 9), 'W', (s.X > 6, 'w'), (s.Y > 7, 'w'))
+        s.part(s.box(-6, -7, 6, 4), sky, ink=False)
+        for q in (-1, 1):
+            s.part(s.poly((q * 1.4, -3), (q * 4.6, -6.4), (q * 5, 0)), fur, ink=False)
+        s.part(s.ell(0, .8, 5, 4.2) & (s.Y < 4), fur, (s.X > 3, dark), ink=False)
+        for q in (-1, 1):
+            s.part(s.box(q * 2.4 - .6, -.4, q * 2.4 + .6, 1.8), 'K' if fur != 'q' else 'T', ink=False)
+        s.part(s.box(-.6, 2, .6, 3), 'P', ink=False)
+        s.win(0, 6.4, 'R_R_R _RRR_')
+    return f
+
+
+for _i, _c in enumerate((('O', 'D', 'L'), ('n', 'N', 'S'), ('q', 'K', 'A'))):
+    icon(f'ui_v13/memory_{_i}')(memory(*_c))

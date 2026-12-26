@@ -32,6 +32,12 @@ abstract final class FieldPainter {
     for (var i = 0; i < g.keeps.length; i++) {
       final k = g.keeps[i], home = g.keepHome(k);
       PixelStage.sprite(c, 'mat-$i', home + const Offset(0, 5 * _dot));
+      // what stands there is a star at the end of the flight
+      PixelStage.sprite(
+        c,
+        k.state == KeepState.home ? 'star-1' : 'star-0',
+        home + const Offset(14 * _dot, 8 * _dot),
+      );
       if (k.state != KeepState.home) continue;
       final hop = still ? 0.0 : math.sin(k.hop * 2 * math.pi).abs() * 14;
       _keep(c, k.keep, home - Offset(0, hop + 2 * _dot), still);
@@ -148,6 +154,42 @@ abstract final class FieldPainter {
         at,
         time: still ? 0 : PixelStage.clock,
       );
+
+  /// The arm a boss sends for a thing on the roof: a cable, the claw and
+  /// whatever it is carrying off.
+  static void arm(Canvas c, GameEngine g, Foe e, bool still) {
+    final blink = !still && e.tell > 0 && (e.tell * 12).floor().isEven;
+    for (final (color, width) in const [(PixelStage.ink, 4.0), (_white, 2.0)]) {
+      PixelInk.line(
+        c,
+        e.anchor!.position,
+        e.position - const Offset(0, 6 * _dot),
+        color,
+        width: width,
+      );
+    }
+    if (e.step == 0 && e.prey != null) {
+      // which one it wants
+      final home = g.keepHome(e.prey!);
+      PixelInk.ring(
+        c,
+        home,
+        30 + 24 * e.act.clamp(0.0, 1.0),
+        _alarm,
+        width: 2,
+        glow: false,
+      );
+    }
+    if (e.step == 2 && e.prey != null) {
+      _keep(c, e.prey!.keep, e.prey!.position, still);
+    }
+    PixelStage.sprite(
+      c,
+      e.step >= 2 ? 'claw-1' : 'claw-0',
+      e.position,
+      white: blink ? .8 : (e.flash / .07).clamp(0.0, 1.0) * .85,
+    );
+  }
 
   static void _zone(Canvas c, DangerZone z, bool still) {
     if (!z.live) {

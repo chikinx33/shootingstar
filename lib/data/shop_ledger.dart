@@ -212,15 +212,9 @@ mixin ShopSystems on ContentSystems {
   // A successful claim opens its one-time doubling offer.
   @override
   bool claimPatrol(DateTime now) {
-    final minutes = patrolMinutes(now);
+    final earned = patrolYield(now);
     final ok = super.claimPatrol(now);
-    if (ok) {
-      shop.pendingPatrol = FleetReward(
-        credits: minutes ~/ 30 * 20,
-        plans: minutes ~/ 60,
-        food: minutes ~/ 60 * 5,
-      );
-    }
+    if (ok) shop.pendingPatrol = earned;
     return ok;
   }
 

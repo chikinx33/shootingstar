@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 
-from rebuild_proto import (ball, dust, reflected, shot, spinner, stand_fan, teddy, thief, thief_shut, yarn)
+from rebuild_proto import (dust, reflected, shot, spinner, stand_fan, teddy, thief, thief_shut, yarn)
 from sprites import S, dots, recolor, rows
 
 
@@ -179,7 +179,45 @@ def shot_big(t):
     return s.a
 
 
+def ball():                                                      # 색 조각 공 (축구공 무늬는 해골처럼 읽힌다)
+    s = S(15, 15, 7.5, 7.5)
+    a = np.arctan2(s.Y + 3, s.X + 2)
+    k = np.floor((a + math.pi) / (math.pi / 3)).astype(int) % 3
+    s.part(s.ell(0, 0, 6), 'W', (k == 0, 'R'), (k == 1, 'L'), (s.X + s.Y > 5, 'w'), ((s.X + s.Y > 5) & (k == 0), 'r'),
+           ((s.X + s.Y > 5) & (k == 1), 'l'), (s.ell(-2, -3, 1.6), 'T'))
+    return s.a
+
+
+def claw(t):                                                     # 보스가 살림을 채 가는 집게 (1번 그림은 오므렸다)
+    s = S(23, 21, 11.5, 8)
+    o = 0 if t else 2.6
+    for k in (-1, 1):
+        s.part(s.poly((k * 3, -1), (k * (7 + o), 1), (k * (8.6 + o), 6), (k * (4 + o * .8), 11.4), (k * (2.6 + o * .8), 10), (k * (5 + o), 5.4),
+                      (k * (4 + o * .6), 3)), 'n', (s.X * k > 6 + o, 'N'))
+    s.part(s.ell(0, -1, 6, 5), 'R', (s.Y < -3.4, 'H'), (s.X > 3, 'r'))
+    s.part(s.ell(0, -1, 2.2), 'T', (s.Y > -.6, 't'))
+    s.part(s.box(-2, -8, 2, -5), 'n', (s.X > 0, 'N'))
+    return s.a
+
+
+STAR = '''
+......K...... .....KTK..... .....KTK..... ....KT2TK.... KKKKKT2TKKKKK KTTTT22TTTTtK .KTT222TTTtK.
+..KTT2TTTtK.. ..KTTTTTTtK.. .KTTTTTTTTtK. .KTTtKKKttTK. .KtKK...KKtK. ..K.......K..'''
+
+
+def star(on):                                                    # 지켜 낸 살림 하나 = 별 하나
+    a = rows(STAR)
+    return a if on else recolor(a, {'T': 'N', '2': 'N', 't': 'q'})
+
+
+def star_small(on):
+    a = rows('...K... ..KTK.. KKK2KKK KT22TtK .KTTtK. KTtKTtK KKK.KKK')
+    return a if on else recolor(a, {'T': 'N', '2': 'N', 't': 'q'})
+
+
 def register(add):
+    for t in (0, 1):
+        add(f'claw-{t}', claw(t)); add(f'star-{t}', star_small(t))
     for t in (0, 1):
         add(f'dust#{t}', dust(t)); add(f'thief#{t}', thief(t)); add(f'thief-shut#{t}', thief_shut())
         add(f'spinner#{t}', spinner(t)); add(f'laundry#{t}', laundry(t)); add(f'iron#{t}', iron(t))

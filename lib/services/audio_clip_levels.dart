@@ -4,7 +4,6 @@ class AudioClip {
   final int milliseconds;
   final double rms, peak;
 }
-
 const audioClips = <String, AudioClip>{
   'back': AudioClip(150, 0.22875960, 0.63847136),
   'battle-drive': AudioClip(25600, 0.18589259, 0.73097938),
@@ -50,6 +49,9 @@ const audioClips = <String, AudioClip>{
   'skill-drone': AudioClip(351, 0.08673830, 0.64235479),
   'skill-electric': AudioClip(333, 0.05707192, 0.65058535),
   'skill-field': AudioClip(612, 0.13621755, 0.63857538),
+  'star-0': AudioClip(747, 0.12261476, 0.63923472),
+  'star-1': AudioClip(672, 0.16515727, 0.63456428),
+  'star-2': AudioClip(835, 0.14690817, 0.63736677),
   'synergy': AudioClip(905, 0.12268382, 0.64336801),
   'transform': AudioClip(1871, 0.11445278, 0.64403063),
   'ultimate': AudioClip(1412, 0.10273370, 0.64222878),

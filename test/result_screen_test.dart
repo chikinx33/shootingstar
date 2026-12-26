@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
@@ -9,6 +10,11 @@ import 'package:shootingstar/ui/game_ui.dart';
 /// v12.4.3 (user 2026-10-25): the result is one simple page — no page
 /// arrows, no scrolling, every action visible on the smallest phone.
 void main() {
+  setUpAll(() async {
+    await (FontLoader(
+      'Mulmaru',
+    )..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'))).load();
+  });
   for (final (width, height) in const [(360.0, 639.0), (360.0, 779.0)]) {
     for (final scale in const [1.0]) {
       for (final win in const [true, false]) {
@@ -64,12 +70,12 @@ void main() {
               reason: button.label,
             );
           }
-          expect(find.bySemanticsLabel('성장 정비 · 귀환'), findsOneWidget);
-          // the details live in a popup
-          await tester.tap(find.byKey(const Key('result-rewards')));
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(find.text('보상·기록'), findsOneWidget);
-          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('result-return')), findsOneWidget);
+          expect(find.byKey(const Key('result-reward')), findsOneWidget);
+          expect(
+            find.byKey(const Key('result-battle-statistics')),
+            findsOneWidget,
+          );
           await tester.pumpWidget(const SizedBox());
           profile.dispose();
         });

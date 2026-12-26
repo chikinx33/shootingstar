@@ -49,7 +49,7 @@ void main() {
           find.byKey(const Key('launch')),
           find.byKey(const Key('lobby-night')),
           find.bySemanticsLabel('동네 지도'),
-          for (final label in ['내 기체', '병아리', '순찰', '우편', '임무'])
+          for (final label in ['내 기체', '병아리', '내 영역', '우편', '임무'])
             find.bySemanticsLabel(RegExp('^$label( · .*)?\$')),
         ];
         final bounds = controls.map(tester.getRect).toList();

@@ -490,11 +490,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
   Widget patrol() {
     final minutes = p.patrolMinutes(DateTime.now());
     final ready = minutes >= 30;
-    final stash = FleetReward(
-      credits: math.max(1, minutes ~/ 30) * 20,
-      plans: math.max(1, minutes ~/ 60),
-      food: math.max(1, minutes ~/ 60) * 5,
-    );
+    final stash = p.patrolYield(DateTime.now());
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [

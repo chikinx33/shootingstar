@@ -100,6 +100,12 @@ extension HouseKeeps on GameEngine {
 
   int get keepsHome => keeps.where((k) => k.state == KeepState.home).length;
 
+  /// Which of the three stand on their mats, one bit each: the run's stars.
+  int get keepsMask => [
+    for (var i = 0; i < keeps.length; i++)
+      if (keeps[i].state == KeepState.home) 1 << i,
+  ].fold(0, (a, b) => a | b);
+
   void _layOutKeeps() {
     if (keeps.isNotEmpty || !screenMode) return;
     final set = houseKeeps[stageIndex % houseKeeps.length];

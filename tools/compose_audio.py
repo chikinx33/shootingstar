@@ -14,6 +14,7 @@ Run `PYTHONPATH=D:/Programs/pylib python tools/compose_audio.py` then
 import json
 import math
 from pathlib import Path
+import sys
 import wave
 
 import numpy as np
@@ -650,7 +651,7 @@ def arpeggio(notes, step, voice=musicbox, length=.6):
     return at([(i * step, voice(n, length), 1) for i, n in enumerate(notes)])
 
 
-def effects():
+def effects(only=None):
     m = midi
     fx = {
         # ---------------- UI
@@ -748,6 +749,13 @@ def effects():
         'weapon-shotgun': at([(0, pop(380, .07), .8), (0, noise(.06, 400, 3000) * np.exp(-axis(.06) * 60), .4),
                               (.045, pop(320, .07), .6)]),
     }
+    # The things that stayed, one star each (docs/REBUILD_DESIGN.md 13.5):
+    # the same bell a step higher every time, the third with a small shower.
+    # Last in the table: earlier clips keep their noise.
+    for i, (low, high) in enumerate((('C6', 'G6'), ('E6', 'B6'), ('G6', 'E7'))):
+        fx[f'star-{i}'] = at([(0, pop(900 + i * 250, .06), .5), (.02, bell(m(low), .5), .8),
+                              (.07, musicbox(m(high), .5), .6)]
+                             + ([(.14, jingle(5, m('G7'), .05), .4), (.12, trill(760, .2), .3)] if i == 2 else []))
     # Main-weapon shots share one perceived level (the director normalises by
     # RMS under a peak cap), so give each a dense, gently saturated body.
     for name in [k for k in fx if k.startswith('weapon-')]:
@@ -759,6 +767,8 @@ def effects():
     fx['shoot'] = fx['weapon-pulse'].copy()
     small_room = {'click', 'select', 'back', 'pickup', 'impact', 'enemy-fire', 'shoot'}
     for name, data in fx.items():
+        if only and name not in only:
+            continue
         if not name.startswith('weapon-') and name not in small_room:
             data = room(data, .3, .14, .45)
         write(name, data, original=True)
@@ -767,6 +777,13 @@ def effects():
 def main():
     OUT.mkdir(exist_ok=True)
     MASTERS.mkdir(parents=True, exist_ok=True)
+    if len(sys.argv) > 1:
+        # only the named effects; every other clip stays as it is
+        effects(set(sys.argv[1:]))
+        from wav_to_ogg import encode
+        for name in sys.argv[1:]:
+            encode(MASTERS / f'{name}.wav', OUT / f'{name}.ogg')
+        return
     for old in [*OUT.glob('*.ogg'), *OUT.glob('*.wav'), *MASTERS.glob('*.wav')]:
         old.unlink()
     lobby()

@@ -105,7 +105,7 @@ void main() {
     expect(p.exportProgress()['nightSortie'], isTrue);
     final plans = p.blueprints;
     fly(night: true, id: 'night');
-    expect(p.blueprints, greaterThanOrEqualTo(plans + 5));
+    expect(p.blueprints, greaterThanOrEqualTo(plans + 3));
     expect(p.clearedChallenges, contains(0));
     expect(p.selectedStage, 0);
     p.selectStage(0);
@@ -210,7 +210,8 @@ void main() {
     p.selectStage(1);
     await phone(tester, CampaignSelector(key: UniqueKey(), profile: p));
     await tester.pumpAndSettle();
-    expect(find.text('밤 열림'), findsOneWidget);
+    // its stars by day and by night in place of a word
+    expect(find.byType(StarRow), findsNWidgets(2));
     await open();
     await tester.tap(find.byKey(const ValueKey('time-night')));
     await tester.pumpAndSettle();

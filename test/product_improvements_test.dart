@@ -119,12 +119,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 100));
-    // v12.4.3: the one-page result names the last hit; the advice lives in
-    // the reward/record popup.
-    await revealUi(tester, find.text('마지막 피격 · 적탄'));
-    expect(find.text('마지막 피격 · 적탄').hitTestable(), findsOneWidget);
-    await tapUi(tester, find.byKey(const Key('result-rewards')));
-    await tester.pump(const Duration(milliseconds: 400));
+    // a lost flight says one thing: what to do about it next time
     await revealUi(tester, find.textContaining(defeated.damageAdvice));
     expect(
       find.textContaining(defeated.damageAdvice).hitTestable(),

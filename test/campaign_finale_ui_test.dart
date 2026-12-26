@@ -130,7 +130,6 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 32));
-        // v12.4.3/v12.8: one fixed result page with a ribbon title.
         await revealUi(tester, find.text('모든 동네 완주!'));
         expect(find.text('모든 동네 완주!'), findsOneWidget);
         expect(p.campaignLoop, 4);
@@ -143,7 +142,7 @@ void main() {
         await tapUi(
           tester,
           find.byWidgetPredicate(
-            (w) => w is GameActionButton && w.label == '다음 회차 출격',
+            (w) => w is GameActionButton && w.label == '다음 회차',
           ),
         );
         expect(launches, 2);

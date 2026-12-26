@@ -692,13 +692,26 @@ mixin ContentSystems {
       ((math.max(lastClock, now.toUtc().millisecondsSinceEpoch) - lastPatrol) ~/
               60000)
           .clamp(0, 480);
+
+  /// Churu an hour from the guarded houses (docs/REBUILD_DESIGN.md 11.4).
+  int get territoryIncome => 40;
+
+  /// What they have earned since the last visit, up to eight hours.
+  FleetReward patrolYield(DateTime now) {
+    final halves = patrolMinutes(now) ~/ 30;
+    return FleetReward(
+      credits: halves * territoryIncome ~/ 2,
+      food: halves ~/ 2 * 5,
+    );
+  }
+
   bool claimPatrol(DateTime now) {
     refreshContentClock(now);
     final minutes = patrolMinutes(now);
     if (minutes < 30) return false;
-    credits += minutes ~/ 30 * 20;
-    blueprints += minutes ~/ 60;
-    petFood += minutes ~/ 60 * 5;
+    final earned = patrolYield(now);
+    credits += earned.credits;
+    petFood += earned.food;
     lastPatrol = math.max(lastClock, now.toUtc().millisecondsSinceEpoch);
     lastLoot = '순찰 ${minutes ~/ 60}시간 ${minutes % 60}분 보상 회수';
     contentChanged();

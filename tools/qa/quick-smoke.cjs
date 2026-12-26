@@ -141,13 +141,13 @@ async function reviewModulePlay(browser){
         assert.equal(await p.getByRole('button',{name:'비행 준비 완료',exact:true}).count(),0,'first flight must not open the text guide');
         await firstPause.click();
         await tap(p.getByRole('button',{name:/^귀환/}).first());
-        const back=p.getByRole('button',{name:'성장 정비 · 귀환',exact:true});
+        const back=p.getByRole('button',{name:'동네로',exact:true});
         await back.waitFor();await tap(back);
       }
       // a reward popup after that first flight closes with its confirm button
       const ok=p.getByRole('button',{name:'확인',exact:true});
       if(firstFlight&&await ok.count())await tap(ok.last());
-      // '성장 정비 · 귀환' lands on the growth tab; go back to the town tab
+      // '동네로' leads back to the lobby; other pages go there by the town tab
       if(firstFlight&&!await p.getByRole('button',{name:/ · 지키러 가기$/}).count()){
         const townTab=p.getByRole('button',{name:'동네',exact:true});
         if(await townTab.count())await tap(townTab.last());

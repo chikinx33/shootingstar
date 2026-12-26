@@ -210,7 +210,7 @@ void main() {
       await arrive();
     }
 
-    for (final (label, page) in const [('임무', 1), ('순찰', 3), ('우편', 5)]) {
+    for (final (label, page) in const [('임무', 1), ('우편', 5)]) {
       await t.tap(find.bySemanticsLabel(RegExp('^$label( · .*)?\$')));
       await arrive();
       expect(

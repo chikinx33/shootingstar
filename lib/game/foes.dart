@@ -121,6 +121,12 @@ extension FoeWork on GameEngine {
   /// How much of a hit gets through: a thief with its lid shut, a robot
   /// swallowing what comes at its mouth, a night elite under its quilt.
   double foeGuard(Foe e, String source) {
+    // the boss's arm is all steel: paws, not guns, make it let go
+    if (e.partKind == 4) {
+      return const {'pounce', 'swat', 'common-ultimate'}.contains(source)
+          ? 2
+          : .2;
+    }
     if (e.job == null) return 1;
     if (e.habit == NightHabit.quilt && e.habitHits > 0) {
       e.habitHits--;

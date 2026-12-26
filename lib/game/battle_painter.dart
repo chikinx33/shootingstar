@@ -2044,6 +2044,18 @@ class BattlePainter extends CustomPainter {
   void _dotFoe(Canvas canvas, Foe e) {
     if (FieldPainter.hidden(game, e))
       return FieldPainter.shade(canvas, game, e);
+    if (e.partKind == 4) {
+      FieldPainter.arm(canvas, game, e, reducedEffects);
+      if (e.hp < e.maxHp) {
+        _gauge(
+          canvas,
+          e.position - const Offset(0, 38),
+          e.radius * 2,
+          e.hp / e.maxHp,
+        );
+      }
+      return;
+    }
     final name = e.worn != null
         ? 'keep-${e.worn!.name}'
         : e.partKind > 0
