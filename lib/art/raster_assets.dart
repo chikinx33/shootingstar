@@ -36,9 +36,8 @@ class RasterAssets {
   static Future<void> load() => _loading ??= _load();
   static Future<void> _load() async {
     try {
-      // The living room comes first: it is the lobby's whole background.
       await Future.wait([
-        FlightSceneArt.loadLobbyHome(),
+        FlightSceneArt.loadMenu(),
         UiKit.load(),
         PixelFx.load(),
       ]);

@@ -5,17 +5,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
-/// Colours of the rebuild: cardboard, not navy boxes.
-abstract final class Kraft {
-  static const face = Color(0xFFE8BC80), shade = Color(0xFFD09A5C);
-  static const lip = Color(0xFF9A6238), rib = Color(0xFFB87C48);
-  static const tape = Color(0xFFFFF1D8), ink = Color(0xFF3A2028);
-  static const soft = Color(0xFF7A4C38);
-  static const cheese = Color(0xFFFF9F2A), cheeseLit = Color(0xFFFFC45A);
-  static const cheeseLip = Color(0xFFB8502C);
-  static const tomato = Color(0xFFE83A48), leaf = Color(0xFF3F8F58);
-  static const white = Color(0xFFFFFFFF), dark = Color(0xFF1A1236);
-}
+import '../ui/game_theme.dart' show Kraft;
+
+export '../ui/game_theme.dart' show Kraft;
 
 class _Art {
   _Art(this.sheet, this.cells);

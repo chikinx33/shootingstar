@@ -24,7 +24,7 @@ void main() {
     p.reducedEffects = true;
     p.updateSettings(soundEnabled: false);
     await tester.pumpWidget(ShootingstarApp(profile: p));
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
     return p;
   }
 
@@ -37,20 +37,20 @@ void main() {
     expect(find.text(AppVersion.label), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('설정'));
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
     expect(find.text('옵션'), findsOneWidget);
     expect(find.text(AppVersion.label), findsOneWidget);
     await tapUi(tester, find.byTooltip('닫기').last);
-    await tester.pumpAndSettle();
-    // v13: 정비 > 기체 is the embedded workshop without the weapon bays
-    // (those live in 정비 > 무기); its 기체 선택 opens the ship hangar.
-    await tester.tap(find.bySemanticsLabel('정비'));
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
+    // v13: 격납고 > 기체 is the embedded workshop without the weapon bays
+    // (those live in 격납고 > 무기); its 기체 선택 opens the ship hangar.
+    await tester.tap(find.bySemanticsLabel('격납고'));
+    await settleScreen(tester);
     await tapUi(tester, find.text('기체').last);
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
     expect(find.byType(ModuleWorkshop), findsOneWidget);
     await tapUi(tester, find.text('기체 선택'));
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
     expect(find.byType(ShipHangar), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

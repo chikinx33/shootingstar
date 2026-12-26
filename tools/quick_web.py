@@ -216,14 +216,14 @@ def main():
                     return response.headers.get('Content-Type', ''), response.read()
             stamp = time.perf_counter()
             report['healthVersionAttempts'] = []
-            for attempt in range(3):
+            for attempt in range(10):  # the new version takes up to ~15 s to reach every edge
                 _, body = fetch('/api/health')
                 health = json.loads(body)
                 report['healthVersionAttempts'].append(health.get('version'))
                 if health.get('version') == version.split('+')[0]:
                     break
-                if attempt < 2:
-                    time.sleep(1)
+                if attempt < 9:
+                    time.sleep(2)
             assert health.get('ok') and health.get('version') == version.split('+')[0] and health.get('storage') == 'D1', health
             report['health'] = health
             if args.access_blocked_report:

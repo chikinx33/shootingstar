@@ -45,7 +45,7 @@ void main() {
           UpgradeChoice('attack', '고출력 탄두', '모든 무기의 피해량을 높입니다.', 'attack'),
         ];
         await tester.pumpWidget(ShootingstarApp(profile: p));
-        await tester.pumpAndSettle();
+        await settleScreen(tester);
         Navigator.of(tester.element(find.byType(HomeScreen))).push<void>(
           MaterialPageRoute(
             builder: (_) => BattleScreen(profile: p, engineFactory: () => game),
@@ -89,17 +89,17 @@ void main() {
       // Static layout fixtures opt out of ambient lobby motion.
       p.reducedEffects = true;
       await tester.pumpWidget(ShootingstarApp(profile: p));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('보급'));
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
+      await tester.tap(find.text('상점'));
+      await settleScreen(tester);
       // v12.4+: the gear ticket opens the weapon part supply (a module).
       final owned = p.shipModules.owned.keys.toSet();
       await tapUi(tester, find.bySemanticsLabel('무기 파츠 보급 상세'));
       final open = find.widgetWithText(GameActionButton, '무기 파츠 보급 열기');
       await revealUi(tester, open);
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       await tester.tap(open);
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       expect(p.gearKeys, 0);
       final earned = p.shipModules.owned.keys.toSet().difference(owned);
       expect(earned, hasLength(1));

@@ -23,7 +23,7 @@ void main() {
     p.onboarded = true;
     p.soundEnabled = false;
     await tester.pumpWidget(ShootingstarApp(profile: p));
-    await tester.pumpAndSettle();
+    await settleScreen(tester);
     return p;
   }
 
@@ -45,10 +45,10 @@ void main() {
           size.width,
         );
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('정비'));
-        await tester.pumpAndSettle();
+        await tester.tap(find.text('격납고'));
+        await settleScreen(tester);
         // v12.10: growth is one gear/weapon screen plus inline chick pets.
-        for (final label in ['장비', '무기', '병아리', '기체']) {
+        for (final label in ['장비', '무기', '기체']) {
           final chip = tabWithText(label).first;
           expect(tester.getRect(chip).right, lessThanOrEqualTo(size.width));
           // Larger readable navigation may occupy more height than the old 230px cap.
@@ -56,8 +56,8 @@ void main() {
           expect(tester.getRect(chip).bottom, lessThan(size.height / 2));
         }
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('출격').last);
-        await tester.pumpAndSettle();
+        await tester.tap(find.text('동네').last);
+        await settleScreen(tester);
         await tester.tap(find.byKey(const Key('launch')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
@@ -103,18 +103,18 @@ void main() {
       final frame = tester.getRect(find.byKey(const Key('portrait-viewport')));
       expect(frame.width, closeTo(900 * 9 / 19.5, .1));
       await tester.tap(find.byTooltip('설정'));
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       final dialog = tester.getRect(find.byType(Dialog));
       expect(dialog.left, greaterThanOrEqualTo(frame.left));
       expect(dialog.right, lessThanOrEqualTo(frame.right));
       await tapUi(tester, find.byTooltip('닫기').last);
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       tester.view.physicalSize = const Size(844, 390);
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       expect(find.text('기기를 세로로 돌려주세요'), findsOneWidget);
       expect(tester.takeException(), isNull);
       tester.view.physicalSize = const Size(360, 779);
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       expect(find.byKey(const Key('launch')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
@@ -133,12 +133,12 @@ void main() {
         tester.getRect(find.byKey(const Key('launch'))).bottom,
         lessThan(640 - 34 - 64),
       );
-      await tester.tap(find.bySemanticsLabel('챕터 선택'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('동네 지도'));
+      await settleScreen(tester);
       expect(find.text('선택 완료'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('선택 완료'));
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       p.dispose();

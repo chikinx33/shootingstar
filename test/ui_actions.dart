@@ -90,6 +90,15 @@ Future<void> revealUi(WidgetTester tester, Finder target) async {
   );
 }
 
+/// Waits until a screen has arrived. Mascots go on bobbing for minutes, so
+/// `pumpAndSettle` would play all of that; two seconds cover every entrance.
+Future<void> settleScreen(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 20 && tester.binding.hasScheduledFrame; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> tapUi(WidgetTester tester, Finder target) async {
   await revealUi(tester, target);
   await tester.tap(target.hitTestable().first);

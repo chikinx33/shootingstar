@@ -88,7 +88,7 @@ void main() {
     }
 
     await shot('lobby');
-    for (final tab in const ['보급', '정비', '도전', '임무']) {
+    for (final tab in const ['상점', '격납고', '캣타워', '둥지']) {
       final hit = find.text(tab);
       if (hit.evaluate().isEmpty) continue;
       await tester.tap(hit.last, warnIfMissed: false);

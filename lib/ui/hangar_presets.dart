@@ -1,6 +1,6 @@
 import '../art/game_icons.dart';
 import 'item_info_card.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
@@ -154,7 +154,7 @@ class HangarPresets extends StatelessWidget {
   static Widget _face(int? ship, double size) => ship == null
       ? GameIconImage(GameIcons.launch, size: size * .8)
       : Image.asset(
-          LobbyCatHero.faces[ship.clamp(0, 2)],
+          CatPictures.faces[ship.clamp(0, 2)],
           width: size,
           height: size,
           filterQuality: FilterQuality.medium,

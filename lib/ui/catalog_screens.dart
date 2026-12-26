@@ -263,7 +263,7 @@ class _SupplyShopState extends State<SupplyShop> {
       builder: (context, _) => Column(
         children: [
           // v12.21 lobby template (the lobby bar already shows the churu)
-          const LobbyPageHeader(title: '함대 보급', mascot: Mascot.supply),
+          const LobbyPageHeader(title: '고양이 상점', mascot: Mascot.supply),
           CatalogTabs(
             labels: const ['보급', '교환', '상점'],
             selected: tab,

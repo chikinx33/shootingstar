@@ -95,16 +95,20 @@ class _ContentHubState extends State<ContentHub> {
       children: [
         // v12.21 lobby template: header row, then the three pages
         if (widget.showNavigation) ...[
-          const LobbyPageHeader(title: '정비', mascot: Mascot.hangar),
-          // v13 L1: 정비 holds equipment, weapons, chicks and the airframe
-          CatalogTabs(
-            labels: const ['장비', '무기', '병아리', '기체'],
-            selected: page == 5 ? 3 : page,
-            onSelected: (i) {
-              p.refreshContentClock(DateTime.now());
-              setState(() => page = i == 3 ? 5 : i);
-            },
-          ),
+          // the chicks live in their own nest, the craft in the hangar
+          if (page == 2)
+            const LobbyPageHeader(title: '병아리 둥지', mascot: Mascot.hangar)
+          else ...[
+            const LobbyPageHeader(title: '격납고', mascot: Mascot.hangar),
+            CatalogTabs(
+              labels: const ['장비', '무기', '기체'],
+              selected: page == 5 ? 2 : page,
+              onSelected: (i) {
+                p.refreshContentClock(DateTime.now());
+                setState(() => page = i == 2 ? 5 : i);
+              },
+            ),
+          ],
         ],
         Expanded(
           // v12.10.1: equipment and weapons are one screen whose slots swap

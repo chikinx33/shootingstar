@@ -49,7 +49,7 @@ class SurvivalMeta extends StatelessWidget {
         : Column(
             children: [
               LobbyPageHeader(
-                title: ['', '', '장비 공방', '도전', '진화 도감'][section],
+                title: ['', '', '장비 공방', '캣타워', '진화 도감'][section],
                 mascot: Mascot.victory,
                 help: section != 3
                     ? null

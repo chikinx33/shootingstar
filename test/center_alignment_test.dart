@@ -122,13 +122,13 @@ void main() {
           p.onboarded = true;
           p.reducedEffects = true;
           await mount(HomeScreen(profile: p));
-          // v12.6.0: the header has no title; the cat's name is centred.
+          // the one big action stands in the middle
           expect(
-            tester.getCenter(find.byKey(const Key('lobby-cat-name'))).dx,
+            tester.getCenter(find.byKey(const Key('launch'))).dx,
             closeTo(360.0 / 2, .6),
           );
-          expect(find.byTooltip('정비'), findsNothing);
-          expect(find.text('정비'), findsOneWidget);
+          expect(find.byTooltip('격납고'), findsNothing);
+          expect(find.text('격납고'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
           p.dispose();

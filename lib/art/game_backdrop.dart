@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 
 import 'flight_scene_art.dart';
 
-/// The lobby backdrop: the cats' living room, a still picture under fixed
-/// controls. It repaints once, when the picture finishes decoding.
+/// Behind every screen but the lobby: the cats' attic hangar, a still picture
+/// that repaints once, when it finishes decoding.
 class GameBackdrop extends StatelessWidget {
-  const GameBackdrop({super.key, required this.child, this.launch = false});
+  const GameBackdrop({super.key, required this.child});
   final Widget child;
-  final bool launch;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -17,8 +16,8 @@ class GameBackdrop extends StatelessWidget {
         child: IgnorePointer(
           child: RepaintBoundary(
             child: CustomPaint(
-              key: const Key('lobby-background'),
-              painter: GameBackdropPainter(launch),
+              key: const Key('menu-background'),
+              painter: GameBackdropPainter(),
             ),
           ),
         ),
@@ -29,22 +28,18 @@ class GameBackdrop extends StatelessWidget {
 }
 
 class GameBackdropPainter extends CustomPainter {
-  GameBackdropPainter(this.launch)
-    : super(repaint: FlightSceneArt.lobbyRevision);
-  final bool launch;
+  GameBackdropPainter() : super(repaint: FlightSceneArt.menuRevision);
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.save();
     canvas.clipRect(rect);
     canvas.drawRect(rect, Paint()..color = const Color(0xFF1C1E52));
-    final home = launch
-        ? FlightSceneArt.lobbyHome
-        : FlightSceneArt.menuBackdrop ?? FlightSceneArt.lobbyHome;
-    if (home != null) FlightSceneArt.paintCover(canvas, size, home);
+    final room = FlightSceneArt.menuBackdrop;
+    if (room != null) FlightSceneArt.paintCover(canvas, size, room);
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(GameBackdropPainter old) => old.launch != launch;
+  bool shouldRepaint(GameBackdropPainter old) => false;
 }

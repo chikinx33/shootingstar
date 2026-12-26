@@ -147,14 +147,14 @@ async function reviewModulePlay(browser){
       // a reward popup after that first flight closes with its confirm button
       const ok=p.getByRole('button',{name:'확인',exact:true});
       if(firstFlight&&await ok.count())await tap(ok.last());
-      // '성장 정비 · 귀환' lands on the growth tab; go back to the sortie tab
-      if(firstFlight&&!await p.getByRole('button',{name:/ · 출격$/}).count()){
-        const sortieTab=p.getByRole('button',{name:'출격',exact:true});
-        if(await sortieTab.count())await tap(sortieTab.last());
+      // '성장 정비 · 귀환' lands on the growth tab; go back to the town tab
+      if(firstFlight&&!await p.getByRole('button',{name:/ · 지키러 가기$/}).count()){
+        const townTab=p.getByRole('button',{name:'동네',exact:true});
+        if(await townTab.count())await tap(townTab.last());
       }
       // The loading HTML has a version; wait for the actual lobby controls.
-      if(await p.getByRole('button',{name:'정비',exact:true}).count()
-        && await p.getByRole('button',{name:/ · 출격$/}).count())break;
+      if(await p.getByRole('button',{name:'격납고',exact:true}).count()
+        && await p.getByRole('button',{name:/ · 지키러 가기$/}).count())break;
       await p.waitForTimeout(200);
     }
     // Wait for initial Korean font downloads before judging the painted frame.
@@ -164,10 +164,10 @@ async function reviewModulePlay(browser){
     await tap(p.getByRole('button',{name:'설정',exact:true}).last());
     await p.getByRole('button',{name:'v'+version+' · 3초 눌러 개발자 인증',exact:true}).waitFor();
     await tap(p.getByRole('button',{name:'닫기',exact:true}).last());
-    const navigation=p.getByRole('button',{name:'출격',exact:true});
+    const navigation=p.getByRole('button',{name:'동네',exact:true});
     const before=await navigation.boundingBox();
     assert(before&&before.y+before.height>=638&&before.y+before.height<=639.5,'navigation must reach the bottom without a footer');
-    const launch=p.getByRole('button',{name:/ · 출격$/}).first();
+    const launch=p.getByRole('button',{name:/ · 지키러 가기$/}).first();
     const b=await launch.boundingBox();assert(b&&b.height>=72&&b.y+b.height<=639,'launch clipped');
     assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight>innerHeight),false);
     await p.mouse.wheel(0,400);assert.deepEqual(await navigation.boundingBox(),before);
@@ -232,7 +232,7 @@ async function reviewModulePlay(browser){
       await p.screenshot({path:path.join(out,'aircraft-complete-360.png')});
     }
     if(process.env.QA_SMOKE_INVENTORY==='1'){
-      await tap(p.getByRole('button',{name:'정비',exact:true}));
+      await tap(p.getByRole('button',{name:'격납고',exact:true}));
       await p.getByRole('checkbox',{name:'보관',exact:true}).waitFor();
       await tap(p.getByRole('checkbox',{name:'보관',exact:true}));
       await p.getByText(/인벤토리 .*\/240/).waitFor();
@@ -243,7 +243,7 @@ async function reviewModulePlay(browser){
       await tap(p.getByRole('button',{name:/^유성 추적기 .* 장비 /}));
       await p.getByText('8회 사격마다 전방 유도 로켓 · 최대 3표적',{exact:true}).waitFor();
       await tap(p.getByRole('button',{name:'장비 상세 닫기',exact:true}));
-      await tap(p.getByRole('button',{name:'출격',exact:true}));
+      await tap(p.getByRole('button',{name:'동네',exact:true}));
     }
     assert(firstFlight,'a fresh profile must fly its first sortie right after the prologue');
     await launch.click();

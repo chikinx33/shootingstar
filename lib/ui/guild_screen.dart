@@ -5,7 +5,7 @@ import 'audio_feedback.dart';
 import 'package:flutter/material.dart';
 
 import 'game_motion.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 
 import 'game_decor.dart';
 
@@ -274,7 +274,7 @@ class _GuildScreenState extends State<GuildScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               for (final (k, face)
-                                  in LobbyCatHero.faces.indexed)
+                                  in CatPictures.faces.indexed)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4,

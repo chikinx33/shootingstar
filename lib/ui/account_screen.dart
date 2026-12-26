@@ -11,7 +11,7 @@ import 'supporter_screen.dart';
 import 'package:flutter/material.dart';
 
 import 'game_decor.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 import '../art/game_icons.dart';
 
 import '../data/profile.dart';
@@ -158,7 +158,7 @@ class _AccountScreenState extends State<AccountScreen> {
           children: [
             Center(
               child: GameIconImage(
-                LobbyCatHero.faces[widget.profile.selectedShip.clamp(0, 2)],
+                CatPictures.faces[widget.profile.selectedShip.clamp(0, 2)],
                 size: 112,
               ),
             ),
@@ -204,7 +204,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                     child: ProfileCard(
-                      face: LobbyCatHero
+                      face: CatPictures
                           .faces[widget.profile.selectedShip.clamp(0, 2)],
                       name: online.signedIn ? online.nickname : '게스트',
                       level: widget.profile.pilotLevel + 1,

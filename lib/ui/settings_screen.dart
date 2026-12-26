@@ -21,15 +21,20 @@ import 'item_slots.dart';
 import '../art/game_icons.dart';
 import 'game_theme.dart';
 
-Future<void> showFlightSettings(BuildContext context, Profile profile) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => FlightSettings(profile: profile),
-    );
+/// [onTraining]: from the lobby, the way to a practice flight and the guide.
+Future<void> showFlightSettings(
+  BuildContext context,
+  Profile profile, {
+  VoidCallback? onTraining,
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => FlightSettings(profile: profile, onTraining: onTraining),
+);
 
 class FlightSettings extends StatefulWidget {
-  const FlightSettings({super.key, required this.profile});
+  const FlightSettings({super.key, required this.profile, this.onTraining});
   final Profile profile;
+  final VoidCallback? onTraining;
   @override
   State<FlightSettings> createState() => _FlightSettingsState();
 }
@@ -259,6 +264,23 @@ class _FlightSettingsState extends State<FlightSettings> {
                       }),
                     ),
                     const SizedBox(height: 8),
+                    if (widget.onTraining != null) ...[
+                      GameActionStrip(
+                        children: [
+                          link('45초 훈련', 'Training', GameIcons.launch, () {
+                            Navigator.pop(context);
+                            widget.onTraining!();
+                          }),
+                          link(
+                            '비행 가이드',
+                            'Guide',
+                            GameIcons.codex,
+                            () => showGuide(context, () {}),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     GameActionStrip(
                       children: [
                         // a developer session has no account; its test lab

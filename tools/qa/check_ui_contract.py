@@ -185,7 +185,7 @@ if 'BuildVersionFooter' in home or 'AppVersion.label' in home:
 settings = (ROOT / 'lib/ui/settings_screen.dart').read_text(encoding='utf-8')
 if 'AppVersion.label' not in settings or "Key('settings-version')" not in settings:
     errors.append('settings must retain the compiled version and developer authentication entry')
-if 'showFlightSettings(context, p)' not in home or 'showLicensePage(' in home:
+if 'showFlightSettings(' not in home or 'showLicensePage(' in home:
     errors.append('home settings must use the audited fixed-page settings/license flow')
 
 if errors:

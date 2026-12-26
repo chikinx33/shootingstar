@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/content_catalog.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
-import 'package:shootingstar/ui/arcade_home_widgets.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
 import 'package:shootingstar/ui/components.dart';
@@ -71,7 +70,7 @@ void main() {
               home: child,
             ),
           );
-          await tester.pumpAndSettle();
+          await settleScreen(tester);
           expect(tester.takeException(), isNull);
         }
 
@@ -82,12 +81,10 @@ void main() {
         expect(find.byType(Scrollable), findsNothing);
         final controls = [
           find.byKey(const Key('launch')),
-          find.bySemanticsLabel('45초 훈련'),
-          find.bySemanticsLabel('비행 가이드'),
-          ...find
-              .byType(BridgeAction)
-              .evaluate()
-              .map((e) => find.byWidget(e.widget)),
+          find.byKey(const Key('lobby-night')),
+          find.bySemanticsLabel('동네 지도'),
+          for (final label in ['내 기체', '병아리', '순찰', '우편', '임무'])
+            find.bySemanticsLabel(RegExp('^$label( · .*)?\$')),
         ];
         final field = tester.getRect(
           find.byKey(const Key('fixed-lobby-field')),
@@ -119,14 +116,14 @@ void main() {
             scrollDelta: const Offset(0, 400),
           ),
         );
-        await tester.pumpAndSettle();
+        await settleScreen(tester);
         expect(controls.map(tester.getRect).toList(), before);
         expect(jsonEncode(p.exportProgress()), unchanged);
         await mount(Scaffold(body: SupplyShop(profile: p)));
-        final heading = tester.getRect(find.text('함대 보급'));
+        final heading = tester.getRect(find.text('고양이 상점'));
         await tester.drag(find.byType(ListView), const Offset(0, -240));
-        await tester.pumpAndSettle();
-        expect(tester.getRect(find.text('함대 보급')), heading);
+        await settleScreen(tester);
+        expect(tester.getRect(find.text('고양이 상점')), heading);
         await tapUi(tester, find.text('교환'));
         // v12.15: exchange goods are product cards with their price button.
         final credits = p.credits, plans = p.blueprints;
@@ -170,7 +167,7 @@ void main() {
         await tapUi(tester, find.text('보관함'));
         final collectionHeader = tester.getRect(find.text('수집품').last);
         await tester.drag(find.byType(ListView), const Offset(0, -240));
-        await tester.pumpAndSettle();
+        await settleScreen(tester);
         expect(tester.getRect(find.text('수집품').last), collectionHeader);
         await tapUi(
           tester,

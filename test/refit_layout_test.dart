@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
-import 'package:shootingstar/ui/arcade_home_widgets.dart';
 import 'package:shootingstar/ui/item_slots.dart';
 
 void main() {
@@ -48,13 +47,10 @@ void main() {
         await tester.pumpAndSettle();
         final controls = [
           find.byKey(const Key('launch')),
-          find.bySemanticsLabel('45초 훈련'),
-          find.bySemanticsLabel('비행 가이드'),
-          find.bySemanticsLabel('챕터 선택'),
-          ...find
-              .byType(BridgeAction)
-              .evaluate()
-              .map((e) => find.byWidget(e.widget)),
+          find.byKey(const Key('lobby-night')),
+          find.bySemanticsLabel('동네 지도'),
+          for (final label in ['내 기체', '병아리', '순찰', '우편', '임무'])
+            find.bySemanticsLabel(RegExp('^$label( · .*)?\$')),
         ];
         final bounds = controls.map(tester.getRect).toList();
         for (var i = 0; i < controls.length; i++) {

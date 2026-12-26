@@ -2,348 +2,505 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'lobby_cat_hero.dart';
-
-import 'supporter_cosmetic.dart';
-
-import '../art/flight_scene_art.dart';
-import '../art/game_icons.dart';
+import '../art/raster_assets.dart';
+import '../art/ship_sprite_art.dart';
 import '../data/content.dart';
 import '../data/profile.dart';
-import 'components.dart';
-import 'arcade_home_widgets.dart';
-import 'ship_hangar.dart';
-import 'game_layout.dart';
-import 'game_ui.dart';
-import 'game_theme.dart';
+import '../services/audio_director.dart';
 import 'dot_hud.dart';
-import '../art/raster_assets.dart';
+import 'game_theme.dart';
+import 'game_ui.dart';
+import 'kraft.dart';
+import 'supporter_cosmetic.dart';
+import 'town_scene.dart';
 
-/// Fixed launch board (v13 L2, user 2026-12-11): the cat on its cushion is
-/// the centre; three shortcuts on the left (missions, patrol, season); the
-/// stage pill right above one big coral 출격 with 훈련 and 가이드 beside it.
-class FixedLobby extends StatelessWidget {
+/// The lobby is a place, not a menu (docs/UI_DESIGN_SYSTEM.md '동네 로비'):
+/// the house to guard in the middle of a street that slides sideways, the cat
+/// and its craft on the roof, and the lobby's functions as things in the yard.
+class FixedLobby extends StatefulWidget {
   const FixedLobby({
     super.key,
     required this.profile,
-    required this.onChapter,
+    required this.top,
     required this.onLaunch,
-    required this.onTraining,
-    required this.onGuide,
+    required this.onMap,
     required this.onActivity,
-    required this.onSeason,
+    required this.onCat,
+    required this.onHangar,
+    required this.onNest,
   });
   final Profile profile;
-  final VoidCallback onChapter, onLaunch, onTraining, onGuide, onSeason;
+
+  /// Height of the counters lying over the sky.
+  final double top;
+  final VoidCallback onLaunch, onMap, onCat, onHangar, onNest;
+
+  /// Opens a page of the mission tab: 1 missions, 3 patrol, 5 mail.
   final ValueChanged<int> onActivity;
 
-  /// Launch row and stage pill below the field.
-  static const _bottom = 148.0;
+  @override
+  State<FixedLobby> createState() => _FixedLobbyState();
+}
+
+class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
+  Profile get p => widget.profile;
+
+  /// The house the lobby stands at (or is on its way to).
+  late int _at = p.selectedStage;
+  late final _slide = AnimationController.unbounded(
+    vsync: this,
+    value: _at.toDouble(),
+  );
+  late final _dusk = AnimationController(
+    vsync: this,
+    value: p.nightSortie ? 1 : 0,
+    duration: const Duration(milliseconds: 420),
+  );
+  final _beat = ValueNotifier(0), _landed = ValueNotifier(-9);
+  late final _town = TownState(
+    slide: _slide,
+    dusk: _dusk,
+    beat: _beat,
+    landed: _landed,
+  );
+  Timer? _clock, _hush;
+  String? _speech;
+  bool _live = false, _moving = false;
+  late bool _dark = p.nightSortie;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _live = ShipSpriteArt.liveMotion(context) && !p.reducedEffects;
+    final run = _live && TickerMode.valuesOf(context).enabled;
+    if (run && _clock == null) {
+      _clock = Timer.periodic(
+        const Duration(milliseconds: 160),
+        (_) => _beat.value++,
+      );
+    } else if (!run) {
+      _clock?.cancel();
+      _clock = null;
+    }
+  }
+
+  @override
+  void didUpdateWidget(FixedLobby old) {
+    super.didUpdateWidget(old);
+    // the map (or a cleared house) chose another one
+    if (!_moving && p.selectedStage != _at) {
+      _at = p.selectedStage;
+      _slide.value = _at.toDouble();
+    }
+    if (!_moving) _fall(p.nightSortie);
+  }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    _hush?.cancel();
+    _slide.dispose();
+    _dusk.dispose();
+    _beat.dispose();
+    _landed.dispose();
+    super.dispose();
+  }
+
+  void _fall(bool night) {
+    if (night == _dark) return;
+    _dark = night;
+    final to = night ? 1.0 : 0.0;
+    if (_live) {
+      _dusk.animateTo(to);
+    } else {
+      _dusk.value = to;
+    }
+  }
+
+  void _say(String line) {
+    _hush?.cancel();
+    setState(() => _speech = line);
+    _hush = Timer(const Duration(milliseconds: 1900), () {
+      if (mounted) setState(() => _speech = null);
+    });
+  }
+
+  /// Slides to house [to]; a house whose neighbour still needs help stays
+  /// dark and the street springs back.
+  Future<void> _go(int to) async {
+    final open = to == _at || p.canStage(to);
+    if (!open && to >= 0 && to < stages.length) {
+      _say('여기부터 지키고 가자냥!');
+    }
+    final night = p.nightSortie, goal = open ? to : _at;
+    _at = goal;
+    _moving = true;
+    if (_live) {
+      final far = (_slide.value - goal).abs();
+      await _slide
+          .animateTo(
+            goal.toDouble(),
+            duration: Duration(milliseconds: 180 + (far * 260).round()),
+            curve: Curves.easeInOut,
+          )
+          .orCancel
+          .catchError((_) {});
+    } else {
+      _slide.value = goal.toDouble();
+    }
+    // a newer drag or tap took over
+    if (!mounted || _at != goal || _slide.value != goal) return;
+    _moving = false;
+    // also when a drag caught the street on its way to this house
+    if (p.selectedStage != goal) {
+      if (_live) _landed.value = _beat.value;
+      AudioDirector.current?.play('select');
+      p.selectStage(goal, night: night);
+      _fall(p.nightSortie);
+    }
+  }
+
+  void _drag(DragUpdateDetails d) {
+    _moving = true;
+    final next = _slide.value - d.delta.dx / 360;
+    final to = next > _at ? _at + 1 : _at - 1;
+    // a closed house gives way only a little
+    final reach = p.canStage(to) ? 1.0 : .22;
+    _slide.value = next.clamp(_at - reach, _at + reach);
+  }
+
+  void _drop(DragEndDetails d) {
+    final pull = _slide.value - _at, speed = -(d.primaryVelocity ?? 0);
+    final go = pull.abs() > .2 || (speed.abs() > 260 && speed * pull > 0);
+    _go(go ? _at + pull.sign.toInt() : _at);
+  }
+
+  void _night(bool night) {
+    if (night && !p.nightOpen(_at)) {
+      _say('낮부터 지켜 내자냥!');
+      return;
+    }
+    p.selectStage(_at, night: night);
+    _fall(p.nightSortie);
+  }
 
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    return Padding(
+    final quests = p.questAttention;
+    final mails = p.mail.where((m) => !m.claimed).length;
+    return LayoutBuilder(
       key: const Key('fixed-lobby'),
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-      child: LayoutBuilder(
-        builder: (context, board) {
-          final tight = board.maxHeight < 400;
-          final gap = tight ? 4.0 : 8.0;
-          final size = tight ? 60.0 : 70.0;
-          // three tall shortcuts with two-step pictures need 292
-          final short = board.maxHeight - _bottom < 292;
-          Widget shortcut(
-            String art,
-            String label,
-            String visible,
-            VoidCallback action, {
-            int badge = 0,
-          }) => Badge(
-            isLabelVisible: badge > 0,
-            backgroundColor: GameColors.danger,
-            offset: const Offset(-2, 2),
-            label: Text(
-              '$badge',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: GameType.micro),
-            ),
-            child: BridgeAction(
-              art: art,
-              label: label,
-              displayLabel: visible,
-              height: short ? 66 : 92,
-              compact: short,
-              width: size,
-              onTap: audible(action)!,
+      builder: (context, box) {
+        final at = TownLayout(box.biggest);
+        const controls = 148.0;
+        final floor = box.maxHeight - controls;
+        // a tap area never lies under the counters or the controls
+        Widget thing(Rect r, String label, VoidCallback onTap, {Key? key}) {
+          final top = r.top < widget.top ? widget.top : r.top;
+          final bottom = r.bottom > floor ? floor : r.bottom;
+          return Positioned(
+            left: r.left,
+            top: top,
+            width: r.width,
+            height: bottom - top,
+            child: Semantics(
+              button: true,
+              label: tr(label),
+              excludeSemantics: true,
+              onTap: audible(onTap),
+              child: GestureDetector(
+                key: key,
+                behavior: HitTestBehavior.opaque,
+                onTap: audible(onTap),
+                child: const SizedBox.expand(),
+              ),
             ),
           );
-          return Stack(
-            children: [
-              // the room above the launch controls: cat and shortcuts
-              const Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                bottom: _bottom,
-                child: IgnorePointer(
-                  child: SizedBox.expand(key: Key('fixed-lobby-field')),
-                ),
-              ),
-              ..._standingCat(context, board, tight),
-              Positioned(
-                left: 0,
-                top: 0,
-                child: Column(
-                  key: const Key('fixed-lobby-shortcuts'),
-                  children: [
-                    shortcut(
-                      'mission',
-                      profile.questAttention > 0
-                          ? '임무 · 보상 ${profile.questAttention}개'
-                          : '임무',
-                      '임무',
-                      () => onActivity(1),
-                      badge: profile.questAttention,
+        }
+
+        final cat = at.box(13, 113, 44, 41, far: true);
+        final top = cat.top < widget.top ? widget.top : cat.top;
+        return Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                excludeFromSemantics: true,
+                onHorizontalDragUpdate: _drag,
+                onHorizontalDragEnd: _drop,
+                onHorizontalDragCancel: () {
+                  if (_slide.value != _at && !_slide.isAnimating) _go(_at);
+                },
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    key: const Key('town-street'),
+                    painter: TownPainter(
+                      state: _town,
+                      hull: p.selectedShip.clamp(0, 2),
+                      open: p.canStage,
+                      quests: quests > 0,
+                      mails: mails > 0,
                     ),
-                    SizedBox(height: gap),
-                    shortcut('patrol', '순찰', '순찰', () => onActivity(3)),
-                    SizedBox(height: gap),
-                    shortcut('season', '시즌 보상', '시즌', onSeason),
-                  ],
+                  ),
                 ),
               ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: widget.top,
+              bottom: controls,
+              child: const IgnorePointer(
+                child: SizedBox.expand(key: Key('fixed-lobby-field')),
+              ),
+            ),
+            if (p.commerce?.cosmeticActive == true)
+              Positioned.fromRect(
+                rect: Rect.fromLTRB(cat.left, top, cat.right, cat.bottom),
+                child: const IgnorePointer(
+                  child: SupporterCosmetic(child: SizedBox.expand()),
+                ),
+              ),
+            thing(
+              cat,
+              '수호묘 선택',
+              widget.onCat,
+              key: const Key('lobby-ship-select'),
+            ),
+            thing(at.box(58, 106, 48, 48, far: true), '내 기체', widget.onHangar),
+            thing(
+              at.box(106, 100, 29, 34, far: true),
+              '다음 집',
+              () => _go(_at + 1),
+            ),
+            thing(at.box(0, 203, 22, 22), '병아리', widget.onNest),
+            thing(at.box(12, 226, 28, 21), '순찰', () => widget.onActivity(3)),
+            thing(
+              at.box(79, 209, 21, 38),
+              mails > 0 ? message('우편 · {0}통', [mails]) : '우편',
+              () => widget.onActivity(5),
+            ),
+            thing(
+              at.box(101, 205, 34, 42),
+              quests > 0 ? message('임무 · 보상 {0}개', [quests]) : '임무',
+              () => widget.onActivity(1),
+            ),
+            if (_speech != null)
               Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _stagePill(),
-                    SizedBox(height: tight ? 6 : 10),
-                    Row(
-                      children: [
-                        _launchSide(
-                          '45초 훈련',
-                          '훈련',
-                          Icons.timer_outlined,
-                          GameColors.mint,
-                          onTraining,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(child: _launchButton()),
-                        const SizedBox(width: 8),
-                        _launchSide(
-                          '비행 가이드',
-                          '가이드',
-                          Icons.question_mark,
-                          GameColors.ink,
-                          onGuide,
-                        ),
-                      ],
+                left: 16,
+                top: cat.bottom + 14,
+                child: IgnorePointer(child: _Speech(_speech!)),
+              ),
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _nameTag()),
+                      const SizedBox(width: 8),
+                      _sunAndMoon(),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  _launchButton(),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The cardboard sign with the house's name; its ends lead to the
+  /// neighbours, the middle opens the map of the town.
+  Widget _nameTag() {
+    Widget end(IconData icon, String label, int to) {
+      final open = p.canStage(to);
+      return Semantics(
+        button: true,
+        label: tr(label),
+        excludeSemantics: true,
+        onTap: audible(() => _go(to)),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: audible(() => _go(to)),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: RasterIcon(
+                icon,
+                size: 26,
+                color: open ? Kraft.ink : Kraft.rib,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return KraftBox(
+      tape: true,
+      stamp: p.clearedStages.contains(_at),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            end(Icons.chevron_left, '이전 집', _at - 1),
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: tr('동네 지도'),
+                excludeSemantics: true,
+                onTap: audible(widget.onMap),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: audible(widget.onMap),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Center(
+                      child: Text(
+                        tr(stages[_at].name),
+                        key: const Key('lobby-house-name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: GameType.style(GameType.body, color: Kraft.ink),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ],
-          );
-        },
+            ),
+            end(Icons.chevron_right, '다음 집으로', _at + 1),
+          ],
+        ),
       ),
     );
   }
 
-  /// "1-1 민지네 집 ›": the stage to fly; it opens the chapter map.
-  Widget _stagePill() {
-    final stage = profile.selectedStage;
+  /// One switch for the whole street: day is normal, night is hard.
+  Widget _sunAndMoon() {
+    final night = p.nightSortie, open = p.nightOpen(_at);
+    Widget half(String icon, bool on, bool lit) => SizedBox(
+      width: 45,
+      height: 48,
+      child: on
+          ? KraftBox(
+              face: night ? GameColors.steel : Kraft.tape,
+              shade: night ? GameColors.ink : Kraft.face,
+              lip: 2,
+              ribs: false,
+              child: Center(child: DotIcon(icon, dot: 8 / 3)),
+            )
+          : Center(
+              child: Opacity(
+                opacity: lit ? .8 : .35,
+                child: DotIcon(icon, dot: 8 / 3),
+              ),
+            ),
+    );
     return Semantics(
       button: true,
-      label: tr('챕터 선택'),
+      toggled: night,
+      label: tr('밤에 지키기'),
       excludeSemantics: true,
-      onTap: audible(onChapter),
+      onTap: audible(() => _night(!night)),
       child: GestureDetector(
+        key: const Key('lobby-night'),
         behavior: HitTestBehavior.opaque,
-        onTap: audible(onChapter),
-        // a finger-sized pill: at least 48 high
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: StickerBox(
-            drop: false,
-            color: GameColors.ink,
-            padding: const EdgeInsets.fromLTRB(18, 7, 10, 7),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${stage ~/ 10 + 1}-${stage % 10 + 1}',
-                  style: GameType.style(
-                    GameType.label,
-                    color: GameColors.ember,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(width: 8),
-                if (profile.nightSortie) ...[
-                  const DotIcon('icon-moon', dot: 2),
-                  const SizedBox(width: 6),
-                ],
-                Flexible(
-                  child: Text(
-                    tr(stages[stage].name),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GameType.style(GameType.label),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                const RasterIcon(
-                  Icons.chevron_right,
-                  size: 26,
-                  color: GameColors.textSoft,
-                ),
-              ],
-            ),
+        onTap: audible(() => _night(!night)),
+        child: KraftBox(
+          face: Kraft.rib,
+          shade: Kraft.rib,
+          ribs: false,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              half('icon-sun', !night, true),
+              half('icon-moon', night, open),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// The one coral action of the lobby, with the rocket-cat picture.
+  /// The lobby's one big action, cut from cheese.
   Widget _launchButton() => GameActionButton(
     key: const Key('launch'),
-    displayLabel: '출격',
+    displayLabel: '지키러 가기',
     primary: true,
-    image: GameIcons.launch,
-    onPressed: audible(onLaunch),
-    label: '${stages[profile.selectedStage].name} · 출격',
+    cheese: true,
+    onPressed: audible(widget.onLaunch),
+    label: message('{0} · 지키러 가기', [tr(stages[_at].name)]),
   );
+}
 
-  /// The cat stands on the cushion painted in the living room: its feet go
-  /// where [GameBackdrop] draws the cushion for this screen size. On short
-  /// screens it is lifted only as far as its name needs above the launch row.
-  List<Widget> _standingCat(
-    BuildContext context,
-    BoxConstraints board,
-    bool tight,
-  ) {
-    // The board sits inside the backdrop with this padding (see build).
-    const inset = Offset(12, 8);
-    final cushion =
-        FlightSceneArt.coverPoint(
-          Size(board.maxWidth + 24, board.maxHeight + 14),
-          FlightSceneArt.lobbyArtSize,
-          FlightSceneArt.lobbyCushion,
-        ) -
-        inset;
-    final nameHeight = tight
-        ? 0.0
-        : MediaQuery.textScalerOf(context).scale(24) * 1.3 + 6;
-    // shortcuts sit beside the cat; the launch block below
-    const top = 8.0, bottom = _bottom;
-    final floor = math.min(cushion.dy, board.maxHeight - bottom - nameHeight);
-    final feet = LobbyCatHero.feetOf(profile);
-    // The picture's box stays clear of the 70px shortcut column.
-    const side = 74.0;
-    final size = [
-      230.0,
-      (floor - top) / feet.dy,
-      (cushion.dx - side) / feet.dx,
-      (board.maxWidth - side - cushion.dx) / (1 - feet.dx),
-    ].reduce(math.min).clamp(64.0, 230.0);
-    final ship = ships[profile.selectedShip];
-    return [
-      Positioned(
-        left: cushion.dx - feet.dx * size,
-        top: floor - feet.dy * size,
-        child: SupporterCosmetic(
-          active: profile.commerce?.cosmeticActive == true,
-          child: LobbyCatHero(
-            profile: profile,
-            size: size,
-            onSelectShip: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => ShipHangar(profile: profile),
-              ),
-            ),
-          ),
-        ),
-      ),
-      if (!tight)
-        Positioned(
-          left: 0,
-          right: 0,
-          top: floor + size * .02,
-          child: IgnorePointer(
-            child: Center(
-              child: StickerBox(
-                drop: false,
-                color: GameColors.ink,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 3,
-                ),
-                child: Text(
-                  message("Lv.{0}  {1}", [
-                    profile.pilotLevel + 1,
-                    tr(ship.name),
-                  ]),
-                  key: const Key('lobby-cat-name'),
-                  style: const TextStyle(
-                    fontSize: GameType.body,
-                    color: GameColors.text,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ),
-        ),
-    ];
-  }
+/// A line of the guardian cat's on a scrap of tape, its tail to the roof.
+class _Speech extends StatelessWidget {
+  const _Speech(this.line);
+  final String line;
 
-  /// Training/guide beside the launch: round stickers.
-  Widget _launchSide(
-    String label,
-    String visible,
-    IconData icon,
-    Color color,
-    VoidCallback action,
-  ) => Semantics(
-    label: tr(label),
-    button: true,
-    excludeSemantics: true,
-    onTap: audible(action),
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: audible(action),
-      child: SizedBox(
-        width: 66,
-        height: 70,
-        child: StickerBox(
-          color: color,
-          radius: 33,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              RasterIcon(icon, size: 26, color: GameColors.text),
-              Text(
-                tr(visible),
-                style: const TextStyle(
-                  fontSize: GameType.caption,
-                  height: GameType.line,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        KraftBox(
+          face: Kraft.tape,
+          shade: Kraft.face,
+          ribs: false,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Text(
+            tr(line),
+            textAlign: TextAlign.center,
+            style: GameType.style(GameType.body, color: Kraft.ink),
           ),
         ),
-      ),
+        const Positioned(
+          left: 32,
+          top: -8,
+          child: SizedBox(
+            width: 16,
+            height: 8 + 8 / 3,
+            child: CustomPaint(painter: _TailPainter()),
+          ),
+        ),
+      ],
     ),
   );
+}
+
+class _TailPainter extends CustomPainter {
+  const _TailPainter();
+  @override
+  void paint(Canvas canvas, Size size) {
+    const d = 8 / 3;
+    void cell(double x, double y, double w, Color color) => canvas.drawRect(
+      Rect.fromLTWH(x * d, y * d, w * d, d),
+      Paint()
+        ..isAntiAlias = false
+        ..color = color,
+    );
+    for (var j = 0; j < 4; j++) {
+      cell(0, j * 1.0, j + 2.0, Kraft.dark);
+      if (j > 0) cell(1, j * 1.0, j * 1.0, Kraft.tape);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TailPainter old) => false;
 }

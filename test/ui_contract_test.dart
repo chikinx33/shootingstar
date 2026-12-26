@@ -38,15 +38,15 @@ void main() {
           home: app.home,
         ),
       );
-      await tester.pumpAndSettle();
+      await settleScreen(tester);
       expect(
         tester.getRect(find.byKey(const Key('launch'))).bottom,
         lessThan(size.height - 88),
       );
       expect(tester.takeException(), isNull);
-      for (final label in ['정비', '임무', '보급', '도전']) {
+      for (final label in ['격납고', '둥지', '상점', '캣타워']) {
         await tester.tap(find.text(label).last);
-        await tester.pumpAndSettle();
+        await settleScreen(tester);
         expect(tester.takeException(), isNull, reason: label);
       }
       await tester.pumpWidget(const SizedBox());

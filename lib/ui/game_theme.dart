@@ -221,3 +221,27 @@ abstract final class GameRadius {
 
   static BorderRadius all(double r) => BorderRadius.circular(r);
 }
+
+/// Cardboard, tape and cheese: what the rebuilt screens are made of.
+abstract final class Kraft {
+  static const face = Color(0xFFE8BC80), shade = Color(0xFFD09A5C);
+  static const lip = Color(0xFF9A6238), rib = Color(0xFFB87C48);
+  static const tape = Color(0xFFFFF1D8), ink = Color(0xFF3A2028);
+  static const soft = Color(0xFF7A4C38);
+  static const cheese = Color(0xFFFF9F2A), cheeseLit = Color(0xFFFFC45A);
+  static const cheeseDim = Color(0xFFEE8420), cheeseLip = Color(0xFFB8502C);
+  static const tomato = Color(0xFFE83A48), leaf = Color(0xFF3F8F58);
+  static const white = Color(0xFFFFFFFF), dark = Color(0xFF1A1236);
+}
+
+/// Colours of the lobby's street that are not in its pictures.
+abstract final class GameTown {
+  /// The sky above (and until) its picture.
+  static const daySky = Color(0xFF4AA4F0), nightSky = Color(0xFF0A0C2C);
+
+  /// Over a house that cannot be reached yet.
+  static const unlit = Color(0x99182048);
+
+  /// Dust under landing paws.
+  static const puff = Color(0xFFF4ECDC);
+}

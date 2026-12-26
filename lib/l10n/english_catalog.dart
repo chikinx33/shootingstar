@@ -3539,4 +3539,18 @@ const englishCatalog = <String, String>{
   "카드 하나로 기체를 키워요": "Pick a card to power up",
   "항성포 충전 완료! 기체 옆 버튼을 눌러요":
       "Star cannon charged! Tap the button by your craft",
+  // the town lobby
+  "동네": "Town",
+  "둥지": "Nest",
+  "캣타워": "Cat tower",
+  "병아리 둥지": "Chick nest",
+  "고양이 상점": "Cat shop",
+  "내 기체": "My craft",
+  "우편 · {0}통": "Mail · {0}",
+  "임무 · 보상 {0}개": "Missions · {0} rewards",
+  "밤에 지키기": "Guard at night",
+  "지키러 가기": "Go guard!",
+  "{0} · 지키러 가기": "{0} · Go guard!",
+  "여기부터 지키고 가자냥!": "Let's guard this one first, meow!",
+  "낮부터 지켜 내자냥!": "Win the day first, meow!",
 };

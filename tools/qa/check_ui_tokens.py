@@ -10,7 +10,7 @@ Rules for lib/ui and lib/main.dart:
   uses GameColors (lib/ui/game_theme.dart).
 - Raw Material buttons and dialogs (FilledButton, TextButton, AlertDialog,
   ...) may only shrink the same way; use GameActionButton / GameDialog.
-- Every lobby tab except 출격 starts with the LobbyPageHeader template.
+- Every lobby tab except 동네 starts with the LobbyPageHeader template.
 """
 from pathlib import Path
 import json
@@ -47,8 +47,8 @@ for path in files:
     }
 
 lobby = {
-    'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '함대 보급'",
-    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '정비'",
+    'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '고양이 상점'",
+    'lib/ui/content_hub.dart': "LobbyPageHeader(title: '격납고'",
     'lib/ui/fleet_activity_screen.dart': "LobbyPageHeader(title: '임무'",
     'lib/ui/survival_meta.dart': 'LobbyPageHeader(',
     'lib/ui/module_workshop.dart': 'LobbyPage(',

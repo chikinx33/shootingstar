@@ -10,11 +10,12 @@ import 'prologue_screen.dart';
 
 import '../art/game_backdrop.dart';
 import '../art/raster_assets.dart';
+import '../art/town_art.dart';
 import '../data/profile.dart';
 import 'components.dart';
 import 'arcade_home_widgets.dart';
 import 'fixed_lobby.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 import 'reward_popup.dart';
 import 'battle.dart';
 import 'daily_challenge_screen.dart';
@@ -27,6 +28,7 @@ import 'content_hub.dart';
 import 'campaign_selector.dart';
 import '../data/guild_client.dart';
 import 'game_theme.dart';
+import 'ship_hangar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.profile});
@@ -38,7 +40,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
 
-  /// The 임무 tab's page (출석 0, 임무 1, 집 2, 순찰 3, 업적 4, 시즌 5).
+  /// Tab 6's page, opened from the lobby's board, mailbox and chick (출석 0, 임무 1, 집 2, 순찰 3, 업적 4, 시즌 5).
   int missionPage = 1;
   bool _launching = false;
   Profile get p => widget.profile;
@@ -120,16 +122,13 @@ class _HomeScreenState extends State<HomeScreen> {
       // background must never leave the first lobby screen blank.
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      final hull = p.selectedShip.clamp(0, 2);
       await Future.wait([
+        TownArt.load(p.selectedStage, night: p.nightSortie),
         for (final asset in [
-          LobbyCatHero.portraits[hull],
-          LobbyCatHero.faces[hull],
+          CatPictures.portraits[p.selectedShip.clamp(0, 2)],
           CurrencyArt.churu,
           CurrencyArt.stardust,
           CurrencyArt.gearTicket,
-          for (final name in MenuArtIcon.lobby)
-            'assets/art/menu_v13/$name.webp',
         ])
           precacheImage(AssetImage(asset), context),
       ]);
@@ -222,83 +221,50 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
+    final notch = MediaQuery.paddingOf(context).top;
     return Scaffold(
       body: SafeArea(
+        // the sky and the cardboard bar run under the notch and gesture bar
+        top: false,
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: Column(
               children: [
-                _header(),
-                if (p.online?.conflict != null)
-                  MaterialBanner(
-                    content: Text(
-                      tr('다른 기기의 진행과 충돌했습니다. 저장할 진행을 선택하세요.'),
-                      textAlign: TextAlign.center,
-                    ),
-                    actions: [
-                      GameActionButton(
-                        compact: true,
-                        label: '진행 선택',
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => AccountScreen(profile: p),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 Expanded(
-                  child: GameBackdrop(
-                    launch: tab == 0,
-                    child: switch (tab) {
-                      0 => _bridge(),
-                      2 => ContentHub(
-                        key: const ValueKey('growth'),
-                        profile: p,
-                      ),
-                      5 => ContentHub(
-                        key: const ValueKey('supply'),
-                        profile: p,
-                        initialPage: 3,
-                        showNavigation: false,
-                      ),
-                      6 => FleetActivityScreen(
-                        key: ValueKey('missions-$missionPage'),
-                        profile: p,
-                        embedded: true,
-                        initialPage: missionPage,
-                      ),
-                      _ => SurvivalMeta(
-                        profile: p,
-                        section: tab,
-                        onDailyChallenge: _openDailyChallenge,
-                        onSeason: _openSeason,
-                        onChallenge: (i) {
-                          p.selectStage(i);
-                          _launch(challenge: true);
-                        },
-                      ),
-                    },
-                  ),
+                  child: tab == 0
+                      ? Stack(
+                          children: [
+                            Positioned.fill(child: _bridge(notch)),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: 0,
+                              child: Column(
+                                children: [_header(notch), ..._notices()],
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            _header(notch),
+                            ..._notices(),
+                            Expanded(
+                              child: MediaQuery.removePadding(
+                                context: context,
+                                removeTop: true,
+                                removeBottom: true,
+                                child: GameBackdrop(child: _page()),
+                              ),
+                            ),
+                          ],
+                        ),
                 ),
-                if (p.saveError != null)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      tr(p.saveError!),
-                      style: const TextStyle(color: Colors.orange),
-
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
                 FlightNavigation(
                   selected: tab,
-                  onSelect: (i) => setState(() {
-                    if (i == 6) missionPage = 1;
-                    tab = i;
-                  }),
+                  onSelect: (i) => setState(() => tab = i),
                 ),
               ],
             ),
@@ -308,99 +274,119 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// One row (user 2026-10-25): the selected cat's face opens the account,
-  /// the three currencies as picture + amount, then settings. No title; the
-  /// pilot level sits before the cat's name in the lobby.
-  Widget _header() => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: GameColors.nightGlass,
-      border: Border(
-        bottom: BorderSide(color: GameColors.outline, width: GameSticker.line),
-      ),
+  Widget _page() => switch (tab) {
+    2 => ContentHub(key: const ValueKey('growth'), profile: p),
+    5 => ContentHub(
+      key: const ValueKey('supply'),
+      profile: p,
+      initialPage: 3,
+      showNavigation: false,
     ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+    6 => FleetActivityScreen(
+      key: ValueKey('missions-$missionPage'),
+      profile: p,
+      embedded: true,
+      initialPage: missionPage,
+    ),
+    7 => ContentHub(key: const ValueKey('nest'), profile: p, initialPage: 2),
+    _ => SurvivalMeta(
+      profile: p,
+      section: tab,
+      onDailyChallenge: _openDailyChallenge,
+      onSeason: _openSeason,
+      onChallenge: (i) {
+        p.selectStage(i);
+        _launch(challenge: true);
+      },
+    ),
+  };
+
+  List<Widget> _notices() => [
+    if (p.online?.conflict != null)
+      MaterialBanner(
+        content: Text(
+          tr('다른 기기의 진행과 충돌했습니다. 저장할 진행을 선택하세요.'),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          GameActionButton(
+            compact: true,
+            label: '진행 선택',
+            onPressed: () => _open(AccountScreen(profile: p)),
+          ),
+        ],
+      ),
+    if (p.saveError != null)
+      ColoredBox(
+        color: GameColors.nightGlass,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Center(
+            child: Text(
+              tr(p.saveError!),
+              style: const TextStyle(color: Colors.orange),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ),
+  ];
+
+  /// The three currencies as picture + amount, then settings (the account is
+  /// in there). Over the lobby's sky there is no plate behind them.
+  Widget _header(double notch) {
+    final Color? sky = tab != 0
+        ? null
+        : p.nightSortie
+        ? Kraft.tape
+        : Kraft.ink;
+    void go(int to) => setState(() => tab = to);
+    final row = Padding(
+      padding: EdgeInsets.fromLTRB(8, notch + 4, 4, 4),
       child: Row(
         children: [
-          Tooltip(
-            message: message("계정 · {0}", [p.online?.status ?? "게스트"]),
-            child: Semantics(
-              button: true,
-              label: tr('계정'),
-              child: InkWell(
-                key: const Key('account-avatar'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: audible(
-                  () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => AccountScreen(profile: p),
-                    ),
-                  ),
-                ),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: GameColors.cheese,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: GameColors.outline,
-                      width: GameSticker.line,
-                    ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      LobbyCatHero.faces[p.selectedShip.clamp(0, 2)],
-                      fit: BoxFit.cover,
-                      filterQuality: FilterQuality.medium,
-                    ),
-                  ),
-                ),
+          for (final (image, label, value, to) in [
+            (CurrencyArt.churu, '츄르', p.credits, 5),
+            (CurrencyArt.stardust, '별가루', p.blueprints, 2),
+            (CurrencyArt.gearTicket, '장비 보급권', p.gearKeys, 5),
+          ]) ...[
+            Expanded(
+              child: ResourceCounter(
+                image: image,
+                label: label,
+                value: value,
+                sky: sky,
+                onTap: () => go(to),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: ResourceCounter(
-              image: CurrencyArt.churu,
-              label: '츄르',
-              value: p.credits,
-              onTap: audible(() => setState(() => tab = 5))!,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: ResourceCounter(
-              image: CurrencyArt.stardust,
-              label: '별가루',
-              value: p.blueprints,
-              onTap: audible(() => setState(() => tab = 2))!,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: ResourceCounter(
-              image: CurrencyArt.gearTicket,
-              label: '장비 보급권',
-              value: p.gearKeys,
-              onTap: audible(() => setState(() => tab = 5))!,
-            ),
-          ),
+            const SizedBox(width: 6),
+          ],
           IconButton(
             tooltip: tr('설정'),
             onPressed: audible(() => _settings(context)),
-            icon: const RasterIcon(
+            icon: RasterIcon(
               Icons.settings,
-              color: GameColors.text,
+              color: sky ?? GameColors.text,
               size: 30,
             ),
           ),
         ],
       ),
-    ),
-  );
+    );
+    if (sky != null) return row;
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: GameColors.nightGlass,
+        border: Border(
+          bottom: BorderSide(
+            color: GameColors.outline,
+            width: GameSticker.line,
+          ),
+        ),
+      ),
+      child: row,
+    );
+  }
 
   Future<void> _chooseChapter() => showModalBottomSheet<void>(
     context: context,
@@ -409,8 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
     builder: (sheet) => CampaignSelector(profile: p),
   );
 
-  /// L1 (user 2026-12-11): missions, patrol, season and achievements live
-  /// in the 임무 tab; lobby shortcuts open its page.
+  /// Missions, patrol, season and achievements: one tab, several doors.
   void _openActivity(int page) => setState(() {
     missionPage = page;
     tab = 6;
@@ -429,16 +414,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openSeason() => _openActivity(5);
 
-  Widget _bridge() => FixedLobby(
+  void _open(Widget screen) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+
+  Widget _bridge(double notch) => FixedLobby(
     profile: p,
-    onChapter: _chooseChapter,
+    top: notch + 56,
+    onMap: _chooseChapter,
     onLaunch: () => _launch(challenge: p.nightSortie),
-    onTraining: () => _launch(training: true),
-    onGuide: () => showGuide(context, () {}),
     onActivity: _openActivity,
-    onSeason: _openSeason,
+    onCat: () => _open(ShipHangar(profile: p)),
+    onHangar: () => setState(() => tab = 2),
+    onNest: () => setState(() => tab = 7),
   );
 
   Future<void> _settings(BuildContext context) =>
-      showFlightSettings(context, p);
+      showFlightSettings(context, p, onTraining: () => _launch(training: true));
 }

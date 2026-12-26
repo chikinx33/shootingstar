@@ -6,7 +6,7 @@ import 'package:shootingstar/art/game_backdrop.dart';
 import 'package:shootingstar/art/flight_scene_art.dart';
 
 void main() {
-  testWidgets('still living room keeps foreground fixed and interactive', (
+  testWidgets('still backdrop keeps foreground fixed and interactive', (
     t,
   ) async {
     var builds = 0, taps = 0;
@@ -14,7 +14,6 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: GameBackdrop(
-            launch: true,
             child: Builder(
               builder: (_) {
                 builds++;
@@ -31,10 +30,10 @@ void main() {
       ),
     );
     final rect = t.getRect(find.byType(FilledButton));
-    // Settles at once: a still picture has no lobby clock to keep ticking.
+    // Settles at once: a still picture has no clock to keep ticking.
     await t.pumpAndSettle();
     // The room finishing its decode repaints the picture, not the controls.
-    FlightSceneArt.lobbyRevision.value++;
+    FlightSceneArt.menuRevision.value++;
     await t.pump();
     expect(builds, 1);
     expect(t.getRect(find.byType(FilledButton)), rect);
@@ -44,8 +43,8 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  test('lobby paints the living room once it is decoded', () async {
-    final old = FlightSceneArt.lobbyHome;
+  test('menus paint the hangar once it is decoded', () async {
+    final old = FlightSceneArt.menuBackdrop;
     final recording = ui.PictureRecorder();
     Canvas(recording).drawRect(
       const Rect.fromLTWH(0, 0, 4, 4),
@@ -56,7 +55,7 @@ void main() {
     picture.dispose();
     Future<List<int>> centre() async {
       final r = ui.PictureRecorder();
-      GameBackdropPainter(true).paint(Canvas(r), const Size(40, 60));
+      GameBackdropPainter().paint(Canvas(r), const Size(40, 60));
       final p = r.endRecording(), image = await p.toImage(40, 60);
       final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!
           .buffer
@@ -68,12 +67,12 @@ void main() {
     }
 
     try {
-      FlightSceneArt.lobbyHome = null;
+      FlightSceneArt.menuBackdrop = null;
       expect(await centre(), [0x1C, 0x1E, 0x52, 255]);
-      FlightSceneArt.lobbyHome = room;
+      FlightSceneArt.menuBackdrop = room;
       expect(await centre(), [255, 0, 0, 255]);
     } finally {
-      FlightSceneArt.lobbyHome = old;
+      FlightSceneArt.menuBackdrop = old;
       room.dispose();
     }
   });

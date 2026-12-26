@@ -133,36 +133,6 @@ def rug(s, x, y):
     s.win(x, y, '_99_99_ _99_99_ 9_999_9 _99999_ _99_99_')
 
 
-def lobby():
-    s = S(135, 330)
-    s.part(s.box(0, 0, 135, 330), '4', ink=False)
-    for x in range(5, 135, 14):
-        s.part(s.box(x, 0, x + 1, 170), '5', ink=False)
-    s.part(s.box(0, 162, 135, 170), '6', (s.Y < 164, '7'))
-    floor(s, 170, 330)
-    window(s, 49, 52, 128, 116)
-    curtain(s, 42, 58, 48, 122, False)
-    curtain(s, 119, 135, 48, 122, True)
-    s.part(s.box(38, 45, 135, 49), '9', (s.Y > 47, '8'))
-    shelf(s, 0, 36, 74)
-    shelf(s, 0, 36, 102)
-    for x, y, r in ((30, 78, 4), (33, 84, 4), (28, 88, 4), (32, 94, 4), (29, 100, 3)):
-        s.part(s.ell(x, y, r, r - 1), 'j', (s.Y < y, 'k'))
-    bed(s, 14, 170)
-    s.part(s.box(55, 143, 79, 169), '7', (s.Y < 146, '8'))
-    s.part(s.box(59, 150, 75, 157), '6')
-    s.part(s.box(65, 134, 68, 143), '9')
-    s.part(s.poly((60, 122), (73, 122), (78, 135), (55, 135)), '9', (s.X > 70, '8'))
-    cleaner(s, 112, 176)
-    rug(s, 116, 214)
-    box(s, 67, 212)
-    plant(s, 124, 268)
-    for i, (x, y, w) in enumerate(((2, 262, 24), (0, 254, 22))):
-        s.part(s.box(x, y, x + w, y + 8), '78'[i], (s.X > x + w - 5, '9'))
-    s.part(s.box(24, 250, 34, 262), '9', (s.X > 30, '8'))
-    return s.a
-
-
 def menu():
     """메뉴 뒤 벽: 글이 잘 읽히게 어두운 두 색만, 위아래에 소품."""
     s = S(135, 330)
@@ -298,7 +268,6 @@ def ship(hull=0):
 
 
 def bake():
-    ART['lobby_v11/home'] = lobby()
     ART['ui_v13/menu_bg'] = menu()
     for i, f in enumerate((story1, story2, story3, story4), 1):
         ART[f'story_v11/story_{i}'] = f()

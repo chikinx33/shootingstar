@@ -19,7 +19,7 @@ import '../data/content.dart';
 import '../data/profile.dart';
 import 'components.dart';
 import 'item_slots.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 import 'game_theme.dart';
 import '../art/raster_assets.dart';
 
@@ -146,7 +146,7 @@ class _ShipHangarState extends State<ShipHangar> {
                             BlendMode.srcATop,
                           ),
                     child: Image.asset(
-                      LobbyCatHero.portraits[i],
+                      CatPictures.portraits[i],
                       width: cat,
                       height: cat,
                       filterQuality: FilterQuality.medium,
@@ -369,7 +369,7 @@ class _ShipHangarState extends State<ShipHangar> {
   Widget _slot(int i) => GameItemSlot(
     title: ships[i].name,
     image: Image.asset(
-      LobbyCatHero.faces[i],
+      CatPictures.faces[i],
       width: 76,
       height: 76,
       filterQuality: FilterQuality.medium,

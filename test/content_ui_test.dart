@@ -39,7 +39,22 @@ void main() {
       expect(find.byKey(Key('weapon-slot-$m')), findsOneWidget, reason: m);
     }
     expect(tester.takeException(), isNull);
-    await tester.tap(tabWithText('병아리'));
+    await tester.tap(tabWithText('장비'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cat-gear-slot-nose')), findsOneWidget);
+    // the chicks have a nest of their own
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: ContentHub(
+            key: const Key('nest'),
+            profile: p,
+            initialPage: 2,
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pet-detail')), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
@@ -47,10 +62,6 @@ void main() {
     await tapUi(tester, find.byKey(const Key('pet-feed')));
     await tester.pumpAndSettle();
     expect(p.petLevels[0], level + 1);
-    expect(tester.takeException(), isNull);
-    await tester.tap(tabWithText('장비'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('cat-gear-slot-nose')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     p.dispose();

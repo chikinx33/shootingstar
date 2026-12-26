@@ -11,7 +11,7 @@ import '../data/houses.dart';
 import '../l10n/app_language.dart';
 import '../art/ui_kit.dart';
 import 'game_decor.dart';
-import 'lobby_cat_hero.dart';
+import 'cat_pictures.dart';
 import 'game_theme.dart';
 
 /// The sortie's opening (v12.9.3, v12.16). The cat's craft sits complete on
@@ -397,7 +397,7 @@ class _Resolve extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              LobbyCatHero.faces[hull.clamp(0, LobbyCatHero.faces.length - 1)],
+              CatPictures.faces[hull.clamp(0, CatPictures.faces.length - 1)],
               width: 56,
               height: 56,
               fit: BoxFit.contain,

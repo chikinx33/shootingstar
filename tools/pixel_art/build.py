@@ -106,6 +106,8 @@ def main():
     save('sprites', sheet)
     (OUT / 'sprites.json').write_text(json.dumps(book, separators=(',', ':')), encoding='utf-8')
     menus()
+    import town
+    town.bake()
     if '--menus' not in sys.argv:
         grounds()
     total = sum(f.stat().st_size for f in ART_ROOT.rglob('*.*'))

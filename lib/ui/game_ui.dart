@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../art/raster_assets.dart';
 import 'game_theme.dart';
+import 'kraft.dart';
 
 /// Canonical logical-pixel sizes. See docs/UI_DESIGN_SYSTEM.md before UI work.
 abstract final class GameUi {
@@ -55,6 +56,7 @@ class GameActionButton extends StatelessWidget {
     this.leading,
     this.image,
     this.compact = false,
+    this.cheese = false,
   });
 
   final String label;
@@ -83,6 +85,17 @@ class GameActionButton extends StatelessWidget {
   /// button fills the width it is given up to [GameUi.actionMaxWidth].
   final bool compact;
 
+  /// The rebuilt screens' one big action: a slab of cheese, screen wide.
+  final bool cheese;
+
+  Widget _panel(Widget child) => cheese
+      ? CheeseSlab(child: child)
+      : RasterPanel(
+          skin: onPressed == null ? 4 : (primary ? 2 : 3),
+          color: panelColor,
+          child: child,
+        );
+
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -96,7 +109,7 @@ class GameActionButton extends StatelessWidget {
             minWidth: compact && box.hasBoundedWidth
                 ? math.min(box.maxWidth, GameUi.actionMaxWidth)
                 : 0,
-            maxWidth: GameUi.actionMaxWidth,
+            maxWidth: cheese ? double.infinity : GameUi.actionMaxWidth,
           ),
           child: FilledButton(
             style: FilledButton.styleFrom(
@@ -112,10 +125,8 @@ class GameActionButton extends StatelessWidget {
             onPressed: audible(onPressed, cue: buttonCue(label)),
             child: Opacity(
               opacity: onPressed == null ? .58 : 1,
-              child: RasterPanel(
-                skin: onPressed == null ? 4 : (primary ? 2 : 3),
-                color: panelColor,
-                child: ConstrainedBox(
+              child: _panel(
+                ConstrainedBox(
                   constraints: BoxConstraints(
                     minHeight: compact
                         ? GameUi.compactHeight
