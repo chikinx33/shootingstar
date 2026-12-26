@@ -10,6 +10,7 @@ import 'prologue_screen.dart';
 
 import '../art/game_backdrop.dart';
 import '../art/raster_assets.dart';
+import '../art/game_icons.dart';
 import '../art/hangar_art.dart';
 import '../art/town_art.dart';
 import '../data/profile.dart';
@@ -31,6 +32,7 @@ import 'campaign_selector.dart';
 import '../data/guild_client.dart';
 import 'game_theme.dart';
 import 'hangar_screen.dart';
+import 'nap_sheet.dart';
 import 'ship_hangar.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -172,6 +174,10 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
+    if (!training && dailyEntry == null && p.livesLeft == 0) {
+      await _nap();
+      return;
+    }
     _launching = true;
     if (p.online != null) p.online!.inBattle = true;
     try {
@@ -220,6 +226,11 @@ class _HomeScreenState extends State<HomeScreen> {
         p.online!.sync();
       }
     }
+  }
+
+  Future<void> _nap() async {
+    await showNap(context, p);
+    _refresh();
   }
 
   @override
@@ -366,6 +377,17 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: EdgeInsets.fromLTRB(8, notch + 4, 4, 4),
       child: Row(
         children: [
+          Expanded(
+            child: ResourceCounter(
+              key: const Key('lives'),
+              image: GameIcons.life,
+              label: '목숨',
+              value: p.livesLeft,
+              sky: sky,
+              onTap: _nap,
+            ),
+          ),
+          const SizedBox(width: 6),
           for (final (image, label, value, to) in [
             (CurrencyArt.churu, '츄르', p.credits, 5),
             (CurrencyArt.stardust, '별가루', p.blueprints, 2),

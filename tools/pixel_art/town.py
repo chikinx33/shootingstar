@@ -568,8 +568,8 @@ def bigstar(on):
     return s.a
 
 
-def hide(hull):
-    """졌을 때: 고양이는 상자 속에 숨어 귀와 눈만 내민다."""
+def hide(hull, nap=False):
+    """졌을 때: 고양이는 상자 속에 숨어 귀와 눈만 내민다. nap이면 눈을 감고 잔다."""
     fur, dark, inner = (('D', 'd', 'P'), ('n', 'N', 'P'), ('q', 'K', 'p'))[hull]
     s = S(48, 46, 24, 46)
     for q in (-1, 1):
@@ -581,7 +581,12 @@ def hide(hull):
     for q in (-1, 0, 1):
         s.part(s.box(q * 4 - 1, -26, q * 4 + 1, -23), dark, ink=False)
     for q in (-1, 1):
-        s.part(s.ell(q * 5, -18.4, 2.8, 2.8), 'W', (s.box(q * 5 - 1, -20, q * 5 + 1, -16), 'K'), ink=False)
+        if nap:
+            s.win(q * 5, -18, 'c___c _ccc_'.replace('c', 'P' if hull == 2 else 'K'))
+        else:
+            s.part(s.ell(q * 5, -18.4, 2.8, 2.8), 'W', (s.box(q * 5 - 1, -20, q * 5 + 1, -16), 'K'), ink=False)
+    if nap:
+        s.win(15, -36, 'WWWW __W_ _W__ WWWW'); s.win(20, -43, 'WWW _W_ WWW')
     s.part(s.box(-19, -15, 19, -1), 'G', (s.Y < -13, 'Y'), (s.X > 14, 'g'), (s.Y > -3, 'g'))
     s.win(-2, -7, 'd___d dd_dd ddddd ddddd _ddd_')
     return s.a
@@ -615,6 +620,35 @@ def stamp(k):
         if k == 1:
             for x, y in ((-3, 3), (2, 6), (5, 3), (-7, -2), (3, -7)):
                 s.part(s.box(x, y, x + 1, y + 1), 'H', ink=False)
+    return s.a
+
+
+def note(k):
+    """부탁 쪽지에 붙는 작은 그림: 0 졸개, 1 대장, 2 실뭉치, 3 밤, 4 상자, 5 합체."""
+    s = S(19, 18, 9, 9)
+    if k < 2:
+        s.part(s.ell(0, 1, 7.4, 6.4), 'r' if k else 'W', (s.Y > 4, 'B' if k else 'e'), (s.Y < -3, 'R' if k else 'W'))
+        s.part(s.box(-6, 3, 6, 4), 'K' if k else 'g', ink=False)
+        for x in (-3, 2):
+            s.part(s.box(x, -1, x + 1, 1), 'W' if k else 'K', ink=False)
+        if k:
+            s.win(0, -6, 'Y___Y___Y YY_YYY_YY YYYYYYYYY')
+    elif k == 2:
+        s.part(s.ell(0, 0, 7, 7), 'R', (s.X + s.Y > 5, 'r'), (s.X + s.Y < -6, 'H'))
+        for d in (-4, 0, 4):
+            s.part((abs(s.X - s.Y * .6 - d) < .6) & s.ell(0, 0, 6, 6), 'r', ink=False)
+        s.part(s.box(5, 6, 8, 7), 'R', ink=False)
+    elif k == 3:
+        s.part(s.ell(0, 0, 7, 7) & ~s.ell(4, -2.4, 5.6, 5.6), 'Y', (s.X < -5, 'T'))
+        s.win(5, -3, '_W_ WWW _W_')
+    elif k == 4:
+        s.part(s.box(-7, -2, 7, 7), 'G', (s.Y > 5, 'g'), (s.X > 4, 'g'))
+        s.part(s.box(-8, -6, 8, -2), 'G', (s.Y < -4, 'Y'))
+        s.part(s.box(-1, -6, 1, 7), 'W', ink=False)
+    else:
+        for x, y in ((-5, 4), (5, 4), (0, -4)):
+            s.part(s.box(x - 3, y - 3, x + 3, y + 2), 'T', (s.Y > y, 't'))
+            s.part(s.box(x - 1, y - 1, x, y), 'W', ink=False)
     return s.a
 
 
@@ -742,7 +776,9 @@ def pictures():
     for i, c in enumerate((('P', 'p', 'p'), ('T', 't', 't'), ('L', 'l', 'l'))):
         out[f'mat-{i}'] = sprite(mat(*c))
     for h in range(3):
-        out[f'hide-{h}'] = sprite(hide(h)); out[f'stamp-{h}'] = sprite(stamp(h))
+        out[f'hide-{h}'] = sprite(hide(h)); out[f'nap-{h}'] = sprite(hide(h, True)); out[f'stamp-{h}'] = sprite(stamp(h))
+    for k in range(6):
+        out[f'note-{k}'] = sprite(note(k))
     out.update({k: sprite(a) for k, a in nav_icons().items()})
     return out
 

@@ -40,6 +40,14 @@ abstract final class GameIcons {
   static const magnetDrop = '${_v14}magnet_drop.webp';
   static const bomb = '${_v14}bomb.webp';
   static const heart = '${_kit}act_heart.webp';
+
+  /// One of the cat's nine lives, and a memory of each of the three cats.
+  static const life = '${_kit}life.webp';
+  static const memories = [
+    '${_kit}memory_0.webp',
+    '${_kit}memory_1.webp',
+    '${_kit}memory_2.webp',
+  ];
   static const shield = '${_v14}shield.webp';
   static const bolt = '${_v14}bolt.webp';
   static const gem = '${_v14}gem.webp';

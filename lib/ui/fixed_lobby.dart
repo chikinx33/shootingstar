@@ -279,6 +279,7 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
                       quests: quests > 0,
                       mails: mails > 0,
                       income: earned.ready,
+                      print: p.memories.ready(p.selectedShip),
                       kept: (stage, night) => p.stars.mask(stage, night: night),
                     ),
                   ),
@@ -303,7 +304,7 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
               ),
             thing(
               cat,
-              '수호묘 선택',
+              p.memories.ready(p.selectedShip) ? '수호묘 선택 · 발도장 찍기' : '수호묘 선택',
               widget.onCat,
               key: const Key('lobby-ship-select'),
             ),

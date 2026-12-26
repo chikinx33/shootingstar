@@ -15,6 +15,7 @@ Future<GameEngine> house(
   bool night = false,
   int ship = 0,
   List<ChickLoadout> chicks = const [],
+  int prints = 0,
   void Function(PartKit kit)? kit,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -36,7 +37,7 @@ Future<GameEngine> house(
       armamentLevel: p.moduleLoadout.airframeLevel - 1,
       challenge: night,
       chickRoster: chicks,
-      growth: RunGrowth.of(p.kit),
+      growth: RunGrowth.of(p.kit, prints: prints),
       seed: seed,
     )
     ..viewportHeight = 760

@@ -14,9 +14,10 @@ class RunGrowth {
     this.paws = 0,
     this.thanks = false,
     this.ready = false,
+    this.prints = 0,
   });
 
-  factory RunGrowth.of(PartKit kit) {
+  factory RunGrowth.of(PartKit kit, {int prints = 0}) {
     int big(TowerPrize p) => CatTower.count(kit.tower, p);
     final guns = {
       for (final p in kit.fitted.values)
@@ -33,6 +34,7 @@ class RunGrowth {
       paws: big(TowerPrize.paw),
       thanks: big(TowerPrize.thanks) > 0,
       ready: big(TowerPrize.ready) > 0,
+      prints: prints,
     );
   }
 
@@ -44,6 +46,10 @@ class RunGrowth {
   final Map<KitPerk, int> perks;
   final int redraws, hearts, habits, kibble, paws;
   final bool thanks, ready;
+
+  /// Paw prints of the cat that flies.
+  final int prints;
+  int print(PawPrint p) => prints > p.index ? 1 : 0;
 
   int perk(KitPerk p) => perks[p] ?? 0;
 

@@ -24,6 +24,9 @@ class CatMemories {
   CatMemories();
 
   static const cats = 3, top = 5, needs = [3, 6, 10, 15, 21];
+
+  /// All five of a cat's.
+  static const whole = 55;
   final pieces = List.filled(cats, 0), prints = List.filled(cats, 0);
 
   int _cat(int cat) => cat.clamp(0, cats - 1);

@@ -126,11 +126,10 @@ class DeveloperBattleConfig {
       // the cat's own main gun (v12.17)
       armament: armaments[p.selectedShip.clamp(0, armaments.length - 1)].id,
       pilot: pilots[p.selectedPilot].id,
-      traitLevel: catTraitLevel(p.pilotLevel),
-      gearDamage:
-          p.gearDamage + p.kit.attack + CatTower.attack(p.kit.tower),
+      traitLevel: catTraitLevel(p.memories.printsOf(p.selectedShip)),
+      gearDamage: p.gearDamage + p.kit.attack + CatTower.attack(p.kit.tower),
       gearHull: p.gearHull + p.kit.hull + CatTower.hull(p.kit.tower),
-      growth: RunGrowth.of(p.kit),
+      growth: RunGrowth.of(p.kit, prints: p.memories.printsOf(p.selectedShip)),
       startingWeapon: p.startingWeapon,
       mainPrecisionLink: p.mainPrecisionLink,
       mainCycleLink: p.mainCycleLink,

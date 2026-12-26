@@ -47,6 +47,7 @@ import '../data/fleet_journal.dart';
 import '../art/game_icons.dart';
 import 'game_slots.dart';
 import 'paw_button.dart';
+import 'nap_sheet.dart';
 import 'result_yard.dart';
 import 'kraft.dart';
 import 'sky_text.dart';
@@ -222,13 +223,16 @@ class _BattleScreenState extends State<BattleScreen>
           dailyEntry: widget.dailyEntry,
           armament: p.moduleLoadout.signature,
           armamentLevel: 0,
-          growth: RunGrowth.of(kit),
+          growth: RunGrowth.of(
+            kit,
+            prints: p.memories.printsOf(p.selectedShip),
+          ),
           mainPrecisionLink: false,
           mainCycleLink: false,
           bossSetWorld: -1,
-          // the cat is the pilot: its fixed trait grows with its level
+          // the cat is the pilot: its fixed trait grows with its prints
           pilot: catTraitFor(p.selectedShip).id,
-          traitLevel: catTraitLevel(p.pilotLevel),
+          traitLevel: catTraitLevel(p.memories.printsOf(p.selectedShip)),
           hurtGuard: kit.guard,
           bonusPickup: kit.pickup + .3 * (kit.perks[KitPerk.breeze] ?? 0),
           bonusCooldown: 0,
@@ -1277,6 +1281,16 @@ class _BattleScreenState extends State<BattleScreen>
         collectionKeys: collect,
       ),
     );
+    if (p.newMemories > 0) {
+      items.insert(
+        items.isEmpty ? 0 : 1,
+        GameReward(
+          GameIcons.memories[game.shipIndex.clamp(0, 2)],
+          p.newMemories,
+          '추억 조각',
+        ),
+      );
+    }
     if (items.isEmpty) items.add(GameReward(GameIcons.churu, 0, '츄르'));
     return widget.training || widget.dailyEntry != null
         ? items
@@ -1316,6 +1330,11 @@ class _BattleScreenState extends State<BattleScreen>
               stars: counts,
               foot: foot,
               live: _liveMotion && !p.reducedEffects,
+              lives: p.lifeLost ? p.livesLeft : null,
+              onLife: () {
+                sound.play('shield');
+                HapticFeedback.mediumImpact();
+              },
               onStar: (n) {
                 sound.play('star-$n');
                 HapticFeedback.lightImpact();
@@ -1477,10 +1496,14 @@ class _BattleScreenState extends State<BattleScreen>
   void _goHome() {
     if (_returning) return;
     _returning = true;
-    Navigator.of(context).pop(widget.dailyEntry == null);
+    Navigator.of(context).pop(false);
   }
 
   void _flyAgain() {
+    if (_recordsRun && widget.dailyEntry == null && p.livesLeft == 0) {
+      showNap(context, p);
+      return;
+    }
     sound.play('click');
     if (widget.dailyEntry != null) {
       p.refreshContentClock(DateTime.now());

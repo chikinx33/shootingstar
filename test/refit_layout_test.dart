@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
-import 'package:shootingstar/ui/item_slots.dart';
 
 void main() {
   for (final size in [
@@ -78,7 +77,7 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.tap(find.byKey(const Key('lobby-ship-select')));
         await tester.pumpAndSettle();
-        expect(find.byType(GameItemSlot), findsNWidgets(3));
+        expect(find.byKey(const ValueKey('ship-slot-2')), findsOneWidget);
         expect(jsonEncode(p.exportProgress()), before);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());

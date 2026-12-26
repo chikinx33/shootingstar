@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/art/dot_screen.dart';
 import 'package:shootingstar/art/ship_sprite_art.dart';
+import 'package:shootingstar/data/nine_lives.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
@@ -34,6 +35,7 @@ import 'package:shootingstar/ui/cat_tower_screen.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/part_box.dart';
 import 'package:shootingstar/ui/survival_meta.dart';
+import 'package:shootingstar/ui/nap_sheet.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
@@ -84,6 +86,13 @@ void main() {
     ]) {
       p.kit.add(KitPiece.of(id)!, n);
     }
+    p.memories
+      ..prints[0] = 2
+      ..pieces[0] = 12
+      ..pieces[1] = 1;
+    p.lives
+      ..graceUntil = 0
+      ..fullAt = p.lifeClock + NineLives.each * 3 ~/ 2;
     p.kit
       ..tower = 7
       ..levels[KitPlace.nose] = 4;
@@ -193,6 +202,7 @@ void main() {
     await page('chicks', () => ContentHub(profile: p, initialPage: 2));
     await page('craft', () => ContentHub(profile: p, initialPage: 3));
     await page('hangar', () => ShipHangar(profile: p));
+    await page('nap', () => NapSheet(profile: p));
     await page('codex', () => CollectionScreen(profile: p));
     await page('guild', () => GuildScreen(profile: p));
     await page('account', () => AccountScreen(profile: p));
@@ -245,6 +255,27 @@ void main() {
       await settle(3);
     }
 
+    await tapped('hangar2', () => ShipHangar(profile: p), [
+      find.byKey(const ValueKey('ship-slot-1')),
+    ]);
+    if (wanted('stamp')) {
+      nav.push(
+        MaterialPageRoute<void>(builder: (_) => ShipHangar(profile: p)),
+      );
+      await settle(4);
+      ShipSpriteArt.moving = true;
+      addTearDown(() => ShipSpriteArt.moving = null);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tap(find.byKey(const ValueKey('cat-stamp-0')));
+      await tester.pump();
+      for (var i = 0; i < 16; i++) {
+        await shot('stamp-${'$i'.padLeft(2, '0')}');
+        await tester.pump(const Duration(milliseconds: 90));
+      }
+      ShipSpriteArt.moving = null;
+      nav.pop();
+      await settle(2);
+    }
     await tapped('exchange', () => SupplyShop(profile: p), [find.text('교환')]);
     await tapped('shop', () => SupplyShop(profile: p), [find.text('상점')]);
     await tapped('gear-popup', () => HangarPage(profile: p), [
@@ -419,7 +450,7 @@ void main() {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 700)),
       );
-      if (state == 'win' && Platform.environment['PIXEL_FILM'] != null) {
+      if (Platform.environment['PIXEL_FILM'] != null) {
         for (var i = 0; i < 24; i++) {
           await shot('$name-${'$i'.padLeft(2, '0')}');
           await tester.pump(const Duration(milliseconds: 150));

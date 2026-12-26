@@ -18,7 +18,8 @@ extension CatPounce on GameEngine {
   static const crouchSeconds = .8, longCrouch = 2.0, crouchRest = 3.6;
 
   /// Cats are stronger at night.
-  int get pounceMax => (nightStage ? 3 : 2) + growth.paws;
+  int get pounceMax =>
+      (nightStage ? 3 : 2) + growth.paws + growth.print(PawPrint.more);
   double get pounces => pounceMax - _pounceSpent;
   bool get pouncing => _pounceGoal != null || longPaw != null;
 
@@ -79,7 +80,7 @@ extension CatPounce on GameEngine {
         !titanActive &&
         catWay == CatWay.fetch &&
         prey != null &&
-        way.distance <= CatWays.pawReach + 14;
+        way.distance <= pawFar + 14;
     _pounceSpent += 1;
     if (_crouched && (deck?.has(CatHabit.wiggle) ?? false)) deck!.wound = 1.5;
     _bitten.clear();
@@ -118,7 +119,12 @@ extension CatPounce on GameEngine {
   }
 
   void _restPounce(double dt) {
-    final light = 1 + .15 * growth.perk(KitPerk.light);
+    final light =
+        1 +
+        .15 *
+            (growth.perk(KitPerk.light) +
+                growth.print(PawPrint.quick) +
+                growth.print(PawPrint.quicker));
     _pounceSpent = math.max(0, _pounceSpent - dt / refill * _copying * light);
     _dashTime = math.max(0, _dashTime - dt);
     pounceGrace = math.max(0, pounceGrace - dt);
@@ -203,7 +209,7 @@ extension CatPounce on GameEngine {
           110 *
           waveToughness *
           damageFactor *
-          (1 + .25 * growth.perk(KitPerk.fang));
+          (1 + .25 * (growth.perk(KitPerk.fang) + growth.print(PawPrint.hard)));
       final small = switch (e.job) {
         FoeJob.dust || FoeJob.thief || FoeJob.laundry => true,
         _ => false,

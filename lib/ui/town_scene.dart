@@ -66,6 +66,7 @@ class TownPainter extends CustomPainter {
     required this.mails,
     required this.kept,
     required this.income,
+    this.print = false,
   }) : super(repaint: state.changes);
   final TownState state;
   final int hull;
@@ -74,6 +75,9 @@ class TownPainter extends CustomPainter {
   /// Something to collect: the board or the mailbox shakes, the messenger
   /// chick hops.
   final bool quests, mails, income;
+
+  /// The cat has a paw print to press.
+  final bool print;
 
   /// Which of a house's things were saved there, one bit each.
   final int Function(int stage, bool night) kept;
@@ -212,6 +216,7 @@ class TownPainter extends CustomPainter {
         _sharp,
       );
     }
+    if (print) _call(c, 51, 104 + up);
     _prop(c, 'perch-$hull', 58, 106 + up - hop((part - .1) / .9));
     // a puff at the feet just after landing
     final since = beat - state.landed.value;
@@ -263,6 +268,7 @@ class TownPainter extends CustomPainter {
   @override
   bool shouldRepaint(TownPainter old) =>
       old.hull != hull ||
+      old.print != print ||
       old.quests != quests ||
       old.mails != mails ||
       old.income != income ||

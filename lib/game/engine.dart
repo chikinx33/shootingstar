@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'seeded_random.dart';
 import 'experience_crystals.dart';
 export 'experience_crystals.dart';
+import '../data/cat_memories.dart';
 import '../data/aircraft_assembly.dart';
 import '../data/aircraft_geometry.dart';
 import '../data/ship_modules.dart';

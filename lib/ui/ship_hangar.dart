@@ -1,34 +1,31 @@
 import 'dart:math' as math;
 
-import '../l10n/app_language.dart';
-
-import 'audio_feedback.dart';
-import 'flight_history_screen.dart';
-import 'supporter_screen.dart';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'game_decor.dart';
-import 'game_motion.dart';
-import 'reward_popup.dart';
-
+import '../art/dot_screen.dart';
 import '../art/game_icons.dart';
-import 'item_info_card.dart';
 import '../art/ship_sprite_art.dart';
+import '../art/town_art.dart';
+import '../data/cat_memories.dart';
 import '../data/content.dart';
 import '../data/profile.dart';
 import '../game/engine.dart' show CatWay;
-import 'components.dart';
-import 'item_slots.dart';
-import 'pounce_demo.dart';
+import '../l10n/app_language.dart';
+import '../services/audio_director.dart';
+import 'arcade_home_widgets.dart' show CurrencyArt;
+import 'audio_feedback.dart';
 import 'cat_pictures.dart';
+import 'flight_history_screen.dart';
+import 'game_decor.dart' show GameAppBar;
 import 'game_theme.dart';
+import 'kraft.dart';
+import 'pounce_demo.dart';
+import 'supporter_screen.dart';
 
-/// Guardian cat + craft selection (v12.9 redesign, user 2026-10-25: the
-/// old screen was three tiny jet cards on an empty page). The focused cat
-/// stands on the hangar pedestal with its own craft hovering beside it; its
-/// role, fixed main gun and stats sit in one game panel above the single
-/// decision, and the three cats are big portrait slots at the bottom.
+/// 고양이 고르기: what this cat's pounce does is played over and over, its
+/// five paw prints lie below, and the three cats sit at the foot. A cat's
+/// memories, one for every house it guarded, become prints here.
 class ShipHangar extends StatefulWidget {
   const ShipHangar({super.key, required this.profile});
   final Profile profile;
@@ -37,22 +34,91 @@ class ShipHangar extends StatefulWidget {
   State<ShipHangar> createState() => _ShipHangarState();
 }
 
-class _ShipHangarState extends State<ShipHangar> {
-  late int _focus = widget.profile.selectedShip.clamp(0, ships.length - 1);
+class _ShipHangarState extends State<ShipHangar>
+    with SingleTickerProviderStateMixin {
   Profile get p => widget.profile;
+  late int _cat = p.selectedShip.clamp(0, ships.length - 1);
 
-  static const _guns = ['냥냥 연사포', '정밀 냥냥포', '꾹꾹 산탄포'];
-  static const _ultimates = ['왕치즈', '왕구름', '왕까미'];
+  /// The print the line below tells about, if not the next one.
+  int? _asked;
+
+  late final _stamp = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1250),
+  )..addListener(_knock);
+  bool _knocked = true;
+
+  @override
+  void dispose() {
+    _stamp.dispose();
+    super.dispose();
+  }
+
+  /// The print itself is given when the paw comes down.
+  void _knock() {
+    if (_knocked || _stamp.value < PrintRow.hit) return;
+    _knocked = true;
+    if (!p.stampCat(_cat)) return;
+    HapticFeedback.heavyImpact();
+    AudioDirector.current?.play('upgrade');
+  }
+
+  void _press() {
+    final live = ShipSpriteArt.liveMotion(context) && !p.reducedEffects;
+    if (_stamp.isAnimating || !p.memories.ready(_cat)) return;
+    setState(() => _asked = p.memories.printsOf(_cat));
+    if (!live) {
+      p.stampCat(_cat);
+      return;
+    }
+    _knocked = false;
+    AudioDirector.current?.play('pick');
+    _stamp.forward(from: 0);
+  }
+
+  void _look(int cat) {
+    if (_stamp.isAnimating) return;
+    setState(() {
+      _cat = cat;
+      _asked = null;
+    });
+    _stamp.value = 0;
+  }
+
+  void _take() {
+    if (!p.unlockedShips.contains(_cat)) {
+      if (!p.unlockShip(_cat)) return;
+      AudioDirector.current?.play('purchase');
+    }
+    p.selectShip(_cat);
+  }
+
+  Text _word(
+    String text, {
+    double size = GameType.body,
+    Color color = Kraft.ink,
+    Key? key,
+  }) => Text(
+    text,
+    key: key,
+    maxLines: 1,
+    softWrap: false,
+    overflow: TextOverflow.ellipsis,
+    textAlign: TextAlign.center,
+    style: GameType.style(size, color: color),
+  );
+
+  static String name(int cat) => tr(ships[cat].name).split(' · ').first;
 
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
     return Scaffold(
       appBar: GameAppBar(
-        title: Text(tr('기체 선택'), textAlign: TextAlign.center),
+        title: Text(tr('고양이 고르기'), textAlign: TextAlign.center),
         actions: [
           PopupMenuButton<String>(
-            tooltip: tr('격납고 메뉴'),
+            tooltip: tr('더 보기'),
             onOpened: audible(() {}),
             onCanceled: audible(() {}, cue: 'back'),
             onSelected: audibleChange((value) {
@@ -79,298 +145,433 @@ class _ShipHangarState extends State<ShipHangar> {
         top: false,
         child: AnimatedBuilder(
           animation: p,
-          builder: (context, _) => LayoutBuilder(
-            builder: (context, box) {
-              final compact = box.maxHeight < 600;
-              return Column(
-                children: [
-                  Expanded(child: _showcase(_focus)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: _info(_focus, compact),
+          builder: (context, _) => ColoredBox(
+            color: p.nightSortie ? GameTown.nightRoof : GameTown.dayRoof,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final small = box.maxHeight < 590;
+                      return Column(
+                        children: [
+                          PounceDemo(
+                            key: ValueKey('ship-pounce-$_cat'),
+                            ship: _cat,
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(child: _page()),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (var i = 0; i < ships.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(child: _tile(i, small ? 72 : 96)),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(height: small ? 72 : 80, child: _decision()),
+                        ],
+                      );
+                    },
                   ),
-                  const SizedBox(height: 8),
-                  _decision(_focus),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                    child: GameSlotRows(
-                      children: [
-                        for (var i = 0; i < ships.length; i++) _slot(i),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                ],
-              );
-            },
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// The cat itself, doing what no other cat does.
-  Widget _showcase(int i) => LayoutBuilder(
-    builder: (context, box) => Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        GlowRays(
-          size: math.max(box.maxWidth * .9, box.maxHeight * 1.1),
-          color: ships[i].color,
-          opacity: .35,
+  /// The cat's page: its pounce, its prints and the way to the next one.
+  Widget _page() {
+    final way = CatWay.of(_cat), book = p.memories;
+    final done = book.printsOf(_cat);
+    final asked = _asked ?? math.min(done, CatMemories.top - 1);
+    return KraftBox(
+      tape: true,
+      padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+      child: SizedBox.expand(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            _word(tr(way.title), size: GameType.title),
+            _word(tr(way.line)),
+            PrintRow(
+              key: const Key('cat-prints'),
+              prints: done,
+              ready: book.ready(_cat),
+              asked: asked,
+              play: _stamp,
+              stamped: _knocked && _stamp.value > 0 ? done - 1 : done,
+              onAsk: (i) => setState(() => _asked = i),
+              labels: [
+                for (final print in PawPrint.values) tr(print.lineOf(_cat)),
+              ],
+            ),
+            _word(
+              tr(PawPrint.values[asked].lineOf(_cat)),
+              key: const Key('cat-print-line'),
+              color: asked < done ? Kraft.good : Kraft.soft,
+            ),
+            SizedBox(height: 48, child: _toNext(book)),
+          ],
         ),
-        PounceDemo(key: ValueKey('ship-pounce-$i'), ship: i),
-      ],
-    ),
-  );
-
-  Widget _craft(int i, double side) => Bob(
-    height: 4,
-    period: 2600,
-    child: SizedBox.square(
-      dimension: side,
-      child: ShipSprite(
-        key: ValueKey('ship-craft-$i'),
-        hull: i,
-        loadout: i == p.selectedShip ? p.moduleLoadout : null,
-        look: i == p.selectedShip ? p.craftLook : const {},
-        semanticLabel: message('{0} 고유 기체', [tr(ships[i].name)]),
       ),
-    ),
-  );
+    );
+  }
 
-  /// Name ribbon, role, the fixed main gun and the stat gauges.
-  Widget _info(int i, bool compact) {
-    final ship = ships[i];
-    double top(double Function(ShipSpec s) f) => ships.map(f).reduce(math.max);
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.topCenter,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 22),
-          child: Surface(
-            padding: EdgeInsets.fromLTRB(24, 30, 24, compact ? 10 : 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+  Widget _toNext(CatMemories book) {
+    final need = book.need(_cat), have = book.piecesOf(_cat);
+    if (need == 0) {
+      return Center(child: _word(tr('추억이 가득하다냥!'), color: Kraft.good));
+    }
+    if (book.ready(_cat)) {
+      return SizedBox(
+        width: 240,
+        child: KraftButton(
+          key: ValueKey('cat-stamp-$_cat'),
+          label: '발도장 찍기',
+          face: Kraft.cheeseLit,
+          onPressed: audible(_press),
+        ),
+      );
+    }
+    return Semantics(
+      label: message('추억 조각 {0}/{1}', [have, need]),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Image.asset(
+            GameIcons.memories[_cat],
+            width: 40,
+            height: 40,
+            filterQuality: FilterQuality.medium,
+          ),
+          const SizedBox(width: 8),
+          CustomPaint(
+            size: Size(Dots.snapCell(168), 9 * Dots.cell),
+            painter: _GaugePainter(have, need),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(width: 56, child: _word('$have/$need')),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(int i, double height) {
+    final owned = p.unlockedShips.contains(i), picked = i == _cat;
+    final with_ = i == p.selectedShip;
+    void tap() => _look(i);
+    return Semantics(
+      button: true,
+      selected: picked,
+      label: [
+        tr(ships[i].name),
+        if (with_) tr('함께 나는 중'),
+        if (!owned) '${tr('츄르')} ${ships[i].unlockCost}',
+      ].join(' · '),
+      excludeSemantics: true,
+      onTap: audible(tap),
+      child: GestureDetector(
+        key: ValueKey('ship-slot-$i'),
+        behavior: HitTestBehavior.opaque,
+        onTap: audible(tap, cue: 'select'),
+        child: KraftBox(
+          face: picked ? Kraft.tape : Kraft.face,
+          shade: picked ? Kraft.face : Kraft.shade,
+          ribs: false,
+          child: SizedBox(
+            height: height,
+            child: Stack(
+              alignment: Alignment.center,
               children: [
-                _named('덮치기', GameTone.gold, CatWay.of(i).title),
-                Text(
-                  tr(CatWay.of(i).line),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: GameType.caption,
-                    color: GameTone.muted.color,
+                Positioned(
+                  top: height < 90 ? 0 : 6,
+                  child: Image.asset(
+                    CatPictures.faces[i],
+                    width: height < 90 ? 52 : 60,
+                    height: height < 90 ? 52 : 60,
+                    filterQuality: FilterQuality.medium,
+                    // a cat still to be brought home is only half there
+                    color: owned ? null : Kraft.face.withValues(alpha: .6),
+                    colorBlendMode: BlendMode.srcATop,
                   ),
                 ),
-                SizedBox(height: compact ? 2 : 6),
-                // v12.9.2: the cat is the pilot; its fixed trait
-                // v12.14: labelled — a "특기" tag, the trait name, its effect
-                Row(
-                  key: ValueKey('ship-trait-$i'),
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const GameTag('특기', tone: GameTone.good),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: tr(catTraitFor(i).name),
-                              style: const TextStyle(
-                                fontSize: GameType.compact,
-                                color: GameColors.good,
-                              ),
-                            ),
-                            if (!compact)
-                              TextSpan(
-                                text: '  ${tr(catTraitFor(i).short)}',
-                                style: TextStyle(
-                                  fontSize: GameType.caption,
-                                  color: GameTone.muted.color,
-                                ),
-                              ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-                // the smallest phones keep the gun line for the stats only
-                if (!compact) ...[
-                  const SizedBox(height: 6),
-                  StatLine(
-                    label: '고유 주포',
-                    value: _guns[i],
-                    color: GameColors.ember,
+                Positioned(bottom: height < 90 ? 2 : 8, child: _word(name(i))),
+                if (p.memories.ready(i) && owned)
+                  const Positioned(
+                    right: 4,
+                    top: 4,
+                    child: TownPicture('star-1', cells: Size(13, 13)),
                   ),
-                  const SizedBox(height: 4),
-                  StatLine(
-                    label: '대합체',
-                    value: _ultimates[i],
-                    color: GameColors.arcane,
+                if (with_)
+                  const Positioned(
+                    left: 4,
+                    top: 4,
+                    child: TownPicture('life-1', cells: Size(11, 10)),
                   ),
-                ],
-                if (compact) ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      _craft(i, 56),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: GameFactRow([
-                          GameFact('선체', '${ship.health.toInt()}'),
-                          GameFact(
-                            '화력',
-                            '${(ship.damage * 100).round()}%',
-                            tone: GameTone.danger,
-                          ),
-                        ]),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      _craft(i, 72),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _gauge(
-                              '선체',
-                              ship.health / top((s) => s.health),
-                              '${ship.health.toInt()}',
-                              i,
-                            ),
-                            _gauge(
-                              '화력',
-                              ship.damage / top((s) => s.damage),
-                              '${(ship.damage * 100).round()}%',
-                              i,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),
         ),
-        RibbonTitle(ship.name, width: 270, height: 48),
-      ],
-    );
-  }
-
-  Widget _named(String tag, GameTone tone, String name) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      GameTag(tag, tone: tone),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(
-          tr(name),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: GameType.compact, color: tone.color),
-        ),
       ),
-    ],
-  );
-
-  /// A kit track filled with a yellow pill up to [value] (0..1).
-  Widget _gauge(String label, double value, String text, int i) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: [
-        // v12.15: the stat is its picture (heart, boots, crosshair)
-        SizedBox(
-          width: 44,
-          child: Semantics(
-            label: tr(label),
-            child: GameIconImage(StatIcons.of(label), size: 28),
-          ),
-        ),
-        Expanded(
-          child: KitGauge(
-            value.clamp(.08, 1),
-            key: ValueKey('gauge-$label-$i'),
-            height: 18,
-          ),
-        ),
-        SizedBox(
-          width: 50,
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: GameType.caption),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _decision(int i) {
-    final ship = ships[i];
-    final owned = p.unlockedShips.contains(i);
-    final selected = p.selectedShip == i;
-    return GameActionButton(
-      key: ValueKey('ship-select-$i'),
-      primary: true,
-      label: selected
-          ? '${ship.name} 장착 중'
-          : owned
-          ? '${ship.name} 선택'
-          : '${ship.name} ${ship.unlockCost} 츄르 해금·선택',
-      displayLabel: selected
-          ? '장착 중'
-          : owned
-          ? '이 고양이로 출격'
-          : message('해금 {0}', [ship.unlockCost]),
-      icon: selected
-          ? Icons.check
-          : (owned ? Icons.play_arrow : Icons.lock_open),
-      // the unlock price is the churu picture beside its number
-      image: selected || owned ? null : GameIcons.churu,
-      onPressed: selected || (!owned && p.credits < ship.unlockCost)
-          ? null
-          : () {
-              if (owned || p.unlockShip(i)) {
-                p.selectShip(i);
-                RewardFlights.show(context, [
-                  RewardEntry(
-                    ship.name,
-                    1,
-                    Icons.rocket_launch,
-                    atlas: 'hero',
-                    index: i,
-                  ),
-                ]);
-              }
-            },
     );
   }
 
-  Widget _slot(int i) => GameItemSlot(
-    title: ships[i].name,
-    image: Image.asset(
-      CatPictures.faces[i],
-      width: 76,
-      height: 76,
-      filterQuality: FilterQuality.medium,
-      color: p.unlockedShips.contains(i) ? null : GameColors.textDim,
-      colorBlendMode: BlendMode.modulate,
-      fit: BoxFit.contain,
+  Widget _decision() {
+    final owned = p.unlockedShips.contains(_cat), cost = ships[_cat].unlockCost;
+    final with_ = _cat == p.selectedShip, enough = p.credits >= cost;
+    return CheeseButton(
+      key: ValueKey('ship-select-$_cat'),
+      label: with_
+          ? '함께 나는 중'
+          : owned
+          ? '같이 가자냥'
+          : '데려오기',
+      price: [if (!owned) (CurrencyArt.churu, '츄르', cost, enough)],
+      onPressed: with_ || !owned && !enough
+          ? null
+          : audible(_take, cue: 'equip'),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  const _GaugePainter(this.have, this.need);
+  final int have, need;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final w = size.width / Dots.cell, h = size.height / Dots.cell;
+    final paint = Paint()..isAntiAlias = false;
+    void cell(double x, double y, double w, double h, Color color) =>
+        c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
+    c.save();
+    c.scale(Dots.cell);
+    cell(1, 0, w - 2, h, Kraft.dark);
+    cell(0, 1, w, h - 2, Kraft.dark);
+    cell(1, 1, w - 2, h - 2, Kraft.rib);
+    final full = ((w - 2) * have / need).floorToDouble();
+    if (full > 0) {
+      cell(1, 1, full, h - 2, Kraft.cheese);
+      cell(1, 2, full, 1, Kraft.cheeseLit);
+      cell(1, h - 2, full, 1, Kraft.cheeseDim);
+    }
+    // one notch for every memory while they can be told apart
+    if (need <= 12) {
+      for (var i = 1; i < need; i++) {
+        cell(1 + ((w - 2) * i / need).floorToDouble(), 1, 1, h - 2, Kraft.lip);
+      }
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GaugePainter old) => old.have != have || old.need != need;
+}
+
+/// The five prints side by side. While [play] runs, memories gather over the
+/// next place and a big paw comes down on it.
+class PrintRow extends StatelessWidget {
+  const PrintRow({
+    super.key,
+    required this.prints,
+    required this.ready,
+    required this.asked,
+    required this.play,
+    required this.stamped,
+    required this.onAsk,
+    required this.labels,
+  });
+  final int prints, asked;
+  final bool ready;
+  final Animation<double> play;
+
+  /// Which place the paw comes down on.
+  final int stamped;
+  final ValueChanged<int> onAsk;
+  final List<String> labels;
+
+  /// When it comes down.
+  static const hit = .5;
+  static const cells = Size(23, 22);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 5 * cells.width * Dots.cell + 4,
+    height: 26 * Dots.cell,
+    child: CustomPaint(
+      foregroundPainter: _PrintPainter(this),
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i < prints,
+                label: labels[i],
+                onTap: audible(() => onAsk(i)),
+                child: GestureDetector(
+                  key: ValueKey('cat-print-$i'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: audible(() => onAsk(i), cue: 'select'),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+        ],
+      ),
     ),
-    status: p.unlockedShips.contains(i)
-        ? (p.selectedShip == i ? '장착 중' : '보유')
-        : '${ships[i].unlockCost} 츄르',
-    selected: _focus == i,
-    onTap: () => setState(() => _focus = i),
   );
+}
+
+class _PrintPainter extends CustomPainter {
+  _PrintPainter(this.row)
+    : super(repaint: Listenable.merge([row.play, TownArt.revision]));
+  final PrintRow row;
+
+  static final _sharp = Paint()
+    ..filterQuality = FilterQuality.none
+    ..isAntiAlias = false;
+
+  void _put(Canvas c, String name, Offset at, {double k = 1, Paint? paint}) {
+    final from = TownArt.prop(name), sheet = TownArt.picture('props');
+    if (from == null || sheet == null) return;
+    final w = from.width * k, h = from.height * k;
+    c.drawImageRect(
+      sheet,
+      from,
+      Rect.fromLTWH(
+        (at.dx - w / 2).roundToDouble(),
+        (at.dy - h / 2).roundToDouble(),
+        w,
+        h,
+      ),
+      paint ?? _sharp,
+    );
+  }
+
+  @override
+  void paint(Canvas c, Size size) {
+    c.save();
+    c.scale(Dots.cell);
+    final wide = size.width / Dots.cell / 5;
+    Offset spot(int i) => Offset(wide * (i + .5), 12);
+    final t = row.play.value, busy = t > 0 && t < 1;
+    for (var i = 0; i < 5; i++) {
+      final fresh = busy && i == row.stamped;
+      final kind = i < row.prints
+          ? 1
+          : i == row.prints && (row.ready || busy && t < PrintRow.hit)
+          ? 2
+          : 0;
+      if (i == row.asked) _mark(c, spot(i), wide);
+      if (fresh && t < PrintRow.hit) {
+        _put(c, 'stamp-0', spot(i));
+      } else {
+        _put(c, 'stamp-$kind', spot(i));
+      }
+    }
+    if (busy) _show(c, spot(row.stamped), t);
+    c.restore();
+  }
+
+  /// Two little corners under the one that is spoken of.
+  void _mark(Canvas c, Offset at, double wide) {
+    final paint = Paint()
+      ..isAntiAlias = false
+      ..color = Kraft.lip;
+    final x = at.dx.roundToDouble();
+    c.drawRect(Rect.fromLTWH(x - 6, 25, 12, 1), paint);
+    c.drawRect(Rect.fromLTWH(x - 4, 24, 8, 1), paint);
+  }
+
+  void _show(Canvas c, Offset at, double t) {
+    final paint = Paint()..isAntiAlias = false;
+    const come = .3, hit = PrintRow.hit;
+    if (t < come) {
+      // memories out of the gauge below, one after the other
+      for (var i = 0; i < 4; i++) {
+        final q = ((t - i * .045) / (come - .135)).clamp(0.0, 1.0);
+        if (q <= 0 || q >= 1) continue;
+        final from = Offset(20.0 + i * 6, 44);
+        final way = Offset.lerp(from, at, q * q)!;
+        final arc = math.sin(q * math.pi) * 14;
+        final x = way.dx.roundToDouble(), y = (way.dy - arc).roundToDouble();
+        // a little photograph, a face in it
+        for (final (box, color) in [
+          (Rect.fromLTWH(x - 5, y - 6, 10, 12), Kraft.dark),
+          (Rect.fromLTWH(x - 4, y - 5, 8, 10), Kraft.white),
+          (Rect.fromLTWH(x - 3, y - 4, 6, 6), GameTown.daySky),
+          (Rect.fromLTWH(x - 2, y - 2, 4, 3), Kraft.cheese),
+          (Rect.fromLTWH(x - 2, y - 3, 1, 1), Kraft.cheese),
+          (Rect.fromLTWH(x + 1, y - 3, 1, 1), Kraft.cheese),
+        ]) {
+          c.drawRect(box, paint..color = color);
+        }
+      }
+      return;
+    }
+    if (t < hit) {
+      // the paw waits high up for a moment, then drops
+      final q = (t - come) / (hit - come);
+      final fall = q < .55 ? 0.0 : (q - .55) / .45;
+      final up = 26 * (1 - fall * fall);
+      final k = fall > .7 ? 1.0 : 2.0;
+      paint.color = Kraft.hole;
+      final s = 6 + 6 * fall;
+      c.drawRect(
+        Rect.fromLTWH(
+          (at.dx - s).roundToDouble(),
+          at.dy + 8,
+          (s * 2).roundToDouble(),
+          2,
+        ),
+        paint,
+      );
+      _put(c, 'stamp-2', at - Offset(0, up), k: k);
+      return;
+    }
+    // down: a white flash of it, a ring of dust, sparks
+    final age = (t - hit) / (1 - hit);
+    if (age < .12) {
+      _put(
+        c,
+        'stamp-1',
+        at,
+        k: 1,
+        paint: Paint()
+          ..filterQuality = FilterQuality.none
+          ..isAntiAlias = false
+          ..colorFilter = const ColorFilter.mode(Kraft.white, BlendMode.srcIn),
+      );
+    }
+    if (age < .7) {
+      final q = 1 - (1 - age / .7) * (1 - age / .7);
+      for (var i = 0; i < 12; i++) {
+        final a = i * math.pi / 6 + .2, far = 12 + q * (i.isEven ? 15 : 10);
+        final s = age < .3 ? 3.0 : (age < .5 ? 2.0 : 1.0);
+        paint.color = i.isEven ? Kraft.cheeseLit : Kraft.tape;
+        c.drawRect(
+          Rect.fromLTWH(
+            (at.dx + math.cos(a) * far - s / 2).roundToDouble(),
+            (at.dy + math.sin(a) * far * .8 - s / 2).roundToDouble(),
+            s,
+            s,
+          ),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PrintPainter old) => true;
 }

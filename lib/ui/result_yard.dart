@@ -26,6 +26,8 @@ class ResultYard extends StatefulWidget {
     required this.live,
     this.stars = true,
     this.onStar,
+    this.lives,
+    this.onLife,
   });
   final int stage, hull;
   final bool night, win, stars;
@@ -39,6 +41,10 @@ class ResultYard extends StatefulWidget {
 
   /// False: the end of the scene at once, without movement.
   final bool live;
+
+  /// The cat's lives after a lost flight that took one (null: it took none).
+  final int? lives;
+  final VoidCallback? onLife;
 
   /// The nth star has lit up.
   final ValueChanged<int>? onStar;
@@ -70,7 +76,14 @@ class ResultYardState extends State<ResultYard>
       ..forward();
   }
 
+  bool _broke = false;
   void _ring() {
+    if (!_broke &&
+        widget.lives != null &&
+        _clock.value * _long >= ResultScene.crack) {
+      _broke = true;
+      widget.onLife?.call();
+    }
     if (!widget.win || !widget.stars) return;
     final n = ResultScene.landings(widget.kept)
         .where((at) => _clock.value * _long >= at + ResultScene.flight)
@@ -124,6 +137,9 @@ class ResultScene extends CustomPainter {
     for (var i = 0, n = 0; i < 3; i++)
       if (kept >> i & 1 == 1) 1.1 + .55 * n++,
   ];
+
+  /// When the lost life breaks.
+  static const crack = 1.15;
   static double finish(int kept) => 1.9 + .55 * landings(kept).length;
 
   static final _sharp = Paint()
@@ -202,6 +218,7 @@ class ResultScene extends CustomPainter {
     _roof(canvas, up, t, beat);
     _yard(canvas, mats, t, beat);
     if (of.win && of.stars) _stars(canvas, up, mats, t);
+    if (of.lives case final left?) _hearts(canvas, mats, t, left);
     canvas.restore();
   }
 
@@ -336,6 +353,63 @@ class ResultScene extends CustomPainter {
     }
   }
 
+  /// Nine hearts over the yard; the last one shakes, splits and is gone.
+  void _hearts(Canvas c, double mats, double t, int left) {
+    final y = mats - 36, show = ((t - .35) / .3).clamp(0.0, 1.0);
+    if (show <= 0) return;
+    final rise = ((1 - show) * (1 - show) * 8).roundToDouble();
+    for (var i = 0; i < 9; i++) {
+      final x = 67.5 + (i - 4) * 13;
+      if (i != left) {
+        _prop(c, i < left ? 'life-1' : 'life-0', x, y + rise);
+        continue;
+      }
+      final since = t - crack;
+      if (since < 0) {
+        // it trembles before it goes
+        final shiver = since > -.4 ? ((since * 30).floor().isEven ? 1 : -1) : 0;
+        _prop(c, 'life-1', x + shiver, y + rise);
+        continue;
+      }
+      _prop(c, 'life-0', x, y);
+      final from = TownArt.prop('life-1'), sheet = TownArt.picture('props');
+      if (since > .8 || from == null || sheet == null) continue;
+      if (since < .08) {
+        _prop(
+          c,
+          'life-1',
+          x,
+          y,
+          paint: Paint()
+            ..filterQuality = FilterQuality.none
+            ..isAntiAlias = false
+            ..colorFilter = const ColorFilter.mode(
+              Kraft.white,
+              BlendMode.srcIn,
+            ),
+        );
+        continue;
+      }
+      // two halves apart and down
+      for (final side in const [-1, 1]) {
+        final half = side < 0
+            ? Rect.fromLTWH(from.left, from.top, 6, from.height)
+            : Rect.fromLTWH(from.left + 6, from.top, 5, from.height);
+        c.drawImageRect(
+          sheet,
+          half,
+          Offset(
+                (x + (side < 0 ? -5.5 : .5) + side * (1 + since * 14))
+                    .roundToDouble(),
+                (y - 5 - since * 26 + since * since * 90).roundToDouble(),
+              ) &
+              half.size,
+          _sharp,
+        );
+      }
+    }
+  }
+
   void _stars(Canvas c, double up, double mats, double t) {
     final land = landings(of.kept);
     // midway between the words and the cat's ears
@@ -392,5 +466,6 @@ class ResultScene extends CustomPainter {
       old.of.foot != of.foot ||
       old.of.stage != of.stage ||
       old.of.night != of.night ||
-      old.of.win != of.win;
+      old.of.win != of.win ||
+      old.of.lives != of.lives;
 }

@@ -2,23 +2,26 @@ import 'dart:math' as math;
 
 import 'content_systems.dart';
 import 'fleet_journal.dart';
+import 'nine_lives.dart';
 import 'part_kit.dart';
 
 /// Rewarded-ad offers (v12.13.0). Every offer is optional and capped per KST
 /// day; the base reward never depends on watching.
-enum AdOffer { runBonus, patrolDouble, chestDouble, supplyBox }
+enum AdOffer { runBonus, patrolDouble, chestDouble, supplyBox, life }
 
 const adOfferLimits = {
   AdOffer.runBonus: 3,
   AdOffer.patrolDouble: 2,
   AdOffer.chestDouble: 1,
   AdOffer.supplyBox: 1,
+  AdOffer.life: 3,
 };
 const adOfferNames = {
   AdOffer.runBonus: '출격 보상 +50%',
   AdOffer.patrolDouble: '순찰 보상 2배',
   AdOffer.chestDouble: '일일 상자 2배',
   AdOffer.supplyBox: '광고 보급 상자',
+  AdOffer.life: '목숨 +1',
 };
 
 /// Google Play products. Prices always come from Play; none are hard-coded.
@@ -188,6 +191,8 @@ mixin ShopSystems on ContentSystems {
   ShopLedger shop = ShopLedger();
   PartKit get kit;
   Set<int> get clearedStages;
+  NineLives get lives;
+  int get lifeClock;
 
   @override
   bool refreshContentClock(DateTime now) {
@@ -247,6 +252,7 @@ mixin ShopSystems on ContentSystems {
       AdOffer.patrolDouble => shop.pendingPatrol != null,
       AdOffer.chestDouble => shop.pendingChest != null,
       AdOffer.supplyBox => true,
+      AdOffer.life => lives.count(lifeClock) < NineLives.most,
     };
   }
 
@@ -265,6 +271,9 @@ mixin ShopSystems on ContentSystems {
         shop.pendingChest = null;
       case AdOffer.supplyBox:
         _pay(supplyBoxReward);
+      case AdOffer.life:
+        lives.giveBack(lifeClock);
+        lastLoot = '목숨 1';
     }
     shop.adsToday[offer] = shop.used(offer) + 1;
     contentChanged();

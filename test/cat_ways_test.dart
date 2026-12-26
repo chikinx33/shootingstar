@@ -16,7 +16,6 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/art/town_art.dart';
 import 'package:shootingstar/ui/battle.dart';
-import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 
 import 'foes_test.dart' show bring, house, kept, quiet;
@@ -293,7 +292,7 @@ void main() {
         ),
       );
       for (var ship = 0; ship < 3; ship++) {
-        await t.tap(find.byType(GameItemSlot).at(ship));
+        await t.tap(find.byKey(ValueKey('ship-slot-$ship')));
         await t.pump();
         await t.pump(const Duration(milliseconds: 400));
         expect(find.byKey(ValueKey('ship-pounce-$ship')), findsOneWidget);

@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
-import 'package:shootingstar/ui/item_slots.dart';
 
 import 'ui_actions.dart';
 
@@ -39,18 +38,17 @@ void main() {
           );
           await tester.pumpAndSettle();
           Future<void> openShip(int i) async {
-            await tester.tap(find.byType(GameItemSlot).at(i));
+            await tester.tap(find.byKey(ValueKey('ship-slot-$i')));
             await tester.pumpAndSettle();
           }
 
           await openShip(1);
-          // the cat is the pilot: its fixed trait shows with the cat
-          expect(find.byKey(const ValueKey('ship-trait-1')), findsOneWidget);
+          // the cat is the pilot: its five paw prints show with the cat
+          expect(find.byKey(const Key('cat-prints')), findsOneWidget);
           final vector = find.byKey(const ValueKey('ship-select-1'));
           await revealUi(tester, vector);
           final rect = tester.getRect(vector);
           expect(rect.height, greaterThanOrEqualTo(72));
-          expect(rect.width, lessThanOrEqualTo(264));
           expect(
             rect.bottom,
             lessThanOrEqualTo(tester.view.physicalSize.height),

@@ -24,12 +24,12 @@ void main() {
     }
   });
 
-  test('trait steps follow the cat level, 1 to 5', () {
+  test('trait steps follow the paw prints, 1 to 5', () {
     expect(catTraitLevel(0), 1);
-    expect(catTraitLevel(9), 1);
-    expect(catTraitLevel(10), 2);
-    expect(catTraitLevel(40), 5);
-    expect(catTraitLevel(200), 5);
+    expect(catTraitLevel(1), 2);
+    expect(catTraitLevel(2), 3);
+    expect(catTraitLevel(4), 5);
+    expect(catTraitLevel(5), 5);
   });
 
   test('a trait takes no card slot and grows with its step', () {

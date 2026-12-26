@@ -27,6 +27,8 @@ import 'content_catalog.dart';
 import 'control_preferences.dart';
 import 'aircraft_assembly.dart';
 import 'ship_modules.dart';
+import 'cat_memories.dart';
+import 'nine_lives.dart';
 import 'star_book.dart';
 
 part 'module_profile.dart';
@@ -430,6 +432,28 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   CampaignRewardBook campaignRewards = CampaignRewardBook();
   CampaignRewardReceipt? lastCampaignReward;
   StarBook stars = StarBook();
+  CatMemories memories = CatMemories();
+  NineLives lives = NineLives.restore(
+    null,
+    DateTime.now().toUtc().millisecondsSinceEpoch,
+  );
+
+  /// The clock the lives run by: setting the device back gains nothing.
+  int get lifeClock =>
+      math.max(lastClock, DateTime.now().toUtc().millisecondsSinceEpoch);
+
+  int get livesLeft => lives.count(lifeClock);
+
+  /// What the last flight did to them, and the memories it brought.
+  bool lifeLost = false;
+  int newMemories = 0;
+
+  /// A paw print on [cat]'s page, for its memories.
+  bool stampCat(int cat) {
+    if (!unlockedShips.contains(cat) || !memories.stamp(cat)) return false;
+    _changed();
+    return true;
+  }
 
   /// Every guarded house adds a churu an hour, one with all three stars two.
   @override
@@ -687,6 +711,12 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         ? validSet(data['cycleClears'], 100)
         : {...clearedStages};
     stars = StarBook.restore(data['stars'], clearedStages, clearedChallenges);
+    memories = CatMemories.restore(data['memories']);
+    if (data['memories'] == null) {
+      // v15.13: the cat's old level comes back as memories of its flights
+      memories.add(selectedShip, math.min(pilotLevel, CatMemories.whole));
+    }
+    lives = NineLives.restore(data['lives'], lifeClock);
     if (!canStage(selectedStage)) selectedStage = 0;
     _night = data['nightSortie'] == true;
     equipment = _integer(data['equipment'], 0, equipmentOptions.length - 1);
@@ -727,6 +757,8 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'campaignRewardsVersion': 1,
     'campaignRewards': campaignRewards.toJson(),
     'stars': stars.toJson(),
+    'memories': memories.toJson(),
+    'lives': lives.toJson(),
     'bossGearVersion': 1,
     'bossGear': bossGear.toJson(),
     'selectedPilot': selectedPilot,
@@ -964,7 +996,8 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     int kept = 0,
   }) {
     lastCampaignReward = null;
-    newStars = 0;
+    newStars = newMemories = 0;
+    lifeLost = false;
     lastFinds = const [];
     if (training ||
         !canStage(stageIndex) ||
@@ -1037,7 +1070,11 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     for (final (title, extra) in newRewards) {
       receiptEntries.add((title, _deliverCampaignReward(extra)));
     }
+    if (!victory && seconds >= NineLives.mercy)
+      lifeLost = lives.lose(lifeClock);
     if (victory) {
+      newMemories = challenge ? 2 : 1;
+      memories.add(selectedShip, newMemories);
       final before = stars.total;
       newStars = stars.record(stageIndex, kept, night: challenge);
       if (newStars > 0) {

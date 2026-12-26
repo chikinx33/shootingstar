@@ -29,22 +29,17 @@ const catTraits = [
     'common',
     '신참의 패기',
     '모든 피해 +3~15%',
-    '모든 피해 +3% · 고양이 레벨 10마다 +3%p(최대 +15%)',
+    '모든 피해 +3% · 발도장마다 +3%p(최대 +15%)',
   ),
-  CatTrait(
-    'king',
-    '고양이 눈',
-    '치명타 확률 +5~25%',
-    '치명타 확률 +5% · 고양이 레벨 10마다 +5%p(최대 25%)',
-  ),
+  CatTrait('king', '고양이 눈', '치명타 확률 +5~25%', '치명타 확률 +5% · 발도장마다 +5%p(최대 25%)'),
   CatTrait('elaine', '꼬리 방패', '차폐 충전·반격', '2초마다 차폐 충전과 반격 · 선체 50% 아래에서 강화'),
 ];
 
 CatTrait catTraitFor(int ship) =>
     catTraits[ship.clamp(0, catTraits.length - 1)];
 
-/// Trait step 1-5 from the cat's level.
-int catTraitLevel(int catLevel) => (1 + catLevel ~/ 10).clamp(1, 5);
+/// Trait step 1-5 from the cat's paw prints.
+int catTraitLevel(int prints) => (1 + prints).clamp(1, 5);
 
 /// Battle ability library. The three cat traits are live; the other
 /// thirteen are kept only as mechanics for future chick pets (developer
@@ -56,7 +51,7 @@ class PilotSpec {
 
 const pilots = [
   PilotSpec('common', '신참의 패기', 'overclock', '모든 피해 선천 강화 · 슬롯을 사용하지 않음'),
-  PilotSpec('king', '고양이 눈', 'instinct', '치명타 확률 · 고양이 레벨로 성장'),
+  PilotSpec('king', '고양이 눈', 'instinct', '치명타 확률 · 발도장으로 성장'),
   PilotSpec('elaine', '꼬리 방패', 'shield', '낮은 선체에서 차폐·반격 강화'),
   // chick pet candidates
   PilotSpec('tsuki', '원형 참격', 'moon', '주기적 원형 참격 · 각성 시 전방 검기'),

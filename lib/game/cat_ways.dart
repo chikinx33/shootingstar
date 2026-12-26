@@ -19,12 +19,20 @@ enum CatWay {
 
 /// A small foe on its way out of the cat's mouth.
 class FlungFoe {
-  FlungFoe(this.job, this.position, this.velocity, this.target);
+  FlungFoe(
+    this.job,
+    this.position,
+    this.velocity,
+    this.target, [
+    this.left = 3,
+  ]);
   final FoeJob job;
   Offset position, velocity;
   Foe? target;
   double age = 0;
-  int left = 3;
+
+  /// Foes it can still hit.
+  int left;
   final struck = <Foe>{};
 }
 
@@ -42,10 +50,10 @@ class LongPaw {
 
 /// 까미's shadow, left where the pounce began.
 class ShadeCat {
-  ShadeCat(this.position);
+  ShadeCat(this.position, [this.left = life]);
   static const life = 3.0, reach = 30.0, blast = 96.0, most = 12;
   final Offset position;
-  double left = life;
+  double left;
 
   /// Shots it has swallowed: each makes the burst at the end stronger.
   int eaten = 0;
@@ -54,6 +62,7 @@ class ShadeCat {
 extension CatWays on GameEngine {
   /// How far 구름's paw goes; a hop goes no farther than anybody's.
   static const pawReach = 400.0;
+  double get pawFar => pawReach + 80 * growth.print(PawPrint.way);
 
   CatWay get catWay => CatWay.of(shipIndex);
 
@@ -62,7 +71,7 @@ extension CatWays on GameEngine {
 
   /// Worth fetching from here: a thing in the air or in a thief's claw.
   Iterable<Offset> get fetchable sync* {
-    bool near(Offset p) => (p - position).distance <= pawReach;
+    bool near(Offset p) => (p - position).distance <= pawFar;
     for (final k in keeps) {
       if (k.state == KeepState.falling && near(k.position)) yield k.position;
     }
@@ -96,7 +105,15 @@ extension CatWays on GameEngine {
           ? _direction(-math.pi / 2 + (taken.length - 1) * .3)
           : _unit(best.position - position);
       // straight out of the mouth
-      flung.add(FlungFoe(job, position - const Offset(0, 54), way * 720, best));
+      flung.add(
+        FlungFoe(
+          job,
+          position - const Offset(0, 54),
+          way * 720,
+          best,
+          3 + growth.print(PawPrint.way),
+        ),
+      );
     }
     mouthful.clear();
     onEvent?.call('fling');
@@ -193,7 +210,7 @@ extension CatWays on GameEngine {
 
   void _leaveShade(Offset at) {
     _burstShade();
-    shade = ShadeCat(at);
+    shade = ShadeCat(at, ShadeCat.life + growth.print(PawPrint.way));
     onEvent?.call('shade');
   }
 
