@@ -1879,6 +1879,39 @@ class BattlePainter extends CustomPainter {
         }
         copy(clone, .55);
       }
+      // 까미's shadow: the craft it left, all dark, wide awake
+      final shade = game.shade;
+      if (shade != null) {
+        final sway = reducedEffects
+            ? 0.0
+            : math.sin(shade.left * 9).sign * PixelStage.cell;
+        final at = shade.position + Offset(sway, 0);
+        void dark(Offset by, Color color) {
+          canvas.saveLayer(
+            Rect.fromCircle(center: at, radius: 110),
+            Paint()..colorFilter = ColorFilter.mode(color, BlendMode.srcIn),
+          );
+          copy(at + by * PixelStage.cell, 1);
+          canvas.restore();
+        }
+
+        // a bright rim keeps it apart from the night
+        for (final by in const [
+          Offset(-1, 0),
+          Offset(1, 0),
+          Offset(0, -1),
+          Offset(0, 1),
+        ]) {
+          dark(by, PixelShots.violet);
+        }
+        dark(Offset.zero, const Color(0xFF2A1A56));
+        FieldPainter.shadeEyes(
+          canvas,
+          shade,
+          at - const Offset(0, 5 * PixelStage.cell),
+          reducedEffects,
+        );
+      }
       // the streak of cats a pounce leaves behind
       if (!reducedEffects) {
         for (final m in game.pounceMarks) {
@@ -1999,7 +2032,10 @@ class BattlePainter extends CustomPainter {
       }
     }
     FieldPainter.over(canvas, game, reducedEffects);
-    if (!hideHero) FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
+    if (!hideHero) {
+      FieldPainter.ways(canvas, game, reducedEffects);
+      FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
+    }
     if (!reducedEffects) {
       int drawn = 0;
       for (final p in game.sparks) {

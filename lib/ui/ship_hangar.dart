@@ -16,11 +16,12 @@ import 'reward_popup.dart';
 import '../art/game_icons.dart';
 import 'item_info_card.dart';
 import '../art/ship_sprite_art.dart';
-import '../art/ui_kit.dart';
 import '../data/content.dart';
 import '../data/profile.dart';
+import '../game/engine.dart' show CatWay;
 import 'components.dart';
 import 'item_slots.dart';
+import 'pounce_demo.dart';
 import 'cat_pictures.dart';
 import 'game_theme.dart';
 
@@ -110,93 +111,36 @@ class _ShipHangarState extends State<ShipHangar> {
     );
   }
 
-  /// The cat on the glowing pedestal, its craft hovering at its shoulder.
-  Widget _showcase(int i) {
-    final owned = p.unlockedShips.contains(i);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final h = box.maxHeight, w = box.maxWidth;
-        final pedestal = math.min(w * .62, h * .9);
-        final cat = math.min(h * .74, w * .62);
-        final craft = math.min(h * .5, w * .32);
-        return Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              top: -h * .1,
-              child: GlowRays(
-                size: math.max(w * .9, h * 1.1),
-                color: ships[i].color,
-                opacity: .35,
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              child: Image.asset(
-                '${UiKit.root}pedestal.webp',
-                width: pedestal,
-                filterQuality: FilterQuality.medium,
-                fit: BoxFit.contain,
-              ),
-            ),
-            // the cat stands on the pedestal's top face
-            Positioned(
-              bottom: pedestal * .3,
-              left: w / 2 - cat * .62,
-              child: KeyedSubtree(
-                key: ValueKey('ship-cat-$i'),
-                child: PopIn(
-                  child: ColorFiltered(
-                    colorFilter: owned
-                        ? const ColorFilter.mode(
-                            Colors.transparent,
-                            BlendMode.dst,
-                          )
-                        : const ColorFilter.mode(
-                            GameColors.scrim,
-                            BlendMode.srcATop,
-                          ),
-                    child: Image.asset(
-                      CatPictures.portraits[i],
-                      width: cat,
-                      height: cat,
-                      filterQuality: FilterQuality.medium,
-                      semanticLabel: tr(ships[i].name),
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              right: w * .04,
-              top: h * .04,
-              child: Bob(
-                height: 6,
-                period: 2600,
-                child: SizedBox.square(
-                  dimension: craft,
-                  child: ShipSprite(
-                    key: ValueKey('ship-craft-$i'),
-                    hull: i,
-                    loadout: i == p.selectedShip ? p.moduleLoadout : null,
-                    assets: i == p.selectedShip ? p.shipLayerAssets : const {},
-                    semanticLabel: message('{0} 고유 기체', [tr(ships[i].name)]),
-                  ),
-                ),
-              ),
-            ),
-            if (!owned)
-              Positioned(
-                bottom: pedestal * .42,
-                child: GameIconImage(GameIcons.lock, size: 58),
-              ),
-          ],
-        );
-      },
-    );
-  }
+  /// The cat itself, doing what no other cat does.
+  Widget _showcase(int i) => LayoutBuilder(
+    builder: (context, box) => Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        GlowRays(
+          size: math.max(box.maxWidth * .9, box.maxHeight * 1.1),
+          color: ships[i].color,
+          opacity: .35,
+        ),
+        PounceDemo(key: ValueKey('ship-pounce-$i'), ship: i),
+      ],
+    ),
+  );
+
+  Widget _craft(int i, double side) => Bob(
+    height: 4,
+    period: 2600,
+    child: SizedBox.square(
+      dimension: side,
+      child: ShipSprite(
+        key: ValueKey('ship-craft-$i'),
+        hull: i,
+        loadout: i == p.selectedShip ? p.moduleLoadout : null,
+        assets: i == p.selectedShip ? p.shipLayerAssets : const {},
+        semanticLabel: message('{0} 고유 기체', [tr(ships[i].name)]),
+      ),
+    ),
+  );
 
   /// Name ribbon, role, the fixed main gun and the stat gauges.
   Widget _info(int i, bool compact) {
@@ -209,19 +153,20 @@ class _ShipHangarState extends State<ShipHangar> {
         Padding(
           padding: const EdgeInsets.only(top: 22),
           child: Surface(
-            padding: EdgeInsets.fromLTRB(24, compact ? 26 : 30, 24, 12),
+            padding: EdgeInsets.fromLTRB(24, 30, 24, compact ? 10 : 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (!compact)
-                  Text(
-                    tr(ship.tagline),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: GameType.body,
-                      color: GameColors.gold,
-                    ),
+                _named('덮치기', GameTone.gold, CatWay.of(i).title),
+                Text(
+                  tr(CatWay.of(i).line),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: GameType.caption,
+                    color: GameTone.muted.color,
                   ),
+                ),
+                SizedBox(height: compact ? 2 : 6),
                 // v12.9.2: the cat is the pilot; its fixed trait
                 // v12.14: labelled — a "특기" tag, the trait name, its effect
                 Row(
@@ -273,27 +218,47 @@ class _ShipHangarState extends State<ShipHangar> {
                 ],
                 if (compact) ...[
                   const SizedBox(height: 6),
-                  GameFactRow([
-                    GameFact('선체', '${ship.health.toInt()}'),
-                    GameFact(
-                      '화력',
-                      '${(ship.damage * 100).round()}%',
-                      tone: GameTone.danger,
-                    ),
-                  ]),
+                  Row(
+                    children: [
+                      _craft(i, 56),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: GameFactRow([
+                          GameFact('선체', '${ship.health.toInt()}'),
+                          GameFact(
+                            '화력',
+                            '${(ship.damage * 100).round()}%',
+                            tone: GameTone.danger,
+                          ),
+                        ]),
+                      ),
+                    ],
+                  ),
                 ] else ...[
                   const SizedBox(height: 6),
-                  _gauge(
-                    '선체',
-                    ship.health / top((s) => s.health),
-                    '${ship.health.toInt()}',
-                    i,
-                  ),
-                  _gauge(
-                    '화력',
-                    ship.damage / top((s) => s.damage),
-                    '${(ship.damage * 100).round()}%',
-                    i,
+                  Row(
+                    children: [
+                      _craft(i, 72),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _gauge(
+                              '선체',
+                              ship.health / top((s) => s.health),
+                              '${ship.health.toInt()}',
+                              i,
+                            ),
+                            _gauge(
+                              '화력',
+                              ship.damage / top((s) => s.damage),
+                              '${(ship.damage * 100).round()}%',
+                              i,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ],
@@ -304,6 +269,21 @@ class _ShipHangarState extends State<ShipHangar> {
       ],
     );
   }
+
+  Widget _named(String tag, GameTone tone, String name) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      GameTag(tag, tone: tone),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          tr(name),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: GameType.compact, color: tone.color),
+        ),
+      ),
+    ],
+  );
 
   /// A kit track filled with a yellow pill up to [value] (0..1).
   Widget _gauge(String label, double value, String text, int i) => Padding(

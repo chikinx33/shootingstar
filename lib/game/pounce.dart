@@ -1,12 +1,13 @@
 part of 'engine.dart';
 
 /// A mark a pounce leaves for a moment: where the cat was, bit or landed.
-enum PounceMark { ghost, claw, land }
+enum PounceMark { ghost, claw, land, puff, burst }
 
 /// The cat's own way of moving (docs/REBUILD_DESIGN.md, chapter 4): lift the
 /// finger and it crouches while the world slows for a moment, touch another
 /// spot and it pounces there. Nothing can hurt it on the way; yarn on the way
-/// is batted back, small foes are bitten, big ones knocked silly.
+/// is batted back, small foes are bitten, big ones knocked silly. What each
+/// cat makes of it on top of that is in [CatWays].
 extension CatPounce on GameEngine {
   static const reach = 274.0, speed = 1900.0, least = 50.0, refill = 4.0;
 
@@ -19,7 +20,7 @@ extension CatPounce on GameEngine {
   /// Cats are stronger at night.
   int get pounceMax => nightStage ? 3 : 2;
   double get pounces => pounceMax - _pounceSpent;
-  bool get pouncing => _pounceGoal != null;
+  bool get pouncing => _pounceGoal != null || longPaw != null;
 
   /// Crouching, and not merely waiting for the finger to come back.
   bool get crouching => crouch > 0 && _crouched;
@@ -67,12 +68,22 @@ extension CatPounce on GameEngine {
     goal = clampToField(goal);
     final way = goal - position;
     if (way.distance < least) return false;
-    _pounceGoal = position + _unit(way) * math.min(reach, way.distance);
+    final fetch =
+        catWay == CatWay.fetch &&
+        prey != null &&
+        way.distance <= CatWays.pawReach + 14;
     _pounceSpent += 1;
     if (_crouched && (deck?.has(CatHabit.wiggle) ?? false)) deck!.wound = 1.5;
     _bitten.clear();
+    mouthful.clear();
+    if (fetch) {
+      _sendPaw(goal);
+    } else {
+      if (catWay == CatWay.shade) _leaveShade(position);
+      _pounceGoal = position + _unit(way) * math.min(reach, way.distance);
+    }
     pouncesMade++;
-    onEvent?.call('pounce');
+    onEvent?.call(fetch ? 'paw' : 'pounce');
     return true;
   }
 
@@ -105,6 +116,9 @@ extension CatPounce on GameEngine {
       m.age += dt;
     }
     pounceMarks.removeWhere((m) => m.age >= PounceTrace.life);
+    _updateFlung(dt);
+    _updateShade(dt);
+    _pawStep(dt);
   }
 
   /// One step along the way there.
@@ -118,37 +132,45 @@ extension CatPounce on GameEngine {
     // the landing is safe as well, long enough to look around
     pounceGrace = .3;
     _hurt = math.max(_hurt, .3);
-    _bite(from);
+    _swipe(from, position);
     if (!there) return;
     _pounceGoal = null;
     pounceMarks.add(PounceTrace(PounceMark.land, goal));
+    _fling();
+    _afterPounce(goal);
+  }
+
+  /// The habits that go with a pounce that has arrived [at].
+  void _afterPounce(Offset at) {
     final d = deck;
     if (d == null) return;
     if (d.has(CatHabit.liquid)) d.slim = 1.5;
-    if (d.has(CatHabit.push))
-      growthBlast(goal, 40 * damageFactor, 76, 'pounce');
+    if (d.has(CatHabit.push)) {
+      growthBlast(at, 40 * damageFactor, 76, 'pounce');
+    }
   }
 
-  /// Everything along the last step.
-  void _bite(Offset from) {
-    double off(Offset p) => _nearLine(p, from, position);
+  /// Everything along the last step, of the cat itself or of its long [paw].
+  void _swipe(Offset from, Offset to, {LongPaw? paw}) {
+    double off(Offset p) => _nearLine(p, from, to);
     for (final y in yarns) {
       if (!y.back && off(y.position) < width + 14) _batYarn(y);
     }
     for (final k in keeps) {
       if (k.state == KeepState.falling && off(k.position) < 46) {
-        k.position = position;
+        k.position = to;
+        paw?.held.add(k);
       }
     }
     for (var i = 0; i < crystals.length; i++) {
       if (off(crystals[i]) < 40) crystals[i] = position;
     }
     for (final e in enemies) {
-      final to = e.partner;
-      if (e.job != FoeJob.fixer || to == null || e.act > 0) continue;
+      final sick = e.partner;
+      if (e.job != FoeJob.fixer || sick == null || e.act > 0) continue;
       for (final part in const [0.0, .25, .5, .75]) {
-        final at = Offset.lerp(from, position, part)!;
-        if (_nearLine(at, e.position, to.position) < 20) {
+        final at = Offset.lerp(from, to, part)!;
+        if (_nearLine(at, e.position, sick.position) < 20) {
           _cutCable(e);
           break;
         }
@@ -172,7 +194,8 @@ extension CatPounce on GameEngine {
       }
       if (e.prey?.state == KeepState.carried) {
         // snatched right out of its claw
-        _dropKeep(e.prey, position);
+        _dropKeep(e.prey, to);
+        paw?.held.add(e.prey!);
         e.prey = null;
       }
       _hit(
@@ -184,7 +207,11 @@ extension CatPounce on GameEngine {
             : blow,
         'pounce',
       );
-      if (e.hp <= 0 && (deck?.has(CatHabit.hunt) ?? false)) {
+      if (e.hp > 0) continue;
+      if (small && catWay == CatWay.fling && mouthful.length < 3) {
+        mouthful.add(e.job!);
+      }
+      if (deck?.has(CatHabit.hunt) ?? false) {
         _pounceSpent = math.max(0, _pounceSpent - 1);
       }
     }

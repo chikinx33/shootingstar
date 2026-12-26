@@ -90,7 +90,7 @@ extension FoeWork on GameEngine {
   }
 
   double _toCat(Offset at) =>
-      math.atan2(position.dy - at.dy, position.dx - at.dx);
+      math.atan2(lure.dy - at.dy, lure.dx - at.dx);
 
   void _roll(Foe from, Offset at, double speed, {double turn = 0}) {
     if (yarns.where((y) => !y.back).length >= 6) return;
@@ -132,7 +132,7 @@ extension FoeWork on GameEngine {
   /// has to breathe out now and then.
   bool robotGuards(Foe e) {
     if (e.job != FoeJob.robot || e.stun > 0 || e.step != 1) return false;
-    final to = position - e.position;
+    final to = lure - e.position;
     return to.dy > 0 && to.dx.abs() < to.dy * .75 + 14;
   }
 
@@ -400,7 +400,7 @@ extension FoeWork on GameEngine {
       e.position += Offset(0, 95 * dt);
     } else {
       e.position += Offset(
-        (position.dx - e.position.dx).clamp(-34.0, 34.0) * dt,
+        (lure.dx - e.position.dx).clamp(-34.0, 34.0) * dt,
         9 * dt,
       );
     }
@@ -428,7 +428,7 @@ extension FoeWork on GameEngine {
             ..step = 1
             ..act = .5
             ..targetPoint = Offset(
-              position.dx.clamp(screenRect.left + 30, screenRect.right - 30),
+              lure.dx.clamp(screenRect.left + 30, screenRect.right - 30),
               0,
             );
         }

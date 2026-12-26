@@ -238,8 +238,89 @@ abstract final class FieldPainter {
     }
   }
 
-  /// What the cat's own move shows: how far it can pounce while it crouches
-  /// (the dots go out as its patience does), the paws it has left, and the
+  /// What each cat adds to its pounce ([CatWays]).
+  static void ways(Canvas c, GameEngine g, bool still) {
+    if (!g.screenMode || !PixelStage.active || g.resolvingBoss) return;
+    if (g.crouching && g.catWay == CatWay.fetch && g.pounces >= 1) {
+      final bob = still ? 0 : (PixelStage.clock * 5).floor() % 2;
+      for (final at in g.fetchable) {
+        PixelInk.ring(c, at, 34, _white, width: 2, glow: false);
+        PixelStage.sprite(c, 'pounce-1', at - Offset(0, (15.0 + bob) * _dot));
+      }
+    }
+    for (final f in g.flung) {
+      final way = f.velocity / f.velocity.distance;
+      if (!still) {
+        for (var i = 1; i < 4; i++) {
+          PixelInk.disc(
+            c,
+            f.position - way * (18.0 * i),
+            13 - i * 3.0,
+            _white,
+            fill: .85 - i * .2,
+            rim: false,
+          );
+        }
+      }
+      PixelStage.sprite(
+        c,
+        f.job.sprite,
+        f.position,
+        turn: still ? 0 : (f.age * 16).floor() * math.pi / 4,
+      );
+    }
+    for (var i = 0; i < g.mouthful.length; i++) {
+      // held by the scruff until the cat lands
+      PixelStage.sprite(
+        c,
+        g.mouthful[i].sprite,
+        g.position + Offset((i - (g.mouthful.length - 1) / 2) * 30, -62),
+      );
+    }
+    final paw = g.longPaw;
+    if (paw == null) return;
+    final to = paw.tip - g.position;
+    if (to.distance < 52) return;
+    final way = to / to.distance;
+    void arm(double wide, Color color, [Offset by = Offset.zero]) => c.drawLine(
+      g.position + way * 44 + by,
+      paw.tip - way * 8 + by,
+      Paint()
+        ..isAntiAlias = false
+        ..strokeWidth = wide * _dot
+        ..color = color,
+    );
+    arm(9, PixelStage.ink);
+    arm(7, PixelStage.catGrey);
+    arm(2, const Color(0xFFB4C6C0), Offset(way.dy, -way.dx) * 2 * _dot);
+    final turn = math.atan2(way.dy, way.dx) + math.pi / 2;
+    final step = (turn / (math.pi / 8)).round() % 16;
+    PixelStage.sprite(c, 'long-paw-$step', paw.tip);
+    for (final k in paw.held) {
+      if (k.state == KeepState.falling) _keep(c, k.keep, paw.tip, still);
+    }
+  }
+
+  /// The eyes of 까미's shadow, and how long it will still be there.
+  static void shadeEyes(Canvas c, ShadeCat s, Offset face, bool still) {
+    final last = s.left < .6;
+    final on = still || !last || (s.left * 14).floor().isEven;
+    if (!on) return;
+    final blink = !still && (s.left * 1.3) % 1 < .1;
+    for (final side in const [-1.0, 1.0]) {
+      c.drawRect(
+        Rect.fromCenter(
+          center: face + Offset(side * 4.5 * _dot, 0),
+          width: 3 * _dot,
+          height: (blink ? 1 : 4) * _dot,
+        ),
+        Paint()
+          ..isAntiAlias = false
+          ..color = PixelStage.gold,
+      );
+    }
+  }
+
   /// The parts that have joined this flight, small, round the craft. The
   /// newest one flies in while it merges; foes tied with yarn hang together.
   static void parts(Canvas canvas, GameEngine game, Offset hero) {
@@ -284,6 +365,8 @@ abstract final class FieldPainter {
     }
   }
 
+  /// What the cat's own move shows: how far it can pounce while it crouches
+  /// (the dots go out as its patience does), the paws it has left, and the
   /// scratches it leaves.
   static void pounce(Canvas c, GameEngine g, bool still, bool mirrored) {
     if (!g.screenMode || !PixelStage.active || g.resolvingBoss) return;
@@ -312,7 +395,19 @@ abstract final class FieldPainter {
     }
     for (final m in g.pounceMarks) {
       final t = m.age / PounceTrace.life;
-      if (m.mark == PounceMark.land) {
+      if (m.mark == PounceMark.puff) {
+        PixelInk.ring(c, m.position, 8 + 14 * t, PixelShots.violet, width: 2);
+      } else if (m.mark == PounceMark.burst) {
+        for (final q in const [1.0, .7]) {
+          PixelInk.ring(
+            c,
+            m.position,
+            ShadeCat.blast * q * (still ? 1 : math.sqrt(t)),
+            PixelShots.violet,
+            width: 4 - 2 * t,
+          );
+        }
+      } else if (m.mark == PounceMark.land) {
         PixelInk.ring(c, m.position, 26 + 34 * t, _white, width: 2);
       } else if (m.mark == PounceMark.claw) {
         // three claws, raked down from the right
@@ -344,7 +439,7 @@ abstract final class FieldPainter {
       PixelStage.sprite(
         c,
         i < whole
-            ? 'pounce'
+            ? const ['pounce', 'pounce-1', 'pounce-2'][g.catWay.index]
             : i == whole && wink
             ? 'pounce-lit'
             : 'pounce-empty',

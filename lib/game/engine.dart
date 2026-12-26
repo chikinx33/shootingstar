@@ -51,6 +51,7 @@ part 'growth_arms.dart';
 part 'gear_combat.dart';
 part 'foes.dart';
 part 'keeps.dart';
+part 'cat_ways.dart';
 part 'pounce.dart';
 part 'run_deck.dart';
 part 'run_bolts.dart';
@@ -397,6 +398,15 @@ class GameEngine {
   final _bitten = <Foe>{};
   final pounceMarks = <PounceTrace>[];
   int pouncesMade = 0;
+
+  /// What each cat adds to it ([CatWays]): 치즈's catch and what it has flung,
+  /// 구름's paw and how far the finger is from the cat since, 까미's shadow.
+  final mouthful = <FoeJob>[];
+  final flung = <FlungFoe>[];
+  LongPaw? longPaw;
+  Offset _fingerGap = Offset.zero;
+  Offset? _fingerAt;
+  ShadeCat? shade;
 
   /// v12.9.4 follow-touch: a very slight glide (user 2026-10-25: "아주 살짝
   /// 관성", never the slow drift of old). Drag steering stays dead-exact.
@@ -1029,13 +1039,12 @@ class GameEngine {
     _damageFlash = math.max(0, _damageFlash - dt);
     var movement = input.distance > 1 ? _unit(input) : input;
     final previousPosition = position;
-    final steer = !screenMode || steerTarget == null
-        ? null
-        : gust == Offset.zero
-        ? steerTarget
-        : clampToField(steerTarget! + gust);
+    final led = screenMode ? _led : null;
+    final steer = led == null || gust == Offset.zero
+        ? led
+        : clampToField(led + gust);
     _restPounce(dt);
-    if (pouncing) {
+    if (_pounceGoal != null) {
       movement = _unit(_pounceGoal! - position);
       _pounceStep(dt);
     } else if (steer != null) {

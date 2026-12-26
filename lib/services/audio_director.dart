@@ -154,6 +154,10 @@ class AudioDirector {
     'pounce': 'skill-blade',
     'bite': 'impact',
     'swat': 'synergy',
+    'fling': 'missile',
+    'paw': 'skill-blade',
+    'shade': 'skill-field',
+    'shade-burst': 'skill-blast',
   };
   // Continuous weapons / hits / pickups cannot consume alert voices 4 and 5.
   static const specs = <String, SoundSpec>{

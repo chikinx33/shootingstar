@@ -515,6 +515,8 @@ HUD = {                                                          # 전투 화면
     'hud-paw-lit': '____KKK_KKK____ ___KWW1KWW1K___ _KKKW11KW11KKK_ KWWK111K111KWWK KW11KKKKKKKW11K KTTTKWW11TKTTTK _KKKWW1111TKKK_ __KWW111111TK__ __KW1111111TK__ __K111111TTTK__ ___K1TTTTTTK___ ____KKKKKKK____',
     'hud-paw-hollow': '____KKK_KKK____ ___KnnnKnnnK___ _KKKnnnKnnnKKK_ KnnKnnnKnnnKnnK KnnnKKKKKKKnnnK KnnnKnnnnnKnnnK _KKKnnnnnnnKKK_ __KnnnnnnnnnK__ __KnnnnnnnnnK__ __KnnnnnnnnnK__ ___KnnnnnnnK___ ____KKKKKKK____',
     'pounce': '__K_K_K__ _KOKOKOK_ _KOKOKOK_ __KKKKK__ _KOOOOOK_ _KOOOOOK_ __KOOOK__ ___KKK___',
+    'pounce-1': '__K_K_K__ _KWKWKWK_ _KWKWKWK_ __KKKKK__ _KWPPPWK_ _KWPPPWK_ __KWWWK__ ___KKK___',
+    'pounce-2': '__K_K_K__ _KAKAKAK_ _KAKAKAK_ __KKKKK__ _KAAAAAK_ _KAAAAAK_ __KAAAK__ ___KKK___',
     'pounce-lit': '__K_K_K__ _KWKWKWK_ _KWKWKWK_ __KKKKK__ _KWWWWWK_ _KWWWWWK_ __KWWWK__ ___KKK___',
     'pounce-empty': '__K_K_K__ _KnKnKnK_ _KnKnKnK_ __KKKKK__ _KnnnnnK_ _KnnnnnK_ __KnnnK__ ___KKK___',
     'kibble-0': '_KK_KK_ KYGKGgK KGGGggK KGgKggK _KK_KK_',
@@ -531,6 +533,22 @@ HUD = {                                                          # 전투 화면
     'seat-zap': '___KKKK __KSSK_ _KSCK__ KSCCCK_ KKKCCK_ __KCK__ _KCK___ _KK____',
     'hud-pause': 'KKKKK_KKKKK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KWWWK_KWWWK KwwwK_KwwwK KKKKK_KKKKK',
 }
+
+
+def long_paw(way):
+    """구름의 긴 앞발 끝: 발바닥이 보이는 손. way 0은 위, 16방향을 따로 찍는다"""
+    s = S(23, 23, 11.5, 11.5)
+    a = way * math.pi / 8
+    at = lambda x, y: (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a))
+    x, y = at(0, 2.6)
+    s.part(s.ell(x, y, 6.4, 6.4), 'W', (s.X + s.Y > x + y + 5, 'w'))
+    for q in ((-6.4, -2.6), (-2.5, -6.4), (2.5, -6.4), (6.4, -2.6)):
+        x, y = at(*q)
+        s.part(s.ell(x, y, 2.6, 2.6), 'W', (s.X + s.Y > x + y + 2, 'w'))
+        s.part(s.ell(x, y, 1.3, 1.3), 'P', ink=False)
+    x, y = at(0, 2.8)
+    s.part(s.ell(x, y, 3.2, 3.2), 'P', (s.Y > y + 1.4, 'p'), ink=False)
+    return s.a
 
 
 def everything():
@@ -556,6 +574,8 @@ def everything():
             add(f'item-{k}#{t}', item(k, t))
     from foes import register
     register(add)
+    for w in range(16):
+        add(f'long-paw-{w}', long_paw(w))
     for t in range(3):
         add(f'chick-feathers#{t}', feathers(t)); add(f'cloud#{t}', cloud(t))
     for h in range(3):

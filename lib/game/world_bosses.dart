@@ -20,8 +20,8 @@ extension WorldBosses on GameEngine {
     final b = boss;
     if (b == null) return;
     bossOrigin = b.position;
-    bossTarget = position;
-    bossAim = _unit(position - b.position);
+    bossTarget = lure;
+    bossAim = _unit(lure - b.position);
     onEvent?.call('warning');
   }
 

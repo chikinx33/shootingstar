@@ -209,7 +209,7 @@ extension HouseBosses on GameEngine {
       case Keep.plant:
         e.act = _wait(4.2);
         zones.add(
-          DangerZone(ZoneKind.vine, clampToField(position), 54, 1.1, 2.6),
+          DangerZone(ZoneKind.vine, clampToField(lure), 54, 1.1, 2.6),
         );
       case Keep.radio:
         e.act = _wait(2.8);
@@ -222,7 +222,7 @@ extension HouseBosses on GameEngine {
             DangerZone(
               ZoneKind.lid,
               clampToField(
-                position +
+                lure +
                     (i == 0
                         ? Offset.zero
                         : Offset(random.nextBool() ? 95 : -95, 20)),
@@ -264,7 +264,7 @@ extension HouseBosses on GameEngine {
       case HouseBossKind.charge:
         switch (_hbStep) {
           case 1: // over the cat
-            goal = Offset(position.dx, home.dy - 20);
+            goal = Offset(lure.dx, home.dy - 20);
             pace = 330;
           case 2: // holds still while the line shows
             goal = b.position;
@@ -298,7 +298,7 @@ extension HouseBosses on GameEngine {
           }
         }
         goal = Offset(
-          (position.dx + math.sin(b.phase * 1.3) * 60).clamp(
+          (lure.dx + math.sin(b.phase * 1.3) * 60).clamp(
             screenRect.left + 60,
             screenRect.right - 60,
           ),

@@ -8,9 +8,17 @@ import 'package:shootingstar/game/engine.dart';
 
 /// What the invaders do and what the cat can do about it
 /// (docs/REBUILD_DESIGN.md, chapters 4, 5, 9 and 10).
-Future<GameEngine> house(int stage, {int seed = 31, bool night = false}) async {
+Future<GameEngine> house(
+  int stage, {
+  int seed = 31,
+  bool night = false,
+  int ship = 0,
+}) async {
   SharedPreferences.setMockInitialValues({});
   final p = await Profile.load();
+  p
+    ..unlockedShips.add(ship)
+    ..selectShip(ship);
   return GameEngine(
       stageIndex: stage,
       shipIndex: p.selectedShip,

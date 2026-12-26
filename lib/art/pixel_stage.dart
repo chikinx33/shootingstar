@@ -33,6 +33,9 @@ abstract final class PixelStage {
   static const bandEdge = Color(0xFF343A70), gold = Color(0xFFF4D048);
   static const life = Color(0xFF7FD46A), low = Color(0xFFE83A48);
   static const growth = Color(0xFF38C8F4);
+
+  /// 구름's coat, on the arm of its long paw.
+  static const catGrey = Color(0xFF7D86A8);
   static const _root = 'assets/art/pixel_v1/';
 
   static bool _active = false, _night = false;

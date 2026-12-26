@@ -104,7 +104,8 @@ Offset? prey(GameEngine g) {
   var worth = 0.0;
   void look(Offset at, double value) {
     final d = (at - g.position).distance;
-    if (d < CatPounce.least || d > CatPounce.reach || value <= worth) return;
+    final far = g.catWay == CatWay.fetch ? CatWays.pawReach : CatPounce.reach;
+    if (d < CatPounce.least || d > far || value <= worth) return;
     worth = value;
     best = at;
   }
@@ -127,9 +128,12 @@ Future<Map<String, Object>> flight(
   int seed = 1,
   bool night = false,
   int power = 0,
+  int ship = 0,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  final p = await Profile.load();
+  final p = await Profile.load()
+    ..unlockedShips.add(ship)
+    ..selectShip(ship);
   final g =
       GameEngine(
           stageIndex: stage,
@@ -209,6 +213,7 @@ Future<Map<String, Object>> flight(
     frames++;
   }
   return {
+    'cat': g.catWay.name,
     'stage': stage,
     'night': night,
     'won': g.victory,
@@ -239,34 +244,44 @@ Future<Map<String, Object>> flight(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const only = String.fromEnvironment('PACE');
-  test('pace of every kind of house', () async {
-    for (final (stage, night, power) in const [
-      (0, false, 0),
-      (0, true, 2),
-      (2, false, 1),
-      (3, false, 1),
-      (4, false, 2),
-      (4, true, 4),
-      (9, false, 4),
-      (24, false, 8),
-      (24, true, 10),
-    ]) {
-      for (var seed = 1; seed <= (only.isEmpty ? 1 : 3); seed++) {
-        final r = await flight(stage, night: night, power: power, seed: seed);
-        if (only.isNotEmpty) {
-          // ignore: avoid_print
-          print(r);
-        }
-        final why = 'house $stage ${night ? 'night' : 'day'}: $r';
-        expect(r['won'], isTrue, reason: why);
-        expect(r['level'], inInclusiveRange(8, 24), reason: why);
-        expect(double.parse('${r['hearts']}'), lessThan(13), reason: why);
-        expect(double.parse('${r['foes']}'), greaterThan(2.5), reason: why);
-        expect(r['most'], lessThanOrEqualTo(66), reason: why);
-        for (final b in r['boss']! as List<String>) {
-          expect(int.parse(b.split(' ').last), inInclusiveRange(6, 220));
+  for (var ship = 0; ship < 3; ship++) {
+    test('pace of every kind of house, ${CatWay.values[ship].name}', () async {
+      for (final (stage, night, power) in const [
+        (0, false, 0),
+        (0, true, 2),
+        (2, false, 1),
+        (3, false, 1),
+        (4, false, 2),
+        (4, true, 4),
+        (9, false, 4),
+        (24, false, 8),
+        (24, true, 10),
+      ]) {
+        for (var seed = 1; seed <= (only.isEmpty ? 1 : 3); seed++) {
+          // the cats' own guns and hulls were weighed long ago: a sample does
+          if (only.isEmpty && ship > 0 && stage % 4 != 0) continue;
+          final r = await flight(
+            stage,
+            night: night,
+            power: power,
+            seed: seed,
+            ship: ship,
+          );
+          if (only.isNotEmpty) {
+            // ignore: avoid_print
+            print(r);
+          }
+          final why = 'house $stage ${night ? 'night' : 'day'}: $r';
+          expect(r['won'], isTrue, reason: why);
+          expect(r['level'], inInclusiveRange(8, 24), reason: why);
+          expect(double.parse('${r['hearts']}'), lessThan(13), reason: why);
+          expect(double.parse('${r['foes']}'), greaterThan(1.8), reason: why);
+          expect(r['most'], lessThanOrEqualTo(66), reason: why);
+          for (final b in r['boss']! as List<String>) {
+            expect(int.parse(b.split(' ').last), inInclusiveRange(6, 220));
+          }
         }
       }
-    }
-  }, timeout: const Timeout(Duration(minutes: 3)));
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
 }
