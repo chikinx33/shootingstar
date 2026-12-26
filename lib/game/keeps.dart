@@ -48,12 +48,21 @@ class HouseKeep {
 
 /// A yellow ball of yarn: pounce on it and it flies back.
 class YarnBall {
-  YarnBall(this.position, this.velocity, {this.from, this.football = false});
+  YarnBall(
+    this.position,
+    this.velocity, {
+    this.from,
+    this.football = false,
+    this.toy = false,
+  });
   Offset position, velocity;
   final Foe? from;
 
   /// The stolen football bounces off the walls and never rolls away soon.
   final bool football;
+
+  /// Made of a red shot by a chick: it hurts nobody, a touch bats it.
+  final bool toy;
   bool back = false;
   double age = 0;
   int left = 3;
@@ -180,7 +189,7 @@ extension HouseKeeps on GameEngine {
         }
       }
       if ((y.position - position).distance > 30) continue;
-      if (pounceGrace > 0) {
+      if (pounceGrace > 0 || y.toy) {
         _batYarn(y);
       } else if (_hurt <= 0) {
         _damage(10, source: '털실');
@@ -191,6 +200,7 @@ extension HouseKeeps on GameEngine {
       (y) =>
           y.left <= 0 ||
           (y.back && y.age > 2.5) ||
+          (y.toy && !y.back && y.age > 5) ||
           !field.inflate(60).contains(y.position),
     );
   }

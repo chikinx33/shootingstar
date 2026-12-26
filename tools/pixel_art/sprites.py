@@ -291,21 +291,46 @@ _______________ ______K1K______ ____KK111KK____ KK_K1121111K_KK K1KK1111111KK1K 
 __K111DDD111K__ ___KIIIIIIIK___ ____KiiiiiK____ _____KDKDK_____ ______K_K______''', '''
 _______________ ______K1K______ ____KK111KK____ ___K1121111K___ ___K1111111K___ ___K1K111K1K___ __K11K1D1K11K__
 _K1111DDD1111K_ K11KIIIIIIIK11K K1KKKiiiiiKKK1K KK___KDKDK___KK ______K_K______''']
-_HAT = {                                                         # 종류별 모자(12칸 폭 안쪽)와 조끼 색
-    0: ('_____________ __KRRRRRRRKKK __KRRrRrRRKrK ', 'Rr'), 1: ('____KKKKK____ ___KWWRWWK___ ___KWRRRWK___ ', 'Pp'),
-    2: ('____KKKKK____ ___KEEeEEK___ __KEeeeeeEK__ ', 'la'), 3: ('____KTKTK____ ____KTTTK____ _____KTK_____ ', 'Au'),
-    4: ('_____KSK_____ ____KlLlK____ ___KSSSSSK___ ', 'LC'), 5: ('____KKKKK____ ___KTT2TTK___ __KTTTTTTTK__ ', 'Rr'),
-    6: ('___KKKKKK____ __KFFFFFFK___ __KffffffKK__ ', 'Ff'), 7: ('__K__K_K__K__ __KTKTTTKTK__ __KTTTTTTTK__ ', 'Tt'),
-    8: ('______KKK____ _____KSCSK___ ______KKK____ ', 'vV')}
+# 하는 일이 모자에서 보인다(마지막 줄이 이마에 닿는다, 13칸 폭)와 조끼 색
+_HAT = {
+    # 배달 모자
+    0: ('____KKKKK____ ___KRRRRRK___ __KRRWWWRRK__ __KrrrrrrrKKK', 'Rr'),
+    # 간호 모자
+    1: ('____KKKKK____ ___KWWRWWK___ ___KWRRRWK___ ___KWWRWWK___', 'Pp'),
+    # 냄비 뚜껑
+    2: ('_____KKK_____ _____KRK_____ ___KKEEEKK___ __KWEEEEEeK__ _KeeeeeeeeeK_', 'la'),
+    # 뿔
+    3: ('__KK_____KK__ __KAK___KAK__ __KAAKKKAAK__ ___KuAAAuK___', 'Au'),
+    # 잠잘 때 쓰는 모자
+    4: ('_____KKKK____ ___KKlLlLKK__ __KlLlLlLlKKK __KLlLlLlLKWK __KWWWWWWWKKK', 'Ll'),
+    # 응원 머리띠
+    5: ('____KKKKK____ __KRRRTRRRKK_ __KrrrTrrrKRK', 'Mm'),
+    # 고글
+    6: ('____KKKKK____ ___KGGGGGK___ __KCSKGKCSK__ __KcCKgKcCK__', 'nN'),
+    # 머리 등
+    7: ('_____KKK_____ ___KK222KK___ __KVK2U2KVK__ __KVVK2KVVK__', 'Tt'),
+    # 고양이 귀
+    8: ('__KK_____KK__ __KOKKKKKOK__ __KOPOOOPOK__ __KOODODOOK__', 'OD')}
+_HEAD = 4
 
 
 def chick(kind, t):
-    a = np.vstack([np.full((2, 15), '.', '<U1'), rows(_CHICK[t])])
+    a = np.vstack([np.full((_HEAD, 15), '.', '<U1'), rows(_CHICK[t])])
     hat, vest = _HAT[kind]
     h = rows(hat)
-    y = 1
+    y = _HEAD + 2 - len(h)
     for j, i in zip(*np.nonzero(h != '.')):
         a[y + j, i + 1] = h[j, i]
+    if kind == 3:                                                 # 잔뜩 찌푸린 눈썹
+        a[_HEAD + 3, [4, 5, 9, 10]] = 'K'
+        a[_HEAD + 4, [6, 8]] = 'K'
+    if kind == 4:                                                 # 감은 눈
+        a[_HEAD + 4, [5, 9]] = '1'
+        a[_HEAD + 5, [5, 6, 8, 9]] = 'K'
+    if kind == 5:                                                 # 응원 술
+        top = _HEAD + (6 if t else 1)
+        for x in (0, 12):
+            a[top:top + 3, x:x + 3] = rows('MPM PMP MPM')
     return recolor(a, {'I': vest[0], 'i': vest[1]})
 
 

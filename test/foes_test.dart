@@ -13,6 +13,7 @@ Future<GameEngine> house(
   int seed = 31,
   bool night = false,
   int ship = 0,
+  List<ChickLoadout> chicks = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   final p = await Profile.load();
@@ -31,6 +32,7 @@ Future<GameEngine> house(
       armament: p.moduleLoadout.signature,
       armamentLevel: p.moduleLoadout.airframeLevel - 1,
       challenge: night,
+      chickRoster: chicks,
       seed: seed,
     )
     ..viewportHeight = 760

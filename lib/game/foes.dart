@@ -27,8 +27,12 @@ extension FoeWork on GameEngine {
       (dailyEntry?.projectileIntervalMultiplier ?? 1);
 
   /// A foe is hidden in the dark of the night beyond this distance.
-  double get nightSight =>
-      enemies.any((e) => e.habit == NightHabit.dimmer && e.hp > 0) ? 105 : 170;
+  double get nightSight => squad.flash > 0
+      ? 9999
+      : (enemies.any((e) => e.habit == NightHabit.dimmer && e.hp > 0)
+                ? 105
+                : 170) *
+            _lighting;
 
   Foe hire(FoeJob job, double x, {Drift drift = Drift.straight}) {
     final hp = job.health * waveToughness;
@@ -89,11 +93,10 @@ extension FoeWork on GameEngine {
     onEvent?.call('enemy-fire');
   }
 
-  double _toCat(Offset at) =>
-      math.atan2(lure.dy - at.dy, lure.dx - at.dx);
+  double _toCat(Offset at) => math.atan2(lure.dy - at.dy, lure.dx - at.dx);
 
   void _roll(Foe from, Offset at, double speed, {double turn = 0}) {
-    if (yarns.where((y) => !y.back).length >= 6) return;
+    if (yarns.where((y) => !y.back && !y.toy).length >= 6) return;
     final a = _toCat(at).clamp(.45, math.pi - .45) + turn;
     yarns.add(YarnBall(at, _direction(a) * (speed * earlySpeed), from: from));
     onEvent?.call('enemy-fire');

@@ -282,46 +282,32 @@ void main() {
     );
   });
 
-  test('pet awakening affects only selected pet projectile, healing, interception or interval', () {
-    final normal = combat(pet: 0), awake = combat(pet: 0, power: .18);
-    for (final g in [normal, awake]) {
-      g.enemies.add(Foe(g.position + const Offset(200, 100), 100000, 0, 10, 0));
+  test('awakening makes a chick help more or rest less, never the guns', () {
+    final cheer = ChickJob.cheer.index;
+    final plain = combat(pet: cheer), awake = combat(pet: cheer, power: .15);
+    expect(plain.damageFactor, awake.damageFactor);
+    for (final g in [plain, awake]) {
+      g.squad.cheer = 1;
+    }
+    expect(plain.cheerPower, closeTo(1 + .2 * 1.1, 1e-9));
+    expect(awake.cheerPower, closeTo(1 + .2 * 1.25, 1e-9));
+    double rest({double cooldown = 0}) {
+      final g = combat(pet: ChickJob.grumpy.index, cooldown: cooldown);
       g.update(.01);
-    }
-    final base = normal.shots.firstWhere((s) => s.weapon == 'pet').damage;
-    expect(
-      awake.shots.firstWhere((s) => s.weapon == 'pet').damage / base,
-      closeTo(1.18, 1e-10),
-    );
-    final heal = combat(pet: 1), healAwake = combat(pet: 1, power: .15);
-    for (final g in [heal, healAwake]) {
-      g.hp = g.maxHp / 2;
+      g.squad.tail.single.rest = 0;
+      g.shots.add(
+        Shot(
+          g.position + const Offset(0, -150),
+          const Offset(0, 90),
+          1,
+          4,
+          life: 3,
+        ),
+      );
       g.update(.01);
+      return g.squad.tail.single.rest;
     }
-    expect(
-      (healAwake.hp - healAwake.maxHp / 2) / (heal.hp - heal.maxHp / 2),
-      closeTo(1.15, 1e-10),
-    );
-    final shield = combat(pet: 2), shieldAwake = combat(pet: 2, power: .15);
-    for (final g in [shield, shieldAwake]) {
-      // reach 85 x power: 136 plain, 156 awakened
-      g.squad.tail.single.position = g.position;
-      g.shots.add(Shot(g.position + const Offset(146, 0), Offset.zero, 1, 4));
-      g.update(.01);
-    }
-    expect(shield.shots.where((s) => s.kind == 4), isNotEmpty);
-    expect(shieldAwake.shots.where((s) => s.kind == 4), isEmpty);
-    final rapid = combat(pet: 0, cooldown: .12), slow = combat(pet: 0);
-    for (final g in [rapid, slow]) {
-      g.enemies.add(Foe(g.position + const Offset(200, 100), 100000, 0, 10, 0));
-      for (var i = 0; i < 17; i++) {
-        g.update(.05);
-      }
-    }
-    expect(
-      rapid.shots.where((s) => s.weapon == 'pet').length,
-      greaterThan(slow.shots.where((s) => s.weapon == 'pet').length),
-    );
-    expect(rapid.damageFactor, slow.damageFactor);
+
+    expect(rest(cooldown: .12), closeTo(rest() * .88, 1e-6));
   });
 }

@@ -129,6 +129,7 @@ Future<Map<String, Object>> flight(
   bool night = false,
   int power = 0,
   int ship = 0,
+  List<ChickJob> chicks = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   final p = await Profile.load()
@@ -147,6 +148,7 @@ Future<Map<String, Object>> flight(
           armament: p.moduleLoadout.signature,
           armamentLevel: p.moduleLoadout.airframeLevel - 1,
           challenge: night,
+          chickRoster: [for (final c in chicks) ChickLoadout(c.index)],
           seed: seed,
         )
         ..viewportHeight = 760
@@ -229,6 +231,7 @@ Future<Map<String, Object>> flight(
   }
   return {
     'cat': g.catWay.name,
+    'helped': {for (final e in g.squad.done.entries) e.key.name: e.value},
     'stage': stage,
     'night': night,
     'won': g.victory,
@@ -296,6 +299,35 @@ void main() {
           for (final b in r['boss']! as List<String>) {
             expect(int.parse(b.split(' ').last), inInclusiveRange(6, 220));
           }
+        }
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
+
+  // Every chick finds work in a real sortie, and none of them decides it.
+  for (final night in const [false, true]) {
+    test('pace with the chicks along, ${night ? 'night' : 'day'}', () async {
+      for (final job in ChickJob.values) {
+        for (var seed = 1; seed <= (only.isEmpty ? 1 : 3); seed++) {
+          final r = await flight(
+            night ? 4 : 2,
+            night: night,
+            power: night ? 4 : 1,
+            seed: seed,
+            chicks: [job],
+          );
+          if (only.isNotEmpty) {
+            // ignore: avoid_print
+            print(
+              '${job.name} ${r['hearts']} level ${r['level']} '
+              '${r['kills']} ${r['keeps']} ${r['helped']}',
+            );
+          }
+          final why = '${job.name}: $r';
+          expect(r['won'], isTrue, reason: why);
+          expect(r['level'], inInclusiveRange(8, 24), reason: why);
+          expect(double.parse('${r['hearts']}'), lessThan(13), reason: why);
+          expect((r['helped']! as Map)[job.name] ?? 0, greaterThan(2));
         }
       }
     }, timeout: const Timeout(Duration(minutes: 3)));

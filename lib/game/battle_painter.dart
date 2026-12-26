@@ -965,11 +965,6 @@ class BattlePainter extends CustomPainter {
       PixelShots.paint(canvas, PixelShape.oval, at, size, tint, angle: angle);
       return true;
     }
-    if (shot.weapon == 'pet') {
-      // the chick's round pellets keep the old orb look, now as light
-      PixelShots.paint(canvas, PixelShape.orb, at, 15, PixelShots.orange);
-      return true;
-    }
     if (shot.kind == 0) {
       // the cat's own nose cannon
       PixelShots.paint(
@@ -1836,7 +1831,7 @@ class BattlePainter extends CustomPainter {
         time: game.combatTime,
       );
     }
-    // v12.17: the chick tail squad (rescue, tail, fall-off, skills)
+    // the chicks: rescue, tail and all they help with
     if (!game.resolvingBoss) {
       ChickSquadPainter.paint(canvas, game, reduced: reducedEffects);
     }
@@ -2034,6 +2029,7 @@ class BattlePainter extends CustomPainter {
     }
     FieldPainter.over(canvas, game, reducedEffects);
     if (!hideHero) {
+      ChickSquadPainter.flash(canvas, game, reducedEffects);
       FieldPainter.ways(canvas, game, reducedEffects);
       FieldPainter.pounce(canvas, game, reducedEffects, mirrored);
     }

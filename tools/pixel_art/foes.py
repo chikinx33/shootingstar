@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from rebuild_proto import (ball, dust, reflected, shot, spinner, stand_fan, teddy, thief, thief_shut, yarn)
-from sprites import S, dots, rows
+from sprites import S, dots, recolor, rows
 
 
 # ---------------------------------------------------------------- 살림
@@ -188,6 +188,7 @@ def register(add):
         add(f'keep-fan#{t}', stand_fan(t)); add(f'vine#{t}', vine(t)); add(f'clamp#{t}', clamp(t))
     for t in (0, 1, 2):
         add(f'yarn#{t}', yarn(t)); add(f'yarn-back#{t}', reflected(t))
+        add(f'yarn-toy#{t}', recolor(yarn(t), {'T': 'P', 't': 'p', '2': 'W'}))
     for n, a in dict(teddy=teddy, ball=ball, lamp=lamp, plant=plant, radio=radio, quilt=quilt, pot=pot).items():
         add(f'keep-{n}', a())
     add('lid', lid(0))

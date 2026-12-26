@@ -331,9 +331,10 @@ extension RoadForks on GameEngine {
             if (!p.has(m)) ModCard(p.travel, m),
     ]..shuffle(random);
     return [
-      if (joins.isNotEmpty) ShopGood(JoinCard(joins.first), 40),
-      for (final m in mods.take(joins.isEmpty ? 2 : 1)) ShopGood(m, 30),
-      const ShopGood(SnackCard(), 20),
+      if (joins.isNotEmpty) ShopGood(JoinCard(joins.first), d.priced(40)),
+      for (final m in mods.take(joins.isEmpty ? 2 : 1))
+        ShopGood(m, d.priced(30)),
+      ShopGood(const SnackCard(), d.priced(20)),
     ];
   }
 
@@ -377,23 +378,14 @@ extension RoadForks on GameEngine {
     final s = squad;
     for (final c in s.chicks) {
       if (c.state != ChickState.tail) {
-        c
-          ..state = ChickState.tail
-          ..rescuedBefore = true
-          ..hp = c.maxHp;
-        s.tail.add(c);
+        _chickJoins(c);
         return;
       }
     }
     if (s.released >= s.roster.length) return;
-    final spec = s.roster[s.released++];
-    final c = Chick(spec, position)
-      ..maxHp = _chickMaxHp(spec)
-      ..state = ChickState.tail
-      ..rescuedBefore = true;
-    c.hp = c.maxHp;
+    final c = Chick(s.roster[s.released++], position);
     s.chicks.add(c);
-    s.tail.add(c);
+    _chickJoins(c);
   }
 
   /// Nothing but thieves; the first one still has what was stolen before.

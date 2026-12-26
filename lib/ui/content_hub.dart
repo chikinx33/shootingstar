@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 
 import '../data/profile.dart';
 import '../art/ui_kit.dart';
+import '../data/chick_jobs.dart';
 import '../data/content_catalog.dart';
 import 'components.dart';
 import 'reward_popup.dart';
@@ -111,8 +112,8 @@ class _ContentHubState extends State<ContentHub> {
 
   /// v12.10.1 (user 2026-10-26): a pet slot shows its details in the free
   /// space under the slots instead of a popup.
-  /// v12.17 (user 2026-10-27): nine chick kinds as picture slots; up to six
-  /// carry a numbered 출전 badge (their order in the battle tail).
+  /// Nine chick kinds as picture slots; the two that go along carry a
+  /// numbered 출전 badge (their order in the battle tail).
   Widget petsPage() {
     final i = (petPick ?? math.max(0, p.activePet)).clamp(
       0,
@@ -267,6 +268,29 @@ class _ContentHubState extends State<ContentHub> {
     );
   }
 
+  /// When a chick helps, and how.
+  Widget _jobLine(String when, String what, GameTone tone) => Row(
+    children: [
+      SizedBox(
+        width: 78,
+        child: Center(child: GameTag(when, tone: tone)),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          tr(what),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          style: const TextStyle(
+            fontSize: GameType.compact,
+            height: GameType.line,
+            color: GameColors.text,
+          ),
+        ),
+      ),
+    ],
+  );
+
   List<Widget> petDetail(int i) {
     final rescued = p.petLevels[i] > 0;
     final active = p.deployedChicks.contains(i);
@@ -292,16 +316,9 @@ class _ContentHubState extends State<ContentHub> {
         ],
       ),
       const SizedBox(height: 6),
-      Text(
-        tr(petDescriptions[i]),
-        textAlign: TextAlign.center,
-        maxLines: 2,
-        style: TextStyle(
-          fontSize: GameType.compact,
-          height: GameType.line,
-          color: GameTone.muted.color,
-        ),
-      ),
+      _jobLine('늘', ChickJob.of(i).always, GameTone.sky),
+      const SizedBox(height: 4),
+      _jobLine('덮치면', ChickJob.of(i).onPounce, GameTone.gold),
       const SizedBox(height: 8),
       StatGrid(
         rescued
@@ -351,9 +368,7 @@ class _ContentHubState extends State<ContentHub> {
               icon: Icons.rocket_launch,
               image: 'assets/art/ui_v13/act_launch.webp',
               primary: !active,
-              onPressed: active || p.deployedChicks.length < maxDeployedChicks
-                  ? () => act(() => p.toggleDeployChick(i))
-                  : null,
+              onPressed: () => act(() => p.toggleDeployChick(i)),
             ),
             GameActionTile(
               key: const Key('pet-feed'),

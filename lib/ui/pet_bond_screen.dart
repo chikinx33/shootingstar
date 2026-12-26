@@ -98,12 +98,8 @@ class PetBondScreen extends StatelessWidget {
 
   String _skillDescription(int skill, int level) {
     final tier = level == 0 ? 1 : level;
-    if (skill == 1) return '출전 펫의 행동 간격 ${tier * 4}% 단축';
-    return switch (pet) {
-      0 => '출전 펫 에너지탄 피해량 +${tier * 6}%',
-      1 => '출전 펫의 선체 회복량 +${tier * 5}%',
-      _ => '출전 펫의 탄환 제거 반경 +${tier * 5}%',
-    };
+    if (skill == 1) return message('쉬는 시간 -{0}%', [tier * 4]);
+    return message('돕는 힘 +{0}%', [tier * (pet == 0 ? 6 : 5)]);
   }
 
   /// Rules and the requirement table stay one tap away instead of paging.

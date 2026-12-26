@@ -197,9 +197,11 @@ extension HouseWaves on GameEngine {
       line.add(const Entry(1.2, FoeJob.chief, 210));
     }
     line.sort((a, b) => a.at.compareTo(b.at));
+    _chicksSeeThemCome();
     _pending
       ..clear()
       ..addAll(line);
+    _waveTimer = -_sentryLead(line);
     _waveSize = line.length;
     final debut = debutAt(stageIndex);
     if (card.level == 0 && debut != null && card.jobs.contains(debut)) {
@@ -324,6 +326,7 @@ extension HouseWaves on GameEngine {
     _leakedWaves.add(e.waveId);
     pickupNotice = '싹 치웠다냥!';
     noticeTime = 1.2;
+    _chicksSawItClean();
     return true;
   }
 }

@@ -52,11 +52,13 @@ mixin ContentSystems {
   bool chickOwned(int id) =>
       id >= 0 && id < petNames.length && petLevels[id] > 0;
 
-  /// Toggles an owned chick's deploy card; a seventh card is refused.
+  /// Toggles an owned chick's deploy card. With both seats taken, the one
+  /// that has been aboard longest gives up its place.
   bool toggleDeployChick(int id) {
     if (!chickOwned(id)) return false;
     if (!deployedChicks.remove(id)) {
-      if (deployedChicks.length >= maxDeployedChicks) return false;
+      if (deployedChicks.length >= maxDeployedChicks)
+        deployedChicks.removeAt(0);
       deployedChicks.add(id);
     }
     activePet = deployedChicks.isEmpty ? -1 : deployedChicks.first;

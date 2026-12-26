@@ -297,17 +297,11 @@ void main() {
       expect(g.shieldCounterPending, false);
     }
   });
-  test(
-    'pet interception and inactive guardian shield do not arm a counter',
-    () {
-      final pet = arena(pet: 2)..seatChicks();
-      arm(pet);
-      expect(pet.shieldCounterPending, false);
-      final g = arena()..combatTime = 2;
-      arm(g);
-      expect(g.shieldCounterPending, false);
-    },
-  );
+  test('an inactive guardian shield does not arm a counter', () {
+    final g = arena()..combatTime = 2;
+    arm(g);
+    expect(g.shieldCounterPending, false);
+  });
   test('counter empowers one entire N volley, then expires and cannot stack within cooldown', () {
     final g = arena();
     arm(g);

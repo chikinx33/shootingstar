@@ -559,6 +559,8 @@ abstract final class FieldPainter {
             ? 'keep-ball'
             : y.back
             ? 'yarn-back'
+            : y.toy
+            ? 'yarn-toy'
             : 'yarn',
         y.position,
         time: still ? 0 : y.age,

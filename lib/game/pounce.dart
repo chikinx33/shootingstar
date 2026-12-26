@@ -47,7 +47,10 @@ extension CatPounce on GameEngine {
     }
     if (crouch <= 0) return 1;
     _crouched = true;
-    crouch = math.max(0, crouch - real / (long ? longCrouch : crouchSeconds));
+    crouch = math.max(
+      0,
+      crouch - real / ((long ? longCrouch : crouchSeconds) * _drowsing),
+    );
     return crouchPace;
   }
 
@@ -110,7 +113,7 @@ extension CatPounce on GameEngine {
   }
 
   void _restPounce(double dt) {
-    _pounceSpent = math.max(0, _pounceSpent - dt / refill);
+    _pounceSpent = math.max(0, _pounceSpent - dt / refill * _copying);
     pounceGrace = math.max(0, pounceGrace - dt);
     for (final m in pounceMarks) {
       m.age += dt;
@@ -142,6 +145,7 @@ extension CatPounce on GameEngine {
 
   /// The habits that go with a pounce that has arrived [at].
   void _afterPounce(Offset at) {
+    _chicksPounce(at);
     final d = deck;
     if (d == null) return;
     if (d.has(CatHabit.liquid)) d.slim = 1.5;

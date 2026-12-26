@@ -159,7 +159,11 @@ class RunDeck {
   final sore = <Foe, ({double time, double dps, String source})>{};
   double soreClock = 0;
 
-  int get redrawPrice => redraw + redraws * redrawStep;
+  /// What is left of a price once the tinker chick has haggled.
+  double thrift = 1;
+  int priced(int price) => (price * thrift).round();
+
+  int get redrawPrice => priced(redraw + redraws * redrawStep);
   bool get canRedraw => kibble >= redrawPrice;
   bool has(CatHabit h) => habits.contains(h);
   bool uses(RunKind k) => parts.any((p) => p.travel == k || p.effect == k);

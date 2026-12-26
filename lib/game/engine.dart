@@ -13,6 +13,8 @@ export 'world_fields.dart';
 import '../data/content.dart' as content;
 import '../data/flight_record.dart' show causeTip;
 import '../data/daily_challenge.dart';
+import '../data/chick_jobs.dart';
+export '../data/chick_jobs.dart';
 import '../data/content_catalog.dart' as boss_catalog;
 import 'survival_skills.dart';
 import 'waves.dart';
@@ -827,6 +829,7 @@ class GameEngine {
             .toDouble();
   double get damageFactor =>
       habitPower *
+      cheerPower *
       (1 + ((moduleLoadout?.airframeLevel ?? 1) - 1) * .04) *
       (1 + attackLevel * .08 + gearDamage * gearShare) *
       (pilot == 'common' ? 1 + pilotSkillLevel * .03 : 1) *
@@ -1526,10 +1529,7 @@ class GameEngine {
       kills++;
       // v12.17 (user 2026-10-27): a kill gives a little experience at once;
       // the gems it drops give more
-      xp +=
-          killExperience(e) *
-          (1 + (passives['xp'] ?? 0) * .08) *
-          squad.xpFactor;
+      xp += killExperience(e) * (1 + (passives['xp'] ?? 0) * .08);
       _checkLevel();
       // v12.19 S4: the blast matches the drawn plane; heavier kills shake
       // the screen, an elite's fall stops time for a beat and clears its
@@ -1623,9 +1623,8 @@ class GameEngine {
         );
         final value = ExperienceCrystal.valueOf(crystals.removeAt(i));
         _gearCollectedCrystal(value);
-        // v12.17: a starlight chick in the tail adds 15%
-        xp += value * (1 + (passives['xp'] ?? 0) * .08) * squad.xpFactor;
-        _gainKibble(value * .035 * squad.xpFactor);
+        xp += value * (1 + (passives['xp'] ?? 0) * .08);
+        _gainKibble(value * .035);
         gemPicked = true;
       }
     }
@@ -1707,6 +1706,7 @@ class GameEngine {
     // v12.16: 까미's ultimate and an in-flight part merge are untouchable
     if (developerInvincible || invincibleActive || mergeTime > 0) return;
     if (crouching && (deck?.has(CatHabit.loaf) ?? false)) return;
+    if (amount > 0 && _bandaged()) return;
     if (unifiedModules && amount > 0) {
       // Absorbed hits interrupt recharge too; evading earns a recovery window.
       _moduleTimers['support-shield'] = math.max(
@@ -1744,6 +1744,7 @@ class GameEngine {
     if (hp < beforeHp) {
       _damageFlash = .7;
       deck?.unhurt = 0;
+      _chicksTakeFright();
       _gearTookDamage(beforeHp - hp);
       lastDamageSource = source;
       damageTakenBySource[source] =

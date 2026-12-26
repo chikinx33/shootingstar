@@ -13,14 +13,20 @@ class ChickLoadout {
   final double awakePower, awakeCooldown;
 }
 
-/// The nine chick kinds (user 2026-10-27).
-abstract final class ChickKind {
-  static const fire = 0, medic = 1, shield = 2, lightning = 3, ice = 4;
-  static const bomb = 5, sniper = 6, star = 7, mirror = 8;
-  static const count = 9;
-}
+enum ChickState { waiting, tail }
 
-enum ChickState { waiting, tail, falling }
+/// Something a chick leaves the tail for.
+class ChickTrip {
+  /// Off to a falling thing and back to the cat with it.
+  ChickTrip.fetch(HouseKeep this.keep) : goal = null;
+
+  /// After the cat, to where it pounced.
+  ChickTrip.follow(Offset this.goal) : keep = null;
+  final HouseKeep? keep;
+  final Offset? goal;
+  bool loaded = false;
+  final bitten = <Foe>{};
+}
 
 class Chick {
   Chick(this.spec, this.position);
@@ -33,31 +39,37 @@ class Chick {
 
   /// 0..1 rescue gauge (kept while the craft is away).
   double rescue = 0;
-  bool inReach = false, rescuedBefore = false;
-  double hp = 1, maxHp = 1, skillClock = 0, hurtClock = 0;
+  bool inReach = false;
 
-  /// Fall-off animation: elapsed seconds, outward drift and spin.
-  double fall = 0, spin = 0;
-  Offset fallVelocity = Offset.zero;
+  /// Seconds until it is fit for its next job; its shout, its hop and its
+  /// fright (the cat was hurt) fading out.
+  double rest = 0, cry = 0, fright = 0;
+  ChickTrip? trip;
   int get kind => spec.kind;
+  ChickJob get job => ChickJob.of(spec.kind);
 }
 
-/// Frost left by the ice chick and eggs dropped by the bomb chick.
-class ChickMark {
-  ChickMark(this.at, this.life);
+/// A look that turned a red shot into yarn.
+class ChickGlare {
+  ChickGlare(this.from, this.to);
+  static const life = .22;
+  final Offset from, to;
+  double age = 0;
+}
+
+/// A spot where everything has grown drowsy.
+class ChickNap {
+  ChickNap(this.at, this.radius, this.life) : total = life;
   final Offset at;
+  final double radius, total;
   double life;
 }
 
-/// v12.17 chick tail squad (user 2026-10-27). The run starts with no chicks:
-/// every deployed card appears in turn, hanging from a cloud parachute and
-/// waving an SOS flag. Flying near one (reach 110) draws a tether line and
-/// fills a donut gauge in 1.5 s — leaving pauses the gauge and drops the
-/// line. Rescued chicks join the end of a snake trail: each follows the
-/// exact path the one ahead flew, so circling makes a ring. Their bodies
-/// block enemy bullets; at zero HP a chick spins off with a cheep and a puff
-/// of feathers, opens its parachute nearby and waits to be rescued again
-/// (back at half HP). Each kind also has its own skill.
+/// The chicks (docs/REBUILD_DESIGN.md, chapter 8). The run starts without
+/// them: each hangs from a cloud parachute waving an SOS flag, and flying
+/// near one (reach 110) for 1.5 s frees it. Freed chicks trail the craft.
+/// They never shoot and never stop a shot; each has one job it does by
+/// itself and one it adds to every pounce ([ChickJob]).
 class ChickSquad {
   ChickSquad(this.roster);
   final List<ChickLoadout> roster;
@@ -68,81 +80,85 @@ class ChickSquad {
 
   /// The craft's recent path, newest first (spaced about 3 px).
   final List<Offset> trail = [];
-  final List<ChickMark> frost = [], eggs = [];
-
-  /// Reflected and sniper shots fired this run (statistics/tests).
-  int blocked = 0, reflected = 0;
+  final glares = <ChickGlare>[];
+  final naps = <ChickNap>[];
   int released = 0;
 
   /// How often this flight went by the nest: stronger, and sooner again.
   int trained = 0;
   double clock = 0;
 
+  /// Seconds left of the cheering, of the bandage that takes one blow, and
+  /// of the light over the whole field.
+  double cheer = 0, bandage = 0, flash = 0;
+
+  /// Jobs done this run, by kind (tests and the pace check).
+  final done = <ChickJob, int>{};
+
   /// Seconds before the first chick appears, then between chicks.
   static const firstAt = 10.0, every = 25.0;
-  static const reach = 110.0, rescueSeconds = 1.5, spacing = 30.0;
-  static const body = 13.0;
+  static const reach = 110.0, rescueSeconds = 1.5;
+  static const clear = 60.0, spacing = 34.0;
+  static const cryTime = .8, frightTime = .6, warnAhead = 2.4;
 
-  /// XP bonus while a star chick flies in the tail.
-  double get xpFactor => tail.any((c) => c.kind == ChickKind.star)
-      ? 1.15 +
-            .01 *
-                tail
-                    .where((c) => c.kind == ChickKind.star)
-                    .map((c) => c.spec.rank)
-                    .fold(0, math.max)
-      : 1;
+  Chick? of(ChickJob job) {
+    for (final c in tail) {
+      if (c.job == job) return c;
+    }
+    return null;
+  }
 }
 
 extension ChickSquadCombat on GameEngine {
-  double _chickPower(Chick c) =>
-      (1 + c.spec.level * .08 + c.spec.rank * .2) *
-      (1 + c.spec.awakePower.clamp(0, .18)) *
-      (1 + squad.trained * .5);
-  double _chickInterval(Chick c) =>
-      (1 - c.spec.awakeCooldown.clamp(0, .12)) / (1 + squad.trained * .4);
-
-  /// HP in bullets: five, more with level and rank; the shield chick has
-  /// twice as much.
-  double _chickMaxHp(ChickLoadout spec) =>
-      (5 + spec.level * .25 + spec.rank) *
-      (spec.kind == ChickKind.shield ? 2 : 1);
+  /// Raised chicks do a little more, and are fit again a little sooner.
+  double _chickMight(Chick c) =>
+      (1 +
+          math.min(.4, (c.spec.level - 1) * .01) +
+          c.spec.rank * .06 +
+          c.spec.awakePower.clamp(0, .18)) *
+      (1 + squad.trained * .3);
+  double _chickPace(Chick c) =>
+      (1 + math.min(.4, (c.spec.level - 1) * .01) + c.spec.rank * .06) *
+      (1 + squad.trained * .5) /
+      (1 - c.spec.awakeCooldown.clamp(0, .12));
 
   void _updateChicks(double dt) {
     final s = squad;
     if (s.roster.isEmpty) return;
-    s.clock += dt;
+    s
+      ..clock += dt
+      ..cheer = math.max(0, s.cheer - dt)
+      ..bandage = math.max(0, s.bandage - dt)
+      ..flash = math.max(0, s.flash - dt);
     _recordTrail();
     // a deployed card appears to be rescued
     while (s.released < s.roster.length &&
         s.clock >= ChickSquad.firstAt + s.released * ChickSquad.every) {
-      final spec = s.roster[s.released++];
-      final c = Chick(spec, position)
-        ..maxHp = _chickMaxHp(spec)
+      final c = Chick(s.roster[s.released++], position)
         ..anchor = Offset(
           70 + random.nextDouble() * 280,
           viewportHeight * (.28 + random.nextDouble() * .3),
         );
-      c.hp = c.maxHp;
       c.position = camera + c.anchor;
       s.chicks.add(c);
     }
     for (final c in s.chicks) {
-      switch (c.state) {
-        case ChickState.waiting:
-          _waitForRescue(c, dt);
-        case ChickState.falling:
-          _fallOff(c, dt);
-        case ChickState.tail:
-          c.hurtClock = math.max(0, c.hurtClock - dt);
-      }
+      c
+        ..cry = math.max(0, c.cry - dt)
+        ..fright = math.max(0, c.fright - dt)
+        ..rest = math.max(0, c.rest - dt);
+      if (c.state == ChickState.waiting) _waitForRescue(c, dt);
     }
-    _placeTail();
-    for (final c in List.of(s.tail)) {
-      _chickBlocks(c);
-      if (c.state == ChickState.tail) _chickSkill(c, dt);
+    _placeTail(dt);
+    for (final c in s.tail) {
+      if (c.trip == null && c.rest <= 0) _chickLooksAround(c);
     }
-    _chickMarks(dt);
+    deck?.thrift = 1 - _tinkering;
+    _updateNaps(dt);
+    for (final g in s.glares) {
+      g.age += dt;
+    }
+    s.glares.removeWhere((g) => g.age >= ChickGlare.life);
   }
 
   /// Tests and developer battles: every deployed card joins the tail at once
@@ -150,12 +166,8 @@ extension ChickSquadCombat on GameEngine {
   void seatChicks({Offset? at}) {
     final s = squad;
     while (s.released < s.roster.length) {
-      final spec = s.roster[s.released++];
-      final c = Chick(spec, at ?? position)
-        ..maxHp = _chickMaxHp(spec)
-        ..state = ChickState.tail
-        ..rescuedBefore = true;
-      c.hp = c.maxHp;
+      final c = Chick(s.roster[s.released++], at ?? position)
+        ..state = ChickState.tail;
       s.chicks.add(c);
       s.tail.add(c);
     }
@@ -169,18 +181,24 @@ extension ChickSquadCombat on GameEngine {
     final t = squad.trail;
     if (t.isEmpty || (t.first - position).distance >= 3) {
       t.insert(0, position);
-      final need = (squad.tail.length + 2) * ChickSquad.spacing / 3 + 20;
+      final need = (squad.tail.length + 3) * ChickSquad.spacing / 3 + 20;
       while (t.length > math.max(40, need)) {
         t.removeLast();
       }
     }
   }
 
-  /// Tail chick i sits (i+1) spacings back along the recorded path.
-  void _placeTail() {
+  /// Tail chick i sits i spacings behind the first, which keeps clear of the
+  /// craft, along the recorded path. One left behind flutters after it.
+  void _placeTail(double dt) {
     final t = squad.trail;
     for (var i = 0; i < squad.tail.length; i++) {
-      final want = (i + 1) * ChickSquad.spacing;
+      final c = squad.tail[i];
+      if (c.trip != null) {
+        _chickTravels(c, dt);
+        continue;
+      }
+      final want = ChickSquad.clear + i * ChickSquad.spacing;
       var walked = 0.0;
       var at = t.isEmpty ? position : t.last;
       var prev = position;
@@ -194,8 +212,18 @@ extension ChickSquadCombat on GameEngine {
         prev = p;
         at = p;
       }
-      final c = squad.tail[i];
-      c.position = Offset.lerp(c.position, at, .6)!;
+      // where the path doubles back under the craft it steps out to its side
+      final off = at - position, side = Offset(i.isEven ? -.66 : .66, .75);
+      if (off.distance < ChickSquad.clear * .85) {
+        at =
+            position +
+            (off.distance < 20 ? side : _unit(off + side * 20)) *
+                (ChickSquad.clear + i * 6);
+      }
+      final to = at - c.position, step = 900 * dt;
+      c.position += to.distance > 60 && step < to.distance * .6
+          ? _unit(to) * step
+          : to * .6;
     }
   }
 
@@ -206,261 +234,295 @@ extension ChickSquadCombat on GameEngine {
     if (!c.inReach) return;
     c.rescue = math.min(1, c.rescue + dt / ChickSquad.rescueSeconds);
     if (c.rescue < 1) return;
+    _chickJoins(c);
+    visuals.emit(CombatCueKind.heal, c.position, source: 'chick', radius: 34);
+    pickupNotice = c.job.hello;
+    noticeTime = 2;
+    onEvent?.call('pet');
+  }
+
+  void _chickJoins(Chick c) {
     c
       ..state = ChickState.tail
       ..rescue = 0
       ..inReach = false
-      ..hp = c.rescuedBefore ? c.maxHp * .5 : c.maxHp
-      ..skillClock = .5;
+      ..rest = .5;
     squad.tail.add(c);
-    visuals.emit(CombatCueKind.heal, c.position, source: 'chick', radius: 34);
-    pickupNotice = '${boss_catalog.petNames[c.kind].split(' · ').first} 구출!';
-    noticeTime = 1.6;
+  }
+
+  /// The chick shouts, hops and counts one job done.
+  void _chickHelps(Chick c) {
+    c.cry = ChickSquad.cryTime;
+    squad.done[c.job] = (squad.done[c.job] ?? 0) + 1;
     onEvent?.call('pet');
   }
 
-  void _fallOff(Chick c, double dt) {
-    c.fall += dt;
-    c.spin += dt * 14;
-    c.position += c.fallVelocity * dt;
-    c.fallVelocity *= math.pow(.18, dt).toDouble();
-    if (c.fall < 1.1) return;
-    // parachute open: wait nearby on screen for the next rescue
-    final local = c.position - camera;
-    c
-      ..state = ChickState.waiting
-      ..fall = 0
-      ..spin = 0
-      ..rescue = 0
-      ..rescuedBefore = true
-      ..anchor = Offset(
-        local.dx.clamp(50.0, 370.0),
-        local.dy.clamp(viewportHeight * .2, viewportHeight * .75),
-      );
-  }
+  void _chickTires(Chick c) => c.rest = c.job.rest / _chickPace(c);
 
-  void _chickHurt(Chick c, double amount) {
-    c.hp -= amount;
-    if (c.hp > 0) return;
-    c.hp = 0;
-    final i = squad.tail.indexOf(c);
-    squad.tail.remove(c);
-    final from = i <= 0 ? position : squad.tail[i - 1].position;
-    var out = c.position - from;
-    out = out.distance < 1 ? const Offset(1, 0) : out / out.distance;
-    final side = Offset(-out.dy, out.dx) * (random.nextBool() ? 1 : -1);
-    c
-      ..state = ChickState.falling
-      ..fall = 0
-      ..fallVelocity = (out + side) * 220;
-    visuals.emit(CombatCueKind.impact, c.position, source: 'chick', radius: 26);
-    onEvent?.call('hit');
-    if (c.kind == ChickKind.bomb) _chickBlast(c.position, c, 1.5);
-  }
+  // -------------------------------------------------- what it does by itself
 
-  /// Bodies block enemy bullets; enemies that ram a chick also hurt it.
-  void _chickBlocks(Chick c) {
-    if (c.state != ChickState.tail) return;
-    final radius = ChickSquad.body * (c.kind == ChickKind.shield ? 1.4 : 1);
-    for (var i = shots.length - 1; i >= 0; i--) {
-      final s = shots[i];
-      if (!s.hostile || !s.interceptable) continue;
-      if ((s.position - c.position).distance > radius + s.radius) continue;
-      shots.removeAt(i);
-      squad.blocked++;
-      if (c.kind == ChickKind.mirror) {
-        // the mirror chick sends the bullet back at the nearest enemy
-        final target = _nearest();
-        final dir = target == null
-            ? const Offset(0, -1)
-            : _unit(target.position - c.position);
-        shots.add(
-          Shot(
-            c.position,
-            dir * 420,
-            10 * _chickPower(c) * damageFactor,
-            6,
-            weapon: 'chick-mirror',
-            radius: 5,
-          ),
-        );
-        squad.reflected++;
-        _chickHurt(c, .5);
-      } else {
-        _chickHurt(c, 1);
-      }
-      if (c.state != ChickState.tail) return;
+  void _chickLooksAround(Chick c) {
+    if (fork != null) return;
+    switch (c.job) {
+      case ChickJob.deliver:
+        // only what the cat is not about to catch itself
+        for (final k in keeps) {
+          if (k.state != KeepState.falling || _held(k)) continue;
+          if ((k.position - position).distance < 90) continue;
+          c.trip = ChickTrip.fetch(k);
+          _chickTires(c);
+          return _chickHelps(c);
+        }
+      case ChickJob.grumpy:
+        if (_glare(c, position, 210, 1) > 0) {
+          _chickTires(c);
+          _chickHelps(c);
+        }
+      default:
+        break;
     }
-    if (c.hurtClock > 0) return;
-    for (final e in enemies) {
-      if (e.hp <= 0 || e.retired) continue;
-      if ((e.position - c.position).distance < e.radius + radius) {
-        c.hurtClock = .8;
-        _chickHurt(c, 1);
+  }
+
+  bool _held(HouseKeep k) =>
+      (longPaw?.held.contains(k) ?? false) ||
+      squad.tail.any((c) => identical(c.trip?.keep, k));
+
+  void _chickTravels(Chick c, double dt) {
+    final trip = c.trip!;
+    final keep = trip.keep;
+    if (keep != null) {
+      if (keep.state != KeepState.falling) {
+        c.trip = null;
         return;
       }
+      final to = (trip.loaded ? position : keep.position) - c.position;
+      final step = (trip.loaded ? 420 : 640) * dt;
+      c.position += to.distance <= step ? to : _unit(to) * step;
+      if (!trip.loaded && to.distance <= step + 8) trip.loaded = true;
+      // its feet hold on to it until the cat has it
+      if (trip.loaded) keep.position = c.position + const Offset(0, 22);
+      return;
+    }
+    final to = trip.goal! - c.position, step = 1300 * dt;
+    final from = c.position;
+    c.position += to.distance <= step ? to : _unit(to) * step;
+    for (final y in yarns) {
+      if (!y.back && _nearLine(y.position, from, c.position) < 34) _batYarn(y);
+    }
+    for (final e in [...enemies]) {
+      if (e.hp <= 0 || e.retired || trip.bitten.contains(e)) continue;
+      if (_nearLine(e.position, from, c.position) > e.radius + 22) continue;
+      trip.bitten.add(e);
+      if (e.kind != 3 && e.partKind == 0) e.stun = math.max(e.stun, .6);
+      pounceMarks.add(PounceTrace(PounceMark.claw, e.position));
+      _hit(e, 60 * waveToughness * damageFactor * _chickMight(c), 'pounce');
+    }
+    if (to.distance <= step) c.trip = null;
+  }
+
+  /// Turns up to [most] red shots within [reach] of [at] into toy yarn.
+  int _glare(Chick c, Offset at, double reach, int most) {
+    final near =
+        [
+          for (final s in shots)
+            if (s.hostile &&
+                s.kind == 4 &&
+                s.life > 0 &&
+                (s.position - at).distance < reach &&
+                // one that has flown past is nobody's worry
+                (s.position - at).dx * s.velocity.dx +
+                        (s.position - at).dy * s.velocity.dy <
+                    0)
+              s,
+        ]..sort(
+          (a, b) =>
+              (a.position - at).distance.compareTo((b.position - at).distance),
+        );
+    for (final s in near.take(most)) {
+      s.life = 0;
+      yarns.add(YarnBall(s.position, s.velocity * .3, toy: true));
+      squad.glares.add(ChickGlare(c.position, s.position));
+    }
+    return math.min(near.length, most);
+  }
+
+  /// Every foe of the wave is gone and none got away.
+  void _chicksSawItClean() {
+    final c = squad.of(ChickJob.nurse);
+    if (c == null || c.rest > 0 || hp >= maxHp) return;
+    hp = math.min(maxHp, hp + maxHp * .1 * _chickMight(c));
+    visuals.emit(CombatCueKind.heal, position, source: 'chick', radius: 40);
+    _chickTires(c);
+    _chickHelps(c);
+  }
+
+  /// A new wave sets out.
+  void _chicksSeeThemCome() {
+    final c = squad.of(ChickJob.cheer);
+    if (c == null) return;
+    squad.cheer = 5 * _chickMight(c);
+    _chickHelps(c);
+  }
+
+  /// The errand waits a moment so that even its first ones are pointed out.
+  double _sentryLead(List<Entry> line) {
+    if (squad.of(ChickJob.scout) == null) return 0;
+    final first = line.where(
+      (e) => e.job != FoeJob.dust && e.job != FoeJob.laundry,
+    );
+    return first.isEmpty ? 0 : math.max(0, 1.3 - first.first.at);
+  }
+
+  /// Where the next intruders will come in, and how soon (0..1, 1 = now).
+  Iterable<({FoeJob job, double x, double near})> get sentryMarks sync* {
+    final c = squad.of(ChickJob.scout);
+    if (c == null || fork != null || boss != null) return;
+    final ahead = ChickSquad.warnAhead * _chickMight(c);
+    for (final e in _pending) {
+      final left = e.at - _waveTimer;
+      if (left > ahead) break;
+      if (e.job == FoeJob.dust || e.job == FoeJob.laundry) continue;
+      yield (
+        job: e.job,
+        x: e.x.clamp(24.0, 396.0),
+        near: (1 - left / ahead).clamp(0.0, 1.0),
+      );
     }
   }
 
-  void _chickSkill(Chick c, double dt) {
-    c.skillClock -= dt;
-    final power = _chickPower(c), every = _chickInterval(c);
-    switch (c.kind) {
-      case ChickKind.fire:
-        if (c.skillClock > 0) return;
-        c.skillClock = .9 * every;
-        final target = _nearest();
-        if (target == null) return;
-        for (var i = 0; i < (c.spec.level >= 5 ? 2 : 1); i++) {
-          shots.add(
-            Shot(
-              c.position + Offset(i * 8.0, 0),
-              _unit(target.position - c.position) * 330,
-              12 * power * damageFactor,
-              6,
-              weapon: 'pet',
-            ),
-          );
-        }
-        onEvent?.call('pet');
-      case ChickKind.medic:
-        if (c.skillClock > 0) return;
-        c.skillClock = 10 * every;
-        hp = math.min(maxHp, hp + maxHp * .04 * power);
-        for (final o in squad.tail) {
-          o.hp = math.min(o.maxHp, o.hp + 1);
-        }
-        visuals.emit(CombatCueKind.heal, position, source: 'chick', radius: 40);
-        onEvent?.call('pet');
-      case ChickKind.shield:
-        if (c.skillClock > 0) return;
-        c.skillClock = 3 * every;
-        final before = shots.length;
-        shots.removeWhere(
-          (s) =>
-              s.hostile &&
-              s.interceptable &&
-              (s.position - c.position).distance < 85 * power,
-        );
-        if (shots.length < before) {
-          visuals.emit(
-            CombatCueKind.shield,
-            c.position,
-            source: 'chick',
-            radius: 60,
-          );
-        }
-      case ChickKind.lightning:
-        // a crackling line to the chick (or craft) ahead and the one behind
-        if (c.skillClock > 0) return;
-        c.skillClock = .3;
-        for (final (from, to) in chickLinks(c)) {
-          for (final e in enemies) {
-            if (e.hp <= 0 || e.retired) continue;
-            if (_segmentDistance(e.position, from, to) < e.radius + 8) {
-              _hit(e, 8 * power * damageFactor, 'chick-zap');
+  /// How much longer the cat can crouch, and how much sooner it can pounce.
+  double get _drowsing {
+    final c = squad.of(ChickJob.sleepy);
+    return c == null ? 1 : 1 + .7 * _chickMight(c);
+  }
+
+  double get _copying {
+    final c = squad.of(ChickJob.copycat);
+    return c == null ? 1 : 1 + .3 * _chickMight(c);
+  }
+
+  /// The part of a price the tinker talks away.
+  double get _tinkering {
+    final c = squad.of(ChickJob.tinker);
+    return c == null ? 0 : math.min(.5, .3 * _chickMight(c));
+  }
+
+  double get _lighting {
+    final c = squad.of(ChickJob.glow);
+    return c == null ? 1 : 1 + .6 * _chickMight(c);
+  }
+
+  double get cheerPower {
+    final c = squad.cheer > 0 ? squad.of(ChickJob.cheer) : null;
+    return c == null ? 1 : 1 + .2 * _chickMight(c);
+  }
+
+  // ------------------------------------------------- what it adds to a pounce
+
+  /// The cat (or its long paw) has just landed [at].
+  void _chicksPounce(Offset at) {
+    for (final c in squad.tail) {
+      if (c.trip != null) continue;
+      final might = _chickMight(c);
+      var did = true;
+      switch (c.job) {
+        case ChickJob.deliver:
+          did = false;
+          for (var i = 0; i < crystals.length; i++) {
+            final p = crystals[i];
+            if (screenRect.contains(p)) {
+              crystals[i] = p + (position - p) * .82;
+              did = true;
             }
           }
-        }
-      case ChickKind.ice:
-        if (c.skillClock > 0) return;
-        c.skillClock = .15;
-        squad.frost.add(ChickMark(c.position, 3));
-        if (squad.frost.length > 48) squad.frost.removeAt(0);
-      case ChickKind.bomb:
-        if (c.skillClock > 0) return;
-        c.skillClock = 6 * every;
-        squad.eggs.add(ChickMark(c.position, .6));
-      case ChickKind.sniper:
-        if (c.skillClock > 0) return;
-        c.skillClock = 4 * every;
-        Foe? target;
-        for (final e in enemies) {
-          if (e.hp <= 0 || e.retired) continue;
-          if (target == null || e.hp > target.hp) target = e;
-        }
-        if (target == null) return;
-        shots.add(
-          Shot(
-            c.position,
-            _unit(target.position - c.position) * 760,
-            60 * power * damageFactor,
-            6,
-            weapon: 'chick-snipe',
-            pierce: 6,
-            radius: 4,
-            life: 1.6,
-          ),
-        );
-        onEvent?.call('pet');
-      default:
-      // the star chick's XP bonus is passive (ChickSquad.xpFactor)
+        case ChickJob.nurse:
+          squad.bandage = 1.4 * might;
+        case ChickJob.scout:
+          final e = _whistledAt(at);
+          did = e != null;
+          if (e != null) {
+            e.stun = math.max(e.stun, 2 * might);
+            squad.glares.add(ChickGlare(c.position, e.position));
+          }
+        case ChickJob.grumpy:
+          did = _glare(c, at, 190, 3) > 0;
+        case ChickJob.sleepy:
+          squad.naps.add(ChickNap(at, 120, 1.8 * might));
+        case ChickJob.cheer:
+          squad.cheer = math.max(squad.cheer, 2 * might);
+        case ChickJob.tinker:
+          var left = 3;
+          for (final e in _bitten) {
+            if (left-- <= 0) break;
+            crystals.add(ExperienceCrystal.at(e.position, 28 * might));
+          }
+          did = _bitten.isNotEmpty;
+        case ChickJob.glow:
+          squad.flash = 1.2 * might;
+          for (final e in enemies) {
+            if (e.hp <= 0 || e.kind == 3 || e.partKind != 0) continue;
+            if (screenRect.contains(e.position)) {
+              e.stun = math.max(e.stun, .5 * might);
+            }
+          }
+        case ChickJob.copycat:
+          c.trip = ChickTrip.follow(at);
+      }
+      if (did) _chickHelps(c);
     }
   }
 
-  /// The lightning chick's links: to the one ahead and the one behind.
-  List<(Offset, Offset)> chickLinks(Chick c) {
-    final i = squad.tail.indexOf(c);
-    if (i < 0) return const [];
-    return [
-      (i == 0 ? position : squad.tail[i - 1].position, c.position),
-      if (i + 1 < squad.tail.length) (c.position, squad.tail[i + 1].position),
-    ];
+  /// The thief that has got the farthest, or whoever is nearest.
+  Foe? _whistledAt(Offset at) {
+    Foe? best;
+    var worth = double.negativeInfinity;
+    for (final e in enemies) {
+      if (e.hp <= 0 || e.retired || e.kind == 3 || e.partKind != 0) continue;
+      if (e.job == FoeJob.dust || !screenRect.contains(e.position)) continue;
+      final v =
+          (e.job == FoeJob.thief ? 2000 + e.step * 1000 : 0) -
+          (e.position - at).distance;
+      if (v <= worth) continue;
+      worth = v;
+      best = e;
+    }
+    return best;
   }
 
-  static double _segmentDistance(Offset p, Offset a, Offset b) {
-    final ab = b - a, len = ab.distanceSquared;
-    if (len == 0) return (p - a).distance;
-    final t = (((p - a).dx * ab.dx + (p - a).dy * ab.dy) / len).clamp(0.0, 1.0);
-    return (p - (a + ab * t)).distance;
-  }
-
-  void _chickMarks(double dt) {
+  void _updateNaps(double dt) {
     final s = squad;
-    for (final f in s.frost) {
-      f.life -= dt;
-    }
-    s.frost.removeWhere((f) => f.life <= 0);
-    if (s.frost.isNotEmpty) {
+    for (final n in s.naps) {
+      n.life -= dt;
       for (final e in enemies) {
         if (e.hp <= 0 || e.retired) continue;
-        if (s.frost.any((f) => (f.at - e.position).distance < e.radius + 22)) {
-          e.status = 2;
-          e.statusTime = math.max(e.statusTime, .6);
-        }
+        if ((e.position - n.at).distance > n.radius + e.radius) continue;
+        e
+          ..status = 2
+          ..statusTime = math.max(e.statusTime, .3);
       }
       for (final b in shots) {
-        if (!b.hostile || b.velocity.distance < 60) continue;
-        if (s.frost.any((f) => (f.at - b.position).distance < 24)) {
-          b.velocity *= math.pow(.2, dt).toDouble();
+        if (!b.hostile || b.kind != 4 || b.velocity.distance < 60) continue;
+        if ((b.position - n.at).distance < n.radius) {
+          b.velocity *= math.pow(.12, dt).toDouble();
         }
       }
     }
-    for (final egg in List.of(s.eggs)) {
-      egg.life -= dt;
-      if (egg.life > 0) continue;
-      s.eggs.remove(egg);
-      final bomber = s.tail.firstWhere(
-        (c) => c.kind == ChickKind.bomb,
-        orElse: () => s.chicks.firstWhere((c) => c.kind == ChickKind.bomb),
-      );
-      _chickBlast(egg.at, bomber, 1);
-    }
+    s.naps.removeWhere((n) => n.life <= 0);
   }
 
-  void _chickBlast(Offset at, Chick c, double scale) {
-    final power = _chickPower(c);
-    for (final e in enemies) {
-      if (e.hp <= 0 || e.retired) continue;
-      if ((e.position - at).distance < 70 * scale + e.radius) {
-        _hit(e, 40 * power * scale * damageFactor, 'chick-egg');
-      }
+  /// The nurse's bandage takes this blow instead of the cat.
+  bool _bandaged() {
+    if (squad.bandage <= 0) return false;
+    squad.bandage = 0;
+    _hurt = hurtGuardSeconds;
+    visuals.emit(CombatCueKind.shield, position, radius: 48);
+    onEvent?.call('shield');
+    return true;
+  }
+
+  void _chicksTakeFright() {
+    for (final c in squad.tail) {
+      c.fright = ChickSquad.frightTime;
     }
-    visuals.emit(
-      CombatCueKind.explosion,
-      at,
-      source: 'chick',
-      radius: 70 * scale,
-    );
   }
 }
