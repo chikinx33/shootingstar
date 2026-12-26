@@ -722,6 +722,21 @@ def clock(t):
     return s.a
 
 
+def wanted(t):
+    """나무에 붙은 수배 쪽지: 대왕 세탁기."""
+    s = S(21, 37, 10.5, 13.5)
+    s.part(s.box(-1.5, 8, 1.5, 22), 'g', (s.X > .5, 'B'))
+    s.part(s.box(-8, -10, 8, 11), 'W', (s.Y > 9, 'w'), (s.X > 6, 'w'))
+    s.part(s.box(-6, -5, 6, 7), 'L', (s.Y > -2, 'E'), (s.X > 4, 'e'))
+    s.part(s.ell(0, 2.5, 4), 'l', (s.X + s.Y > 6, 'a'))
+    for k in (-1, 1):
+        s.part(s.box(k * 1.6 - .6, 1, k * 1.6 + .6, 4), 'K', ink=False)
+    s.part(s.box(-6, 8.4, 6, 9.4), 'R', ink=False)
+    s.part(s.box(-5, -8.4, 5, -7.4), 'R', ink=False)
+    s.part(s.ell(0, -10 - t, 2), 'R', (s.X < -.6, 'H'))
+    return s.a
+
+
 def nav_icons():
     out = {}
 
@@ -782,7 +797,7 @@ def pictures():
     from rebuild_proto import stand_fan, teddy
     out = {f'perch-{h}': sprite(perch(h)) for h in range(3)}
     for t in (0, 1):
-        for n, f in dict(cheep=cheep, courier=courier, mailbox=mailbox, board=board, clock=clock, fan=stand_fan).items():
+        for n, f in dict(cheep=cheep, courier=courier, mailbox=mailbox, board=board, clock=clock, wanted=wanted, fan=stand_fan).items():
             out[f'{n}-{t}'] = sprite(f(t))
         for tag, night in (('day', False), ('night', True)):
             out[f'far-{t}-{tag}'] = far_house(t, night); out[f'cloud-{t}-{tag}'] = cloud(t, night)
@@ -825,7 +840,7 @@ def look(path):
         if i == 0:
             over(im, P['teddy'], 18, 200 + up); over(im, P['ball'], 37, 202 + up); over(im, P['fan-0'], 105, 195 + up)
         over(im, front(i > 9).render(night))
-        over(im, P['clock-0'], 0, 174 + up // 2);
+        over(im, P['clock-0'], 0, 174 + up // 2); over(im, P['wanted-0'], 113, 173 + up // 2);
         over(im, P['cheep-0'], 1, 211); over(im, P['mailbox-1'], 80, 219); over(im, P['board-1'], 101, 215); over(im, P['courier-0'], 40, 229)
         shot = im[300 - n:300]
         shots.append(np.concatenate([np.zeros((262 - n, W, 4), np.uint8), shot]))

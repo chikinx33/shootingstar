@@ -9,6 +9,7 @@ import 'town_art.dart';
 /// (tools/pixel_art/rounds.py), in picture dots.
 abstract final class RoundArt {
   static const root = 'round_v16/', room = '${root}room';
+  static const laundromat = '${root}laundromat';
   static Map<String, ui.Rect> _props = const {};
   static Future<void>? _loading;
 

@@ -59,6 +59,7 @@ part 'foes.dart';
 part 'keeps.dart';
 part 'cat_ways.dart';
 part 'small_hours.dart';
+part 'giant.dart';
 part 'pounce.dart';
 part 'run_deck.dart';
 part 'run_bolts.dart';
@@ -253,6 +254,9 @@ class GameEngine {
 
   /// Seconds left of the cat's mad dash through the night.
   double zoomies = 0;
+
+  /// 거대 보스 소동: its programs' clock, and all it has been hit for.
+  double giantClock = 0, giantScore = 0, _giantWait = 0;
 
   /// Who got past the cat, with the health they had left.
   final _missed = <(FoeJob, double)>[];
@@ -537,12 +541,16 @@ class GameEngine {
 
   int get requiredBosses => training
       ? 1
-      : smallHours
+      : sortie != Sortie.house
       ? 0
       : stage.bossCount;
   content.StageSpec get stage => content.stages[stageIndex.clamp(0, 99)];
   int get worldIndex => stage.worldIndex;
-  double get threat => smallHours ? hoursThreat : stage.threat(campaignLoop);
+  double get threat => switch (sortie) {
+    Sortie.hours => hoursThreat,
+    Sortie.giant => 3,
+    _ => stage.threat(campaignLoop),
+  };
   final CombatRandom random;
   void Function(String)? onEvent;
   Offset position = const Offset(900, 1200), input = Offset.zero;
@@ -598,7 +606,7 @@ class GameEngine {
           _ => '압축 기뢰 · 열린 출구',
         }
       : '격벽 잠김 · 공격 후 개방';
-  int get bossPhase => boss == null
+  int get bossPhase => boss == null || giantHunt
       ? 0
       : boss!.hp > boss!.maxHp * .65 + .000001
       ? 0
@@ -669,6 +677,7 @@ class GameEngine {
       );
     }
     damageByWeapon[source] = (damageByWeapon[source] ?? 0) + actual;
+    if (giantHunt && target.kind == 3) giantScore += actual;
   }
 
   void _evolve(String id) {
@@ -858,7 +867,7 @@ class GameEngine {
       content.ships[shipIndex.clamp(0, content.ships.length - 1)];
   double get duration => training
       ? 45
-      : smallHours
+      : sortie != Sortie.house
       ? SmallHours.dawn
       : content.stages[stageIndex.clamp(0, content.stages.length - 1)].duration
             .toDouble();
@@ -945,7 +954,11 @@ class GameEngine {
     return null;
   }
 
-  double get bossHealth => boss == null ? 0 : boss!.hp / boss!.maxHp;
+  double get bossHealth => boss == null
+      ? 0
+      : giantHunt
+      ? giantLeft / GiantFight.lasts
+      : boss!.hp / boss!.maxHp;
   bool get bossSpawned => _bossSpawned;
   int get bossPattern {
     final waveOffset = _bossWave > 0 ? _bossWave - 1 : 0;
@@ -1357,7 +1370,7 @@ class GameEngine {
           e.position.dx.clamp(34.0, worldWidth - 34),
           e.position.dy.clamp(34.0, worldHeight - 34),
         );
-        if (screenMode) {
+        if (screenMode && !giantHunt) {
           // the boss stays on the one screen, in the upper part
           final r = screenRect.deflate(e.radius * .6);
           e.position = Offset(
@@ -1758,7 +1771,7 @@ class GameEngine {
     }
     final beforeHp = hp;
     // shields and hearts alike feel how late it has become
-    if (smallHours) amount *= math.sqrt(threat);
+    if (sortie != Sortie.house) amount *= math.sqrt(threat);
     if (moduleShield > 0) {
       final absorbed = math.min(moduleShield, amount);
       moduleShield -= absorbed;
@@ -1777,7 +1790,7 @@ class GameEngine {
       0,
       hp -
           amount *
-              (smallHours ? 1 : math.sqrt(threat).clamp(1, 3)) *
+              (sortie != Sortie.house ? 1 : math.sqrt(threat).clamp(1, 3)) *
               (1 -
                   (moduleArmorReduction +
                           damageReduction * gearShare +

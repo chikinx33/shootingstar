@@ -191,6 +191,21 @@ abstract final class FieldPainter {
     );
   }
 
+  /// The giant's own display counts what it has been hit for.
+  static void panel(Canvas c, GameEngine g, Foe e) {
+    final digits = '${math.min(g.told, 999999)}';
+    for (var i = 0; i < digits.length; i++) {
+      PixelStage.sprite(
+        c,
+        'led-${digits[i]}',
+        e.position + Offset(3 + (i - (digits.length - 1) / 2) * 5, -33) * _dot,
+        white: g.giantOpen && !g.giantDone && (g.giantClock * 5).floor().isEven
+            ? .8
+            : 0,
+      );
+    }
+  }
+
   /// The mad dash: the night flies past on both sides.
   static void _zoom(Canvas c, GameEngine g, bool still) {
     final r = g.screenRect;

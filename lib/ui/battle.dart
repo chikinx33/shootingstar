@@ -54,6 +54,7 @@ import 'game_slots.dart';
 import 'paw_button.dart';
 import 'nap_sheet.dart';
 import 'result_yard.dart';
+import 'round_words.dart';
 import 'kraft.dart';
 import 'sky_text.dart';
 import '../data/control_preferences.dart';
@@ -199,19 +200,21 @@ class _BattleScreenState extends State<BattleScreen>
   /// The page of the round being flown, and how far it stood at the start.
   RoundBook? _book;
   String _round = '';
-  int _seenWave = 0, _bestBefore = 0;
+  int _seenScore = 0, _bestBefore = 0;
+  int get _score => game.giantHunt ? game.told : game.reached;
   FleetReward _roundGift = const FleetReward();
   late final Contest _contest = Contest(p.online);
 
   /// What the round tells on its way: a prize won, the old best passed.
   void _roundNews() {
     final book = _book;
-    if (book == null || game.reached == _seenWave) return;
-    _seenWave = game.reached;
+    final was = _seenScore, now = _score;
+    if (book == null || now == was) return;
+    _seenScore = now;
     final prize = book.prizes.any(
-      (e) => e.goal == _seenWave && e.goal > _bestBefore,
+      (e) => e.goal > was && e.goal <= now && e.goal > _bestBefore,
     );
-    final passed = _bestBefore > 0 && _seenWave == _bestBefore + 1;
+    final passed = _bestBefore > 0 && was <= _bestBefore && now > _bestBefore;
     if (!prize && !passed) return;
     game
       ..pickupNotice = prize ? '선물 하나 벌었다냥!' : '최고 기록을 넘었다냥!'
@@ -221,10 +224,14 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   void _newGame() {
-    _book = widget.sortie == Sortie.hours ? p.page(p.hours) : null;
+    _book = switch (widget.sortie) {
+      Sortie.house => null,
+      Sortie.hours => p.page(p.hours),
+      Sortie.giant => p.page(p.giant),
+    };
     _round = _book?.round ?? '';
     _bestBefore = _book?.best ?? 0;
-    _seenWave = 0;
+    _seenScore = 0;
     _roundGift = const FleetReward();
     final seed = RoundBook.seedOf(_round);
     if (p.online != null) p.online!.inBattle = true;
@@ -254,7 +261,7 @@ class _BattleScreenState extends State<BattleScreen>
           magnetLevel: p.magnetLevel,
           equipmentIndex: -1,
           training: widget.training,
-          challenge: widget.challenge || _book != null,
+          challenge: widget.challenge,
           gearDamage: kit.attack + CatTower.attack(kit.tower),
           gearHull: kit.hull + CatTower.hull(kit.tower),
           startingWeapon: 'gun',
@@ -425,8 +432,8 @@ class _BattleScreenState extends State<BattleScreen>
           book,
           runId: _runId,
           round: _round,
-          score: game.reached,
-          seconds: game.elapsed.floor(),
+          score: _score,
+          seconds: game.combatTime.floor(),
           kills: game.kills,
           pounces: game.pouncesMade,
           bats: game.yarnsReturned,
@@ -820,6 +827,7 @@ class _BattleScreenState extends State<BattleScreen>
                                 BossIntroCard(
                                   world: game.worldIndex,
                                   arrival: game.bossArrivals,
+                                  name: game.giantHunt ? '대왕 세탁기' : null,
                                 ),
                               if (!widget.presentationAutoplay)
                                 VacuumKingTransmission(
@@ -1101,7 +1109,13 @@ class _BattleScreenState extends State<BattleScreen>
       ),
       IgnorePointer(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          // under the washing machine, whose display is the score
+          padding: EdgeInsets.fromLTRB(
+            12,
+            game.giantHunt && game.boss != null ? 250 : 4,
+            12,
+            4,
+          ),
           child: _word(),
         ),
       ),
@@ -1198,8 +1212,8 @@ class _BattleScreenState extends State<BattleScreen>
                                 tr(
                                   widget.training
                                       ? '45초 훈련'
-                                      : game.smallHours
-                                      ? '새벽 세 시'
+                                      : _book != null
+                                      ? RoundWords.of(_book!).title
                                       : stages[game.stageIndex].name,
                                 ),
                                 maxLines: 1,
@@ -1348,20 +1362,21 @@ class _BattleScreenState extends State<BattleScreen>
 
   /// The night is over: how far it went counts up over the sleeping house.
   Widget _roundResult(RoundBook book) {
-    final score = game.reached, fresh = score > _bestBefore;
+    final score = _score, fresh = score > _bestBefore;
+    final words = RoundWords.of(book);
     final prize = book.next;
     final gifts = GameReward.of(_roundGift);
     const foot = 53 * Dots.cell + 16;
     return Semantics(
       container: true,
-      label: message('파도 {0}', [score]),
+      label: words.score(score),
       child: Stack(
         children: [
           Positioned.fill(
             child: ResultYard(
               key: ValueKey('result-$_runId'),
               stage: game.stageIndex,
-              night: true,
+              night: game.nightStage,
               hull: game.shipIndex.clamp(0, 2),
               win: true,
               things: const [],
@@ -1390,7 +1405,7 @@ class _BattleScreenState extends State<BattleScreen>
                     HapticFeedback.mediumImpact();
                   },
                   builder: (context, v, _) => GameLettering(
-                    message('파도 {0}', [v.round()]),
+                    words.score(v.round()),
                     key: const Key('round-score'),
                     size: 32,
                     colors: const [GameColors.goldLight, GameColors.goldDeep],
@@ -1413,11 +1428,7 @@ class _BattleScreenState extends State<BattleScreen>
                         final place = _contest.table?.place ?? 0;
                         return Column(
                           children: [
-                            _said(
-                              fresh
-                                  ? '이번 주 최고 기록이다냥!'
-                                  : message('이번 주 최고는 파도 {0}', [book.best]),
-                            ),
+                            _said(fresh ? words.fresh : words.best(book.best)),
                             if (place > 0)
                               _said(message('지금 {0}등이다냥!', [place])),
                           ],
@@ -1449,9 +1460,7 @@ class _BattleScreenState extends State<BattleScreen>
                                   child: _said(
                                     prize == null
                                         ? '선물은 다 받았다냥!'
-                                        : message('파도 {0}까지 가면 선물이다냥!', [
-                                            prize.goal,
-                                          ]),
+                                        : words.promise(prize.goal),
                                   ),
                                 )
                               : Row(

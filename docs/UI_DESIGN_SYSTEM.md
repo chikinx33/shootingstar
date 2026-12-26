@@ -86,6 +86,13 @@ Codex와 Claude Code는 **UI 수정 전에 이 문서와 `lib/ui/game_ui.dart`�
 - **전투**: 위 가운데에 '파도 N' 한 줄이 파도마다 폴짝 뛴다. 선물에 닿을 때와 최고 기록을 넘을 때 한 번씩 알린다. 우다다 8초는 화면 양옆으로 빛줄기가 흐르고 마지막 1초에 옅어진다. 가운데는 비워 적을 가리지 않는다.
 - **결과**: 잠든 동네 위로 파도 수가 세어 올라가고, 이번 주 최고와 등수 두 줄. 큰 단추는 '한 번 더!'
 
+### 거대 보스 소동
+
+같은 화면에 장면과 문구만 바뀐다(`RoundScreen(giant: true)`, `lib/ui/round_words.dart`). 세탁기는 `tools/pixel_art/giant.py`.
+- **들어가는 곳**: 로비 마당 오른쪽의 수배 쪽지(`TownPainter.wanted`). 토·일요일에만 있다.
+- **화면**: 빨래방과 대왕 세탁기, 오른쪽 위에 이번 주말 부품 하나.
+- **전투**: 보스 막대는 남은 시간이다. 점수는 세탁기 화면의 숫자 하나로만 보이고, 문이 열리면 깜박인다. 그동안 글 한 줄은 세탁기 아래에 뜬다.
+
 ## 전투 화면 (띠도 상자도 없다)
 
 코드 `lib/ui/battle_hud.dart`(표시) · `paw_button.dart`(대합체) · `sky_text.dart`(글자) · `boss_intro_card.dart`(보스 이름), 그림은 `tools/pixel_art/sprites.py`의 `HUD`.

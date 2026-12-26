@@ -2,7 +2,7 @@ part of 'engine.dart';
 
 /// What a flight is for: a house, or one of the two rounds everybody flies
 /// (docs/REBUILD_DESIGN.md, chapter 12).
-enum Sortie { house, hours }
+enum Sortie { house, hours, giant }
 
 /// 새벽 세 시: nothing to guard and no boss, only wave after wave until the
 /// hearts are gone. Everyone meets the same waves for a week. Now and then

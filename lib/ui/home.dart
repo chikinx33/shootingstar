@@ -411,6 +411,15 @@ class _HomeScreenState extends State<HomeScreen> {
               onFly: () => _launch(challenge: true, sortie: Sortie.hours),
             ),
           ),
+    onGiant: !p.giantOpen(DateTime.now())
+        ? null
+        : () => _open(
+            RoundScreen(
+              profile: p,
+              giant: true,
+              onFly: () => _launch(sortie: Sortie.giant),
+            ),
+          ),
   );
 
   Widget _hangar(double notch) => HangarScreen(

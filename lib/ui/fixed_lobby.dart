@@ -36,6 +36,7 @@ class FixedLobby extends StatefulWidget {
     required this.onHangar,
     required this.onNest,
     this.onHours,
+    this.onGiant,
   });
   final Profile profile;
 
@@ -48,6 +49,9 @@ class FixedLobby extends StatefulWidget {
 
   /// The clock in the yard, once it is there: 새벽 세 시.
   final VoidCallback? onHours;
+
+  /// The wanted poster, up on weekends: 거대 보스 소동.
+  final VoidCallback? onGiant;
 
   @override
   State<FixedLobby> createState() => _FixedLobbyState();
@@ -285,6 +289,7 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
                       mails: mails > 0,
                       income: earned.ready,
                       clock: widget.onHours != null,
+                      wanted: widget.onGiant != null,
                       print: p.memories.ready(p.selectedShip),
                       kept: (stage, night) => p.stars.mask(stage, night: night),
                     ),
@@ -326,6 +331,13 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
                 '새벽 세 시',
                 onHours,
                 key: const Key('lobby-hours'),
+              ),
+            if (widget.onGiant case final onGiant?)
+              thing(
+                at.box(111, 171, 24, 34),
+                '거대 보스 소동',
+                onGiant,
+                key: const Key('lobby-giant'),
               ),
             thing(at.box(0, 203, 22, 22), '병아리', widget.onNest),
             thing(

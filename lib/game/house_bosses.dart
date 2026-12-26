@@ -27,7 +27,9 @@ extension HouseBosses on GameEngine {
   /// The quilt it stole hangs in front of it.
   bool get _quilted => wornKeeps.any((p) => p.worn == Keep.quilt);
 
-  String get houseBossCue => houseBossShielded
+  String get houseBossCue => giantHunt
+      ? _giantCue
+      : houseBossShielded
       ? '보호막 발생기부터 부숴라냥!'
       : wornKeeps.isNotEmpty
       ? '붙은 살림을 떼어 내라냥!'
@@ -40,13 +42,20 @@ extension HouseBosses on GameEngine {
         };
 
   /// Damage scale on the boss core in house stages.
-  double houseBossDamage(Foe target) => houseBossShielded
+  double houseBossDamage(Foe target) => giantHunt
+      ? (giantOpen
+            ? 1.6
+            : giantDone
+            ? 0
+            : 1)
+      : houseBossShielded
       ? .08
       : _quilted
       ? .6
       : 1;
 
-  Offset get houseBossHome => screenOrigin + Offset(210, viewportHeight * .24);
+  Offset get houseBossHome =>
+      giantHunt ? _giantHome : screenOrigin + Offset(210, viewportHeight * .24);
 
   void spawnHouseBoss(Foe b) {
     b.position = screenOrigin + const Offset(210, -90);
@@ -330,9 +339,7 @@ extension HouseBosses on GameEngine {
         }
       case Keep.plant:
         e.act = _wait(4.2);
-        zones.add(
-          DangerZone(ZoneKind.vine, clampToField(lure), 54, 1.1, 2.6),
-        );
+        zones.add(DangerZone(ZoneKind.vine, clampToField(lure), 54, 1.1, 2.6));
       case Keep.radio:
         e.act = _wait(2.8);
         _ring(at, 16, 165, _toCat(at) + (e.step.isEven ? .5 : -.5), 1.1);
@@ -365,6 +372,7 @@ extension HouseBosses on GameEngine {
   }
 
   void moveHouseBoss(Foe b, double dt) {
+    if (giantHunt) return _moveGiant(b, dt);
     final home = houseBossHome;
     final arrived = _bossArrived(b);
     var goal = home;
@@ -434,6 +442,7 @@ extension HouseBosses on GameEngine {
   }
 
   void updateHouseBoss(double dt) {
+    if (giantHunt) return _workGiant(dt);
     final b = boss;
     if (b == null || b.hp <= 0 || !_bossArrived(b)) return;
     _sendArm(b);

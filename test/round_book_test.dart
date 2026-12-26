@@ -117,6 +117,62 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  test('the giant comes on Saturday and Sunday, after eight houses', () async {
+    final few = await fresh(houses: 7);
+    expect(few.giantOpen(DateTime.utc(2026, 12, 26)), isFalse);
+    final p = await fresh(houses: 8);
+    // Friday 23:59, Saturday 00:00, Sunday 23:59, Monday 00:00 in Seoul
+    expect(p.giantOpen(DateTime.utc(2026, 12, 25, 14, 59)), isFalse);
+    expect(p.giantOpen(DateTime.utc(2026, 12, 25, 15)), isTrue);
+    expect(p.giantOpen(DateTime.utc(2026, 12, 27, 14, 59)), isTrue);
+    expect(p.giantOpen(DateTime.utc(2026, 12, 27, 15)), isFalse);
+
+    final churu = p.credits, dust = p.blueprints, lives = p.livesLeft;
+    p.finishRound(
+      p.page(p.giant),
+      runId: 'g',
+      round: p.giant.round,
+      score: 12500,
+      seconds: 100,
+      kills: 0,
+    );
+    expect(p.credits, churu + 300);
+    expect(p.blueprints, dust + 5);
+    expect(p.livesLeft, lives);
+    expect((p.giant.best, p.hours.best), (12500, 0));
+    await p.save();
+    final again = await Profile.load();
+    expect(again.giant.best, 12500);
+  });
+
+  testWidgets('the poster page flies the giant', (t) async {
+    t.view.physicalSize = const Size(360, 639) * 3;
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    late Profile p;
+    await t.runAsync(() async => p = await fresh(houses: 8));
+    p.page(p.giant).best = 13000;
+    var flown = false;
+    await t.pumpWidget(
+      MaterialApp(
+        home: RoundScreen(
+          profile: p,
+          giant: true,
+          contest: Contest(null),
+          onFly: () async => flown = true,
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.text('13,000'), findsOneWidget);
+    expect(find.text('20,000만큼 혼내면'), findsOneWidget);
+    await t.tap(find.byKey(const Key('round-fly')));
+    await t.pump();
+    expect(flown, isTrue);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the paper shows the first five and oneself', (t) async {
     late Profile p;
     await t.runAsync(() async => p = await fresh());

@@ -1,4 +1,4 @@
-"""모두가 같은 판을 나는 자리: 새벽 세 시의 거실 (docs/UI_DESIGN_SYSTEM.md '새벽 세 시').
+"""모두가 같은 판을 나는 자리: 새벽 세 시의 거실, 거대 보스 소동의 빨래방 (docs/UI_DESIGN_SYSTEM.md).
 
   python tools/pixel_art/rounds.py            assets/art/round_v16/ 굽기
   python tools/pixel_art/rounds.py --look P   확인용 합성 그림을 P에 저장
@@ -66,6 +66,49 @@ def room():
     return g.render(True)
 
 
+def laundromat():
+    """빨래방: 하늘색 타일 벽, 빨랫줄, 양옆에 겁먹은 보통 세탁기."""
+    g = T(W, H)
+    f = H - 30
+    g.put(g.X > -1, 'glass', 3)
+    for j in range(H // 9 + 1):
+        g.rect(0, H - 34 - j * 9, W, H - 33 - j * 9, 'glass', 2)
+        for i in range(9):
+            x = i * 18 + (j % 2) * 9
+            g.rect(x, H - 34 - j * 9, x + 1, H - 25 - j * 9, 'glass', 2)
+    # 색 띠
+    g.solid(g.box(-2, H - 118, W + 2, H - 112), 'rooft', 2, (g.Y < H - 117, 3), (g.Y > H - 113, 1), ink=1)
+    # 바닥
+    g.solid(g.box(-2, f - 3, W + 2, f + 1), 'white', 2)
+    for j in range(5):
+        for i in range(9):
+            g.rect(i * 16 + (j % 2) * 8 - 8, f + 1 + j * 7, i * 16 + (j % 2) * 8, f + 8 + j * 7, 'rooft', 2)
+            g.rect(i * 16 + (j % 2) * 8, f + 1 + j * 7, i * 16 + (j % 2) * 8 + 8, f + 8 + j * 7, 'white', 2)
+    # 양옆 보통 세탁기 두 층
+    for x in (-8, 111):
+        for y in (f - 34, f - 67):
+            g.solid(g.box(x, y, x + 32, y + 32), 'white', 2, (g.X > x + 29, 1), (g.Y > y + 29, 1), (g.Y < y + 7, 1))
+            g.solid(g.ell(x + 16, y + 18, 10), 'flat', 2)
+            g.solid(g.ell(x + 16, y + 18, 7.4), 'water', 1, (g.Y > y + 20, 0), (g.ell(x + 13, y + 14, 2.4, 1.6), 3), ink=0)
+            g.rect(x + 22, y + 2, x + 27, y + 4, 'toy', 1)
+    # 빨랫줄
+    for i in range(W):
+        y = H - 186 + round(7 * np.sin(i / W * np.pi))
+        g.px(i, y, 'wood', 1)
+    for x, mat, kind in ((30, 'roofb', 1), (52, 'pink', 0), (76, 'roofy', 1), (98, 'rooft', 0), (119, 'toy', 1)):
+        y = H - 185 + round(7 * np.sin((x + 6) / W * np.pi))
+        if kind:                                                  # 양말 한 짝
+            m = g.box(x, y, x + 5, y + 11) | g.ell(x + 5, y + 11, 5, 3)
+        else:                                                     # 셔츠
+            m = g.box(x + 2, y, x + 13, y + 15) | g.poly((x + 2, y), (x - 3, y + 6), (x + 1, y + 8), (x + 4, y + 4)) \
+                | g.poly((x + 13, y), (x + 18, y + 6), (x + 14, y + 8), (x + 11, y + 4))
+        g.solid(m, mat, 2, (g.X < x + 4, 3), ((g.Y > y + 9) & (g.Y < y + 12), 1))
+        g.px(x + 3, y - 1, 'wood', 3); g.px(x + (4 if kind else 11), y - 1, 'wood', 3)
+    # 천장
+    g.solid(g.box(-2, -2, W + 2, H - 226), 'rooft', 1, (g.Y > H - 229, 0))
+    return g.render(False)
+
+
 def clock():
     """고양이 시계: 세 시."""
     s = S(47, 47, 23.5, 26)
@@ -102,7 +145,8 @@ def tail(t):
 
 
 def pictures():
-    return dict(clock=clock(), **{f'tail-{t}': tail(t) for t in range(3)})
+    from giant import drum
+    return dict(clock=clock(), **{f'tail-{t}': tail(t) for t in range(3)}, **{f'washer-{t}': drum(t, 0) for t in (0, 1)})
 
 
 def look(path):
@@ -112,6 +156,11 @@ def look(path):
         over(im, sprite(P['tail-0' if h < 200 else 'tail-2']), 54, h - 114)
         over(im, sprite(P['clock']), 44, h - 158)
         over(im, sprite(cats.ART['cats_v11/cheese_side']), 46, h - 96)
+        im[h - 69:h - 4, 8:127] = (240, 220, 180, 255)
+        shots.append(np.concatenate([np.zeros((210 - h, W, 4), np.uint8), im]))
+        im = laundromat()[H - h:].copy()
+        over(im, sprite(P['washer-0']), 19, h - 151)
+        over(im, sprite(cats.ART['cats_v11/kami_side']), 6, h - 96)
         im[h - 69:h - 4, 8:127] = (240, 220, 180, 255)
         shots.append(np.concatenate([np.zeros((210 - h, W, 4), np.uint8), im]))
     im = Image.fromarray(np.concatenate(shots, 1)[..., :3])
@@ -128,7 +177,7 @@ def bake():
     im, book = sheet({k: (a, 0, 0) for k, a in pictures().items()}, 256)
     save('props', im)
     (OUT / 'props.json').write_text(json.dumps(book, separators=(',', ':')), encoding='utf-8')
-    save('room', room())
+    save('room', room()); save('laundromat', laundromat())
     print(f'{sum(f.stat().st_size for f in OUT.iterdir()) / 1024:.0f} KB')
 
 

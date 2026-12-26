@@ -275,6 +275,11 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   RoundBook hours = RoundBook.hours();
   bool get hoursOpen => clearedStages.length >= 5;
 
+  /// 거대 보스 소동, once eight houses are safe, on Saturday and Sunday.
+  RoundBook giant = RoundBook.giant();
+  bool giantOpen(DateTime now) =>
+      clearedStages.length >= 8 && RoundBook.weekend(now);
+
   /// This week's page of [book], a new one if the week has turned.
   RoundBook page(RoundBook book) {
     refreshContentClock(DateTime.now());
@@ -805,6 +810,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     favors = DayFavors.restore(data['favors']);
     openedLetters = validSet(data['openedLetters'], 100);
     hours = RoundBook.hours()..restore(data['smallHours']);
+    giant = RoundBook.giant()..restore(data['giant']);
     if (data['favors'] == null) {
       final owed = oldDebts(data);
       if (owed.summary.isNotEmpty) {
@@ -871,6 +877,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'favors': favors.toJson(),
     'openedLetters': openedLetters.toList()..sort(),
     'smallHours': hours.toJson(),
+    'giant': giant.toJson(),
     'selectedStage': selectedStage,
     'nightSortie': nightSortie,
     'equipment': equipment,

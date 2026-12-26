@@ -13,15 +13,16 @@ extension FoeWork on GameEngine {
   /// strong the craft has become.
   double get waveToughness =>
       threat *
-      (smallHours
+      (sortie != Sortie.house
           ? 1
           : (1 + .03 * math.min(9, stageIndex)) *
                 (1 + .11 * math.max(0, _waveId)) *
                 (challenge ? 1.2 : 1));
 
   /// 0 on 1-1, rising to 1 by 1-9: early houses shoot slower and less often.
-  double get earlyEase =>
-      smallHours ? 1 : ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
+  double get earlyEase => sortie != Sortie.house
+      ? 1
+      : ((stage.sector + worldIndex * 2) / 8).clamp(0.0, 1.0);
   double get earlySpeed => .78 + .22 * earlyEase;
   double _wait(double seconds) => seconds * (1.3 - .3 * earlyEase);
 

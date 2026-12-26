@@ -1872,8 +1872,7 @@ class BattlePainter extends CustomPainter {
               m.position,
               silhouette: PixelStage.gold,
               opacity: .4 * (1 - m.age / PounceTrace.life),
-              shift: (id) =>
-                  id == 'body' || id == 'head' || id == 'legs'
+              shift: (id) => id == 'body' || id == 'head' || id == 'legs'
                   ? Offset.zero
                   : null,
             );
@@ -2060,6 +2059,12 @@ class BattlePainter extends CustomPainter {
         ? 'keep-${e.worn!.name}'
         : e.partKind > 0
         ? 'part-${e.partKind}'
+        : e.kind == 3 && game.giantHunt
+        ? game.giantDone
+              ? 'giant-done'
+              : game.giantOpen
+              ? 'giant-open'
+              : 'giant-${game.giantProgram}'
         : e.kind == 3
         ? 'boss-${game.worldIndex.clamp(0, 9)}'
         : e.job != null
@@ -2103,6 +2108,7 @@ class BattlePainter extends CustomPainter {
       }
       return;
     }
+    if (e.kind == 3 && game.giantHunt) FieldPainter.panel(canvas, game, e);
     if (e.kind == 3) return;
     _status(canvas, e);
     if (e.job != null) FieldPainter.dress(canvas, game, e, reducedEffects);

@@ -11,13 +11,16 @@ import '../art/town_art.dart';
 import '../data/contest.dart';
 import '../data/profile.dart';
 import '../data/round_book.dart';
+import '../game/engine.dart' show GiantFight;
 import '../l10n/app_language.dart';
 import 'account_screen.dart';
 import 'audio_feedback.dart';
 import 'cat_pictures.dart';
 import 'game_slots.dart';
 import 'game_theme.dart';
+import 'card_box.dart' show CardPictures;
 import 'kraft.dart';
+import 'round_words.dart';
 import 'snack_truck.dart' show SceneSheet;
 
 /// Where a round everybody flies is entered (docs/UI_DESIGN_SYSTEM.md,
@@ -28,9 +31,13 @@ class RoundScreen extends StatefulWidget {
     super.key,
     required this.profile,
     required this.onFly,
+    this.giant = false,
     this.contest,
   });
   final Profile profile;
+
+  /// The washing machine's weekend instead of the small hours.
+  final bool giant;
 
   /// Flies the round and comes back when it is over.
   final Future<void> Function() onFly;
@@ -46,7 +53,8 @@ class RoundScreen extends StatefulWidget {
 
 class _RoundScreenState extends State<RoundScreen> {
   Profile get p => widget.profile;
-  RoundBook get book => p.hours;
+  RoundBook get book => widget.giant ? p.giant : p.hours;
+  late final RoundWords _words = RoundWords(widget.giant ? 'giant' : 'hours');
   late final Contest _contest = widget.contest ?? Contest(p.online);
   final _beat = ValueNotifier(0);
   Timer? _clock;
@@ -123,7 +131,11 @@ class _RoundScreenState extends State<RoundScreen> {
                 height: box.maxHeight - foot + 4 * Dots.cell,
                 child: RepaintBoundary(
                   child: CustomPaint(
-                    painter: _RoomPainter(_beat, p.selectedShip.clamp(0, 2)),
+                    painter: _RoomPainter(
+                      _beat,
+                      p.selectedShip.clamp(0, 2),
+                      widget.giant,
+                    ),
                   ),
                 ),
               ),
@@ -154,6 +166,12 @@ class _RoundScreenState extends State<RoundScreen> {
                 height: foot,
                 child: SceneSheet(child: _next()),
               ),
+              if (widget.giant)
+                Positioned(
+                  right: 8,
+                  top: safe.top + 8,
+                  child: _GivenPart(RoundBook.seedOf(book.round)),
+                ),
               Positioned(
                 left: 4,
                 top: safe.top + 4,
@@ -164,10 +182,10 @@ class _RoundScreenState extends State<RoundScreen> {
                     () => Navigator.maybePop(context),
                     cue: 'back',
                   ),
-                  icon: const RasterIcon(
+                  icon: RasterIcon(
                     Icons.arrow_back,
                     size: 32,
-                    color: Kraft.tape,
+                    color: widget.giant ? Kraft.dark : Kraft.tape,
                   ),
                 ),
               ),
@@ -198,7 +216,7 @@ class _RoundScreenState extends State<RoundScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        message('파도 {0}까지 버티면', [prize.goal]),
+                        _words.until(prize.goal),
                         maxLines: 1,
                         textAlign: TextAlign.center,
                         style: GameType.style(GameType.body, color: Kraft.ink),
@@ -214,7 +232,7 @@ class _RoundScreenState extends State<RoundScreen> {
           height: 72,
           child: CheeseButton(
             key: const Key('round-fly'),
-            label: '버티러 가기',
+            label: _words.go,
             onPressed: audible(_fly, cue: 'confirm'),
           ),
         ),
@@ -235,6 +253,8 @@ class RoundPaper extends StatelessWidget {
   final Contest contest;
   final VoidCallback onAccount;
 
+  RoundWords get _words => RoundWords.of(book);
+
   static const line = 24.0, high = 28 + line * 6 + 28;
 
   @override
@@ -250,10 +270,7 @@ class RoundPaper extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 28,
-            child: _text('이번 주 오래 버틴 고양이', color: Kraft.soft),
-          ),
+          SizedBox(height: 28, child: _text(_words.table, color: Kraft.soft)),
           Expanded(child: guest || empty ? _own(guest) : _table(table)),
         ],
       ),
@@ -280,12 +297,12 @@ class RoundPaper extends StatelessWidget {
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       _text(
-        book.best > 0 ? message('파도 {0}', [book.best]) : '새벽 세 시다냥!',
+        book.best > 0 ? _words.score(book.best) : _words.hail,
         size: GameType.title,
       ),
       if (book.record > book.best) ...[
         const SizedBox(height: 4),
-        _text(message('제일 오래 버틴 날은 파도 {0}', [book.record]), color: Kraft.soft),
+        _text(_words.record(book.record), color: Kraft.soft),
       ],
       const SizedBox(height: 8),
       if (guest)
@@ -335,18 +352,57 @@ class RoundPaper extends StatelessWidget {
             ),
           ),
           Expanded(child: _text(r.name, name: true)),
-          SizedBox(width: 56, child: _text('${r.score}')),
+          SizedBox(
+            width: _words.giant ? 80 : 56,
+            child: _text(RoundWords.number(r.score), name: true),
+          ),
         ],
       ),
     ),
   );
 }
 
+/// The part everybody starts with this weekend.
+class _GivenPart extends StatelessWidget {
+  const _GivenPart(this.round);
+  final int round;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = GiantFight.partOf(round).kind;
+    return KraftBox(
+      face: Kraft.tape,
+      shade: Kraft.face,
+      ribs: false,
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            CardPictures.asset(CardPictures.part(kind)),
+            scale: 1 / Dots.cell,
+            filterQuality: FilterQuality.none,
+          ),
+          const SizedBox(width: 6),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RoundPaper._text('이번 주말 부품', color: Kraft.soft),
+              RoundPaper._text(kind.title),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _RoomPainter extends CustomPainter {
-  _RoomPainter(this.beat, this.hull)
+  _RoomPainter(this.beat, this.hull, this.giant)
     : super(repaint: Listenable.merge([beat, TownArt.revision]));
   final ValueNotifier<int> beat;
   final int hull;
+  final bool giant;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -356,18 +412,28 @@ class _RoomPainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     canvas.scale(Dots.cell);
     canvas.drawRect(Rect.fromLTWH(0, 0, w, h + 4), Paint()..color = Kraft.dark);
-    AlleyArt.back(canvas, RoundArt.room, w, h.floorToDouble() + 4);
+    AlleyArt.back(
+      canvas,
+      giant ? RoundArt.laundromat : RoundArt.room,
+      w,
+      h.floorToDouble() + 4,
+    );
     // the paper's top edge: the cat looks over it
     final edge = (h - 2 - RoundPaper.high / Dots.cell).floorToDouble();
-    final swing = const [0, 0, 1, 2, 2, 1][beat.value ~/ 2 % 6];
-    RoundArt.prop(canvas, 'tail-$swing', left + 54, edge - 43);
-    RoundArt.prop(canvas, 'clock', left + 44, edge - 87);
+    if (giant) {
+      final t = beat.value ~/ 2 % 2;
+      RoundArt.prop(canvas, 'washer-$t', left + 19, edge - 80);
+    } else {
+      final swing = const [0, 0, 1, 2, 2, 1][beat.value ~/ 2 % 6];
+      RoundArt.prop(canvas, 'tail-$swing', left + 54, edge - 43);
+      RoundArt.prop(canvas, 'clock', left + 44, edge - 87);
+    }
     final cat = TownArt.picture(CatPictures.townName(hull));
     if (cat != null) {
       final breath = beat.value % 10 < 4 ? 1.0 : 0.0;
       canvas.drawImage(
         cat,
-        Offset(left + 46, edge - 27 + breath),
+        Offset(left + (giant ? 5 : 46), edge - 27 + breath),
         RoundArt.sharp,
       );
     }

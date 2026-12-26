@@ -21,6 +21,17 @@ class RoundBook {
   /// 새벽 세 시: how many waves were met.
   RoundBook.hours() : this('hours', hoursPrizes);
 
+  /// 거대 보스 소동: how hard the giant was hit.
+  RoundBook.giant() : this('giant', giantPrizes);
+
+  static const giantPrizes = [
+    RoundPrize(5000, FleetReward(credits: 300)),
+    RoundPrize(12000, FleetReward(plans: 5)),
+    RoundPrize(20000, FleetReward(gearKeys: 1)),
+    RoundPrize(30000, FleetReward(plans: 10)),
+    RoundPrize(45000, FleetReward(gearKeys: 2)),
+  ];
+
   static const hoursPrizes = [
     RoundPrize(5, FleetReward(credits: 200)),
     RoundPrize(10, FleetReward(plans: 5)),
@@ -34,6 +45,9 @@ class RoundBook {
   final List<RoundPrize> prizes;
   String round = '';
   int best = 0, seconds = 0, hull = 0, record = 0;
+
+  /// Saturday and Sunday in Seoul: when the giant is about.
+  static bool weekend(DateTime now) => ContentSystems.seoul(now).weekday > 5;
 
   static String roundOf(DateTime now) {
     final day = ContentSystems.seoul(now);

@@ -76,7 +76,7 @@ void main() {
     }
     p.stars.record(0, 6, night: true);
     p.clearedChallenges.add(0);
-    p.clearedStages.add(13);
+    p.clearedStages.addAll([13, 14]);
     // a box that has been rummaged in for a while
     for (final (id, n) in const [
       ('nose:sunshine@0', 2), ('vulcan@1', 3), ('laser@2', 1), ('fish@0', 1), //
@@ -272,6 +272,33 @@ void main() {
       );
     }
     p.page(p.hours).best = 0;
+    for (final (n, best) in const [(0, 0), (1, 32150)]) {
+      p.page(p.giant).best = best;
+      await page(
+        'giant-room$n',
+        () => RoundScreen(
+          profile: p,
+          giant: true,
+          onFly: () async {},
+          contest: Contest(null)
+            ..table = best == 0
+                ? null
+                : ContestTable(
+                    [
+                      for (var i = 0; i < 8; i++)
+                        ContestRow(
+                          const ['나비집사', '골목대장', '치즈가좋아요치즈', 'Mimi'][i % 4],
+                          148200 - i * 17350,
+                          i % 3,
+                        ),
+                    ],
+                    place: 12,
+                    count: 52,
+                  ),
+        ),
+      );
+    }
+    p.page(p.giant).best = 0;
     await page('mail', () => Mailbox(profile: p));
     if (wanted('mail-none')) {
       p.openMail([for (final m in p.letters) m.id]);
@@ -444,6 +471,12 @@ void main() {
       ('hours', 3, true, 20.0, ''),
       ('hours-zoom', 3, true, 0.0, 'zoom'),
       ('hours-end', 3, true, 0.0, 'end'),
+      ('giant0', 3, false, 8.0, 'giant'),
+      ('giant1', 3, false, 36.2, 'giant'),
+      ('giant2', 3, false, 70.0, 'giant'),
+      ('giant3', 3, false, 27.0, 'giant'),
+      ('giant4', 3, false, 94.5, 'giant'),
+      ('giant-end', 3, false, 99.0, 'giant'),
     ]) {
       if (!wanted(name)) continue;
       final g = GameEngine(
@@ -458,12 +491,16 @@ void main() {
         armament: p.moduleLoadout.signature,
         armamentLevel: p.moduleLoadout.airframeLevel - 1,
         challenge: night,
-        sortie: name.startsWith('hours') ? Sortie.hours : Sortie.house,
+        sortie: name.startsWith('hours')
+            ? Sortie.hours
+            : name.startsWith('giant')
+            ? Sortie.giant
+            : Sortie.house,
         round: 7,
         chickRoster: const [ChickLoadout(0), ChickLoadout(3)],
         seed: 31,
         growth: RunGrowth.of(p.kit),
-      )..viewportHeight = 820;
+      )..viewportHeight = tall * 420 / 360;
       void run(bool Function() until, double limit) {
         for (var t = 0.0; t < limit && !until(); t += 1 / 60) {
           g.hp = g.maxHp;
@@ -500,6 +537,9 @@ void main() {
         case 'zoom':
           run(() => g.zoomies > 0, 200);
           run(() => false, 1.4);
+        case 'giant':
+          g.startDisassembled();
+          run(() => g.finished || g.giantClock >= seconds, 300);
         case 'end':
           run(() => g.reached >= 12, 400);
           g.finished = true;

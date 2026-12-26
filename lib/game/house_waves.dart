@@ -129,6 +129,7 @@ extension HouseWaves on GameEngine {
       enemies.any((e) => e.elite && e.hp > 0 && !e.retired);
 
   void directWaves(double dt) {
+    if (giantHunt) return _awaitGiant(dt);
     if (_stepFork(dt)) return;
     if (bossIncoming || elapsed >= duration) return;
     _waveTimer += dt;

@@ -9,9 +9,17 @@ import 'sky_text.dart';
 /// A commander arrives: its name crosses the sky and is gone. The boss itself
 /// is right there, so there is no portrait and nothing covers the fight.
 class BossIntroCard extends StatefulWidget {
-  const BossIntroCard({super.key, required this.world, required this.arrival});
+  const BossIntroCard({
+    super.key,
+    required this.world,
+    required this.arrival,
+    this.name,
+  });
 
   final int world;
+
+  /// Of a boss that belongs to no house.
+  final String? name;
 
   /// Changes on every arrival so the name crosses for each commander.
   final int arrival;
@@ -81,7 +89,7 @@ class _BossIntroCardState extends State<BossIntroCard>
           key: const Key('boss-intro-card'),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: SkyText(
-            bossNames[w],
+            widget.name ?? bossNames[w],
             size: GameType.title,
             color: Kraft.cheeseLit,
           ),
