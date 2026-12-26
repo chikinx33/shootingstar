@@ -88,6 +88,7 @@ flutter:
     - assets/art/ui_v13/
     - assets/art/shop_v1/
     - assets/art/fx_v15/
+    - assets/art/rebuild/
     - assets/art/pixel_v1/
     - assets/fonts/Mulmaru-OFL.txt
     - assets/art/enemies_v14/

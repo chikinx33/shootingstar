@@ -229,7 +229,7 @@ ENEMIES = [robot_vacuum, duster, canister, sprayer, hand_vacuum, fan, bucket, cl
 
 
 # ---------------------------------------------------------------- 분무 대위 스프리츠
-def spritz(t):
+def spritz(t, face=None):
     s = S(61, 67, 30.5, 34)
     X, Y = s.X, s.Y
     for k in (-1, 1):                                            # 포탑 받침 팔
@@ -246,6 +246,9 @@ def spritz(t):
     s.part(s.poly((-18, -20), (-15, -22), (-15, -8), (-18, -5)), 'S', ink=False)
     for i, (x, y) in enumerate(((-10, 4), (9, 5), (15, -1), (0, 7))):
         s.part(s.ell(x, y - t * 2, 1.2), 'S', ink=False)
+    if face:                                                     # 재설계의 점눈 (rebuild_proto.py)
+        face(s)
+        return s.a
     eye = rows('KKK_________ KKKKKK______ _KKKKKKKK___ __KWWWWWKKK_ __KWWMMWWWK_ __KWMMMMWWK_ __KWMKKMWWK_ __KKWMMWWK__ ____KKKKK___')
     s.win(-8, .5, eye)
     s.win(8, .5, eye[:, ::-1])
