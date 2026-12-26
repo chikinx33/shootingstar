@@ -108,7 +108,7 @@ extension CommonUltimate on GameEngine {
         default:
           _invincibleCharge();
       }
-    } else {
+    } else if (fork == null) {
       // Only charge the portion of a boundary frame after firing ends.
       final charging = math.min(dt, math.max(0, combatTime - _ultimateUntil));
       _ultimateCharge = math.min(

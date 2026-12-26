@@ -54,11 +54,15 @@ class CardBox extends StatefulWidget {
     required this.game,
     required this.onChoose,
     required this.onReroll,
+    this.onLeave,
     this.sets = const {},
   });
   final GameEngine game;
   final ValueChanged<String> onChoose;
   final VoidCallback onReroll;
+
+  /// Out of the trader's stall.
+  final VoidCallback? onLeave;
 
   /// The set each piece of the airframe belongs to.
   final Map<String, String> sets;
@@ -143,6 +147,10 @@ class _CardBoxState extends State<CardBox> with TickerProviderStateMixin {
       }
       return;
     }
+    if ((game.priceOf(id) ?? 0) > (game.deck?.kibble ?? 0)) {
+      audio?.play('error');
+      return;
+    }
     final fuse = RunCard.of(id) is FuseCard;
     setState(() => _taken = id);
     audio?.play(fuse ? 'evolution' : 'equip');
@@ -199,7 +207,11 @@ class _CardBoxState extends State<CardBox> with TickerProviderStateMixin {
               child: _taken != null
                   ? const SizedBox.shrink()
                   : SkyLine(
-                      _seen == null ? '하나 골라라냥!' : '한 번 더 눌러라냥!',
+                      _seen != null
+                          ? '한 번 더 눌러라냥!'
+                          : game.handKind == HandKind.shop
+                          ? '뭘 살까냥?'
+                          : '하나 골라라냥!',
                       key: const Key('card-hint'),
                       color: _seen == null ? Kraft.white : Kraft.cheeseLit,
                     ),
@@ -245,6 +257,7 @@ class _CardBoxState extends State<CardBox> with TickerProviderStateMixin {
                                     game: game,
                                     choice: cards[i],
                                     seen: _seen == cards[i].id,
+                                    price: game.priceOf(cards[i].id),
                                     flash: _taken == cards[i].id,
                                     onTap: () => _touch(cards[i].id),
                                   ),
@@ -316,6 +329,15 @@ class _CardBoxState extends State<CardBox> with TickerProviderStateMixin {
   }
 
   Widget _again(RunDeck? deck) {
+    if (game.handKind == HandKind.found) return const SizedBox.shrink();
+    if (game.handKind == HandKind.shop) {
+      return KraftButton(
+        key: const Key('leave-stall'),
+        label: '나가기',
+        height: 56,
+        onPressed: audible(widget.onLeave ?? () {}),
+      );
+    }
     final price = deck?.redrawPrice ?? 0;
     final can = deck == null
         ? game.rerolls > 0 && !game.chestSelection
@@ -407,20 +429,29 @@ class _Card extends StatelessWidget {
     required this.seen,
     required this.flash,
     required this.onTap,
+    this.price,
   });
   final GameEngine game;
   final UpgradeChoice choice;
   final bool seen, flash;
+
+  /// In kibble, on the trader's stall.
+  final int? price;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final card = RunCard.of(choice.id);
-    final special = card is FuseCard;
+    final special = card is FuseCard || card is RareCard;
+    final dear = price != null && price! > (game.deck?.kibble ?? 0);
     return Semantics(
       button: true,
       selected: seen,
-      label: [tr(choice.title), _words(card)].join(', '),
+      label: [
+        tr(choice.title),
+        _words(card),
+        if (price != null) '$price',
+      ].join(', '),
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
@@ -457,6 +488,25 @@ class _Card extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (price != null) ...[
+                    const SizedBox(width: 6),
+                    Image.asset(
+                      CardPictures.asset(CardPictures.kibble),
+                      width: 28,
+                      height: 24,
+                      filterQuality: FilterQuality.none,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$price',
+                      textAlign: TextAlign.center,
+                      style: GameType.style(
+                        GameType.body,
+                        color: dear ? Kraft.tomato : Kraft.ink,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -468,6 +518,7 @@ class _Card extends StatelessWidget {
 
   /// What it does; a change also says to which part.
   String _words(RunCard? card) => switch (card) {
+    RareCard(:final mods) => [for (final m in mods) tr(m.title)].join(' + '),
     ModCard(:final kind, :final mod) => '${tr(kind.title)}: ${tr(mod.line)}',
     FuseCard(:final one, :final two) => '${tr(one.travel)} ${tr(two.effect)}',
     _ => tr(choice.description),
@@ -511,6 +562,18 @@ class _CardPicture extends StatelessWidget {
       JoinCard(:final kind) => (
         Kraft.rarity[2],
         [art(CardPictures.part(kind), k: .84)],
+      ),
+      RareCard(:final kind, :final mods) => (
+        Kraft.rarity[3],
+        [
+          art(CardPictures.part(kind), k: .62, at: Alignment.topCenter),
+          for (final (i, m) in mods.indexed)
+            art(
+              CardPictures.mod(m),
+              k: .5,
+              at: i == 0 ? Alignment.bottomLeft : Alignment.bottomRight,
+            ),
+        ],
       ),
       ModCard(:final kind, :final mod) => (
         Kraft.tape,
@@ -696,7 +759,14 @@ class _CraftPainter extends CustomPainter {
     final parts = deck?.parts ?? const <RunPart>[];
     final t = look.value;
     final middle = Offset(67, (rows * .55).roundToDouble());
-    final now = card;
+    // a part that comes complete lands like any other
+    final now = switch (card) {
+      RareCard(:final kind, :final mods) =>
+        parts.any((p) => !p.merged && p.travel == kind)
+            ? ModCard(kind, mods.first)
+            : JoinCard(kind),
+      final other => other,
+    };
     // how far the new part has come: it flies in, slams on and stays
     final fly = now == null ? 1.0 : (t / .28).clamp(0.0, 1.0);
     final slam = now != null && t >= .28 && t < .36;

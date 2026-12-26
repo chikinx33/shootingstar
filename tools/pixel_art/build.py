@@ -81,12 +81,25 @@ def menus():
             picture(name, rgba(a if whole else crop(a)))
 
 
+def forks():
+    import ground
+    import houses
+    import roads
+    for n in range(2):
+        ground.LEAF[:] = houses.AUTUMN if n else ['leaf']
+        g = roads.fork(bool(n))
+        ground.LEAF[:] = ['leaf']
+        for time, night in (('day', False), ('night', True)):
+            save(f'fork_{n}_{time}', g.render(night))
+
+
 def grounds():
     import houses
     for n in range(2):
         g = houses.streets(n)
         for time, night in (('day', False), ('night', True)):
             save(f'street_{n}_{time}', g.render(night))
+    forks()
     for i in range(20):
         g = houses.build(i)
         for time, night in (('day', False), ('night', True)):

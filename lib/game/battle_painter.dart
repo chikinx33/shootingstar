@@ -1134,6 +1134,7 @@ class BattlePainter extends CustomPainter {
       canvas,
       Size(420 + sideReach * 2, viewHeight),
       scroll: game.mapScroll,
+      forkTile: game.forkTile,
       houseMap: game.houseMapShown,
       time: reducedEffects ? 0 : game.atmosphereTime,
     );

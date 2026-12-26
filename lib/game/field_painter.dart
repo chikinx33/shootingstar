@@ -22,6 +22,7 @@ abstract final class FieldPainter {
         Paint()..color = PixelStage.ink.withValues(alpha: .26),
       );
     }
+    fork(c, g, still);
     final bottom = g.screenOrigin + Offset(210, g.viewportHeight);
     PixelStage.sprite(
       c,
@@ -64,6 +65,79 @@ abstract final class FieldPainter {
           glow: false,
         );
       }
+    }
+  }
+
+  /// The two places at the fork and the wind of the dash there and on.
+  static void fork(Canvas c, GameEngine g, bool still) {
+    final f = g.fork;
+    if (f == null) return;
+    final dashing = f.stage == ForkStage.dash || f.stage == ForkStage.leave;
+    for (var i = 0; i < 2; i++) {
+      final at = g.forkPlace(i), mine = f.taken == i;
+      if (at.dy < g.screenRect.top - 90 || at.dy > g.screenRect.bottom + 90) {
+        continue;
+      }
+      final other = f.taken != null && !mine;
+      var hop = 0.0;
+      if (!still && f.stage == ForkStage.wait) {
+        // it drops onto the road, then breathes; the one below the cat jumps
+        final t = f.time < .4
+            ? math.sin(f.time / .4 * math.pi) * 5
+            : f.over == i
+            ? math.sin(f.stay * 16).abs() * 3
+            : (math.sin(f.time * 3 + i * 2) > .4 ? 1.0 : 0.0);
+        hop = t.roundToDouble() * _dot;
+      } else if (!still && mine && f.stage == ForkStage.enter && !f.paid) {
+        hop = math.sin(f.time / .45 * math.pi).clamp(0.0, 1.0) * 9 * _dot;
+      }
+      PixelInk.disc(
+        c,
+        at + const Offset(0, 7 * _dot),
+        20 * _dot,
+        PixelStage.ink,
+        fill: .18,
+        rim: false,
+      );
+      if (f.over == i && f.stage == ForkStage.wait) {
+        final full = (f.stay / RoadForks.enterSeconds).clamp(0.0, 1.0);
+        PixelInk.ring(c, at, 30 * _dot, _white, width: 2, glow: false);
+        PixelInk.arc(
+          c,
+          at,
+          30 * _dot,
+          -math.pi / 2,
+          math.pi * 2 * full,
+          PixelStage.gold,
+          width: 4,
+        );
+      }
+      PixelStage.sprite(
+        c,
+        'road-${f.roads[i].name}',
+        at - Offset(0, hop),
+        time: still ? 0 : PixelStage.clock * .5,
+        opacity: other ? .4 : 1,
+        white: mine && f.stage == ForkStage.enter && f.time < .12 ? 1 : 0,
+      );
+    }
+    if (!dashing || still) return;
+    final speed = g.thrust.clamp(0.0, 1.0);
+    if (speed < .25) return;
+    final view = g.screenRect;
+    for (var i = 0; i < 16; i++) {
+      final x = view.left - 40 + (i * 83 % 500);
+      final long = (24 + i * 37 % 40) * speed * _dot;
+      final y =
+          view.top +
+          (g.roadAhead * 1.7 + i * 211) % (view.height + long) -
+          long;
+      c.drawRect(
+        Rect.fromLTWH(x, y, _dot, long),
+        Paint()
+          ..isAntiAlias = false
+          ..color = _white.withValues(alpha: i.isEven ? .7 : .35),
+      );
     }
   }
 

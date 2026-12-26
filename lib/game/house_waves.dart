@@ -22,7 +22,7 @@ extension HouseWaves on GameEngine {
   Rect get screenRect => screenOrigin & Size(420, viewportHeight);
 
   /// Street scroll in px (the neighbourhood moves down under the cat).
-  double get mapScroll => elapsed * 34;
+  double get mapScroll => elapsed * 34 + roadAhead;
 
   /// The whole flyable field: the view plus [sideReach] on each side.
   Rect get fieldRect => Rect.fromLTRB(
@@ -133,6 +133,7 @@ extension HouseWaves on GameEngine {
       enemies.any((e) => e.elite && e.hp > 0 && !e.retired);
 
   void directWaves(double dt) {
+    if (_stepFork(dt)) return;
     if (bossIncoming || elapsed >= duration) return;
     _waveTimer += dt;
     while (_pending.isNotEmpty &&
@@ -147,6 +148,7 @@ extension HouseWaves on GameEngine {
           ..habitHits = 14;
       }
       enemies.add(foe);
+      if (_denLeft == 1 && entry.job == FoeJob.thief) _bringLoot(foe);
       if (foe.elite) {
         pickupNotice = '중간 보스 등장!';
         noticeTime = 1.8;
@@ -164,6 +166,10 @@ extension HouseWaves on GameEngine {
       if (!_hushing(dt)) _dealAfterWave();
       return;
     }
+    if (_forkDue) {
+      if (!_clearing(dt)) openFork();
+      return;
+    }
     _waveGap = .6;
     _startWave();
   }
@@ -172,7 +178,9 @@ extension HouseWaves on GameEngine {
     _waveId++;
     _waveTimer = 0;
     waveNoticeTime = 0;
-    final card = _drawCard();
+    final den = _denLeft > 0;
+    if (!den) denPays = false;
+    final card = den ? _denWave() : _drawCard();
     _drawn.add(card.asks);
     final mirror = random.nextBool();
     final line = [
@@ -182,7 +190,10 @@ extension HouseWaves on GameEngine {
       if (elapsed > duration * .3 && !gentleOpening)
         ...escort(2.6, random.nextBool() ? 90 : 330),
     ];
-    if (_waveId % (gentleOpening ? 7 : 5) == 0 && !midBossAlive) {
+    if ((_chiefDue || _waveId % (gentleOpening ? 7 : 5) == 0) &&
+        !den &&
+        !midBossAlive) {
+      _chiefDue = false;
       line.add(const Entry(1.2, FoeJob.chief, 210));
     }
     line.sort((a, b) => a.at.compareTo(b.at));

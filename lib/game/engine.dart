@@ -19,6 +19,7 @@ import 'waves.dart';
 import 'combat_cues.dart';
 export 'waves.dart' show FlightFormation;
 import 'weapon_roles.dart';
+import '../art/pixel_stage.dart' show PixelStage;
 import '../art/ship_sprite_art.dart';
 export 'weapon_roles.dart';
 
@@ -55,6 +56,7 @@ part 'cat_ways.dart';
 part 'pounce.dart';
 part 'run_deck.dart';
 part 'run_bolts.dart';
+part 'forks.dart';
 part 'in_flight_assembly.dart';
 part 'chick_squad.dart';
 
@@ -294,6 +296,20 @@ class GameEngine {
 
   /// The cards of a real sortie (run_deck.dart).
   RunDeck? deck;
+
+  /// The fork in the street, while the cat is at it (forks.dart).
+  RoadFork? fork;
+  int forksMet = 0;
+  final roadsMet = <Road>{};
+
+  /// How far the dashes to and from a fork took the street, and which of its
+  /// tiles is the fork.
+  double roadAhead = 0;
+  int forkTile = -1;
+  List<ShopGood>? stall;
+  HandKind handKind = HandKind.plain;
+  int _denLeft = 0;
+  bool denPays = false, _chiefDue = false;
   final Set<String> attached = {};
   String? mergingPart, _mergingHull;
   double mergeTime = 0, gearShare = 1;
@@ -1006,7 +1022,7 @@ class GameEngine {
     laserLife = math.max(0, laserLife - dt);
     magnetPulse = math.max(0, magnetPulse - dt);
     _laser -= dt;
-    if (boss == null) elapsed += dt;
+    if (boss == null && fork == null) elapsed += dt;
     waveNoticeTime = math.max(0, waveNoticeTime - dt);
     if (hazardPhase >= 10 && _hazardCycle != elapsed ~/ 18) {
       _hazardCycle = elapsed ~/ 18;
@@ -1020,7 +1036,7 @@ class GameEngine {
     // v12.17: rescued chicks fly in a tail behind the craft
     _updateChicks(dt);
     _regenClock -= dt;
-    if (regeneration && _regenClock <= 0) {
+    if (regeneration && _regenClock <= 0 && fork == null) {
       hp = math.min(maxHp, hp + maxHp * .02);
       if (_gear(3, 7))
         visuals.emit(
@@ -1234,13 +1250,16 @@ class GameEngine {
     // v12.17: the merge plays on the real clock (finger up or cut-in alike)
     _updateMerge(presentation);
     _updateBossGearSet(dt);
-    if (aircraft == null) {
-      _weapons(dt);
-      _expandedWeapons(dt);
-    } else {
-      _modularWeapons(dt);
+    // nothing to shoot at a fork, and the signs want to be read
+    if (fork == null) {
+      if (aircraft == null) {
+        _weapons(dt);
+        _expandedWeapons(dt);
+      } else {
+        _modularWeapons(dt);
+      }
+      updatePawWeapons(dt);
     }
-    updatePawWeapons(dt);
     final crowd = <(int, int), List<Foe>>{};
     for (final e in enemies) {
       final cell = ((e.position.dx / 40).floor(), (e.position.dy / 40).floor());
@@ -2316,6 +2335,7 @@ class GameEngine {
   void chooseUpgrade(String id) {
     if (finished || !choices.any((c) => c.id == id)) return;
     final choice = choices.firstWhere((c) => c.id == id);
+    if (!_payFor(id)) return;
     if (_playCard(id)) {
       // joined, changed or fused a part, or a new habit (run_deck.dart)
     } else if (choice.specialization) {
@@ -2338,6 +2358,7 @@ class GameEngine {
       upgrades[id] = (upgrades[id] ?? 0) + 1;
     }
     choices = [];
+    handKind = HandKind.plain;
     chestSelection = false;
     if (!choice.evolution) {
       visuals.emit(

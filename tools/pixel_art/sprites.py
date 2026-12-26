@@ -574,6 +574,8 @@ def everything():
             add(f'item-{k}#{t}', item(k, t))
     from foes import register
     register(add)
+    import roads
+    roads.register(add)
     for w in range(16):
         add(f'long-paw-{w}', long_paw(w))
     for t in range(3):

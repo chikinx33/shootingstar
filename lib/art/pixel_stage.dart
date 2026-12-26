@@ -38,6 +38,9 @@ abstract final class PixelStage {
   static const catGrey = Color(0xFF7D86A8);
   static const _root = 'assets/art/pixel_v1/';
 
+  /// How many dots one street picture is tall.
+  static const streetRows = 360;
+
   static bool _active = false, _night = false;
 
   /// Seconds that drive the two-frame sprites of the picture being drawn.
@@ -86,6 +89,7 @@ abstract final class PixelStage {
       for (final time in const ['day', 'night']) ...[
         'street_${neighborhoodOf(stageIndex)}_$time',
         'house_${houseArt(stageIndex)}_$time',
+        'fork_${neighborhoodOf(stageIndex)}_$time',
       ],
     ];
     return Future.wait([
@@ -393,6 +397,7 @@ abstract final class PixelStage {
     required double scroll,
     required bool houseMap,
     double time = 0,
+    int forkTile = -1,
   }) {
     final image =
         _ground['${houseMap ? 'house_$_house' : 'street_$_street'}_${_night ? 'night' : 'day'}'];
@@ -415,9 +420,15 @@ abstract final class PixelStage {
           );
         }
       } else {
-        final offset = (scroll / cell).roundToDouble() % h;
-        for (var y = offset - h; y < rows; y += h) {
-          c.drawImageRect(image, source, Rect.fromLTWH(x, y, w, h), _dots);
+        final gone = (scroll / cell).roundToDouble();
+        final fork = _ground['fork_${_street}_${_night ? 'night' : 'day'}'];
+        for (var i = (gone / h).ceil(); gone - h * i < rows; i--) {
+          c.drawImageRect(
+            i == forkTile ? fork ?? image : image,
+            source,
+            Rect.fromLTWH(x, gone - h * i, w, h),
+            _dots,
+          );
         }
       }
       // two cloud shadows drift over the roofs

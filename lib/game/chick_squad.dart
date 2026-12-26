@@ -73,6 +73,9 @@ class ChickSquad {
   /// Reflected and sniper shots fired this run (statistics/tests).
   int blocked = 0, reflected = 0;
   int released = 0;
+
+  /// How often this flight went by the nest: stronger, and sooner again.
+  int trained = 0;
   double clock = 0;
 
   /// Seconds before the first chick appears, then between chicks.
@@ -94,8 +97,10 @@ class ChickSquad {
 extension ChickSquadCombat on GameEngine {
   double _chickPower(Chick c) =>
       (1 + c.spec.level * .08 + c.spec.rank * .2) *
-      (1 + c.spec.awakePower.clamp(0, .18));
-  double _chickInterval(Chick c) => 1 - c.spec.awakeCooldown.clamp(0, .12);
+      (1 + c.spec.awakePower.clamp(0, .18)) *
+      (1 + squad.trained * .5);
+  double _chickInterval(Chick c) =>
+      (1 - c.spec.awakeCooldown.clamp(0, .12)) / (1 + squad.trained * .4);
 
   /// HP in bullets: five, more with level and rank; the shield chick has
   /// twice as much.

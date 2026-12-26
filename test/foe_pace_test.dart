@@ -159,18 +159,33 @@ Future<Map<String, Object>> flight(
   final lived = <String, List<double>>{};
   final seen = <Foe, double>{};
   var clock = 0.0, calm = 0, calmFoes = 0;
-  final bosses = <String>[];
+  final bosses = <String>[], roads = <String>[];
   double? bossAt;
   var rested = 0.0;
   for (var t = 0.0; t < 600 && !g.finished; t += 1 / 30) {
     if (g.choices.isNotEmpty) {
       // a player who likes to see things fuse, and otherwise picks around
-      final c = g.choices.toList()..sort((a, b) => a.id.compareTo(b.id));
+      final c = [
+        for (final e in g.choices)
+          if ((g.priceOf(e.id) ?? 0) <= g.deck!.kibble) e,
+      ]..sort((a, b) => a.id.compareTo(b.id));
       final fuse = c.where((e) => e.id.startsWith('fuse'));
-      g.chooseUpgrade(fuse.isEmpty ? c[g.level % c.length].id : fuse.first.id);
+      if (c.isEmpty) {
+        g.leaveStall();
+      } else {
+        g.chooseUpgrade(
+          fuse.isEmpty ? c[g.level % c.length].id : fuse.first.id,
+        );
+      }
       levels.add(g.elapsed.round());
     }
+    final fork = g.fork;
     g.steerTarget = steer(g);
+    if (fork != null && fork.stage == ForkStage.wait) {
+      final way = (g.forksMet + seed + ship) % 2;
+      g.steerTarget = g.forkSpot(way);
+      if (roads.length < g.forksMet) roads.add(fork.roads[way].name);
+    }
     if (clock > rested) {
       final at = prey(g);
       if (at != null && g.pounceTo(at, touched: at)) rested = clock + 1.6;
@@ -226,6 +241,7 @@ Future<Map<String, Object>> flight(
     'first': levels.isEmpty ? '-' : levels.first,
     'kills': g.kills,
     'boss': bosses,
+    'roads': roads,
     'shots': (shots / frames).toStringAsFixed(1),
     'most': most,
     'foes': (calmFoes / calm).toStringAsFixed(1),

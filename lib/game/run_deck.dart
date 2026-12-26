@@ -187,6 +187,9 @@ sealed class RunCard {
     RunKind kind(int i) => RunKind.values.byName(bits[i]);
     return switch (bits.first) {
       'join' => JoinCard(kind(1)),
+      'rare' => RareCard(kind(1), [
+        for (final m in bits.skip(2)) RunMod.values.byName(m),
+      ]),
       'mod' => ModCard(kind(1), RunMod.values.byName(bits[2])),
       'fuse' => FuseCard(kind(1), kind(2)),
       'habit' => HabitCard(CatHabit.values.byName(bits[1])),
@@ -210,6 +213,20 @@ class JoinCard extends RunCard {
   String get title => kind.title;
   @override
   String get line => kind.line;
+}
+
+/// A part that comes with its changes already on it, or all a part on the
+/// craft still lacks.
+class RareCard extends RunCard {
+  const RareCard(this.kind, this.mods);
+  final RunKind kind;
+  final List<RunMod> mods;
+  @override
+  String get id => ['rare', kind.name, for (final m in mods) m.name].join(':');
+  @override
+  String get title => kind.title;
+  @override
+  String get line => [for (final m in mods) m.title].join(' + ');
 }
 
 class ModCard extends RunCard {
@@ -385,10 +402,16 @@ extension RunDealing on GameEngine {
     return d.hush < .5 || (busy && d.hush < 2.5);
   }
 
+  /// The same quiet before the street forks, and nobody left to leave behind.
+  bool _clearing(double dt) {
+    if (_hushing(dt)) return true;
+    return deck!.hush < 5 && enemies.any((e) => e.hp > 0 && !e.retired);
+  }
+
   /// A box: one more hand, opened as soon as nothing else is on show.
   void _openBoxes() {
     final d = deck;
-    if (d == null || d.boxes <= 0) return;
+    if (d == null || d.boxes <= 0 || fork != null) return;
     if (choices.isNotEmpty || mergingPart != null || resolvingBoss) return;
     d.boxes--;
     _dealHandNow();
@@ -403,7 +426,9 @@ extension RunDealing on GameEngine {
 
   bool _redrawHand() {
     final d = deck!;
-    if (!d.canRedraw || choices.isEmpty) return false;
+    if (!d.canRedraw || choices.isEmpty || handKind != HandKind.plain) {
+      return false;
+    }
     final old = choices.map((c) => c.id).toSet();
     d.kibble -= d.redrawPrice;
     d.redraws++;
@@ -420,6 +445,17 @@ extension RunDealing on GameEngine {
       case JoinCard(:final kind):
         d.parts.add(RunPart(kind));
         _beginMerge(kind.bay ?? 'seat', name: kind.title);
+      case RareCard(:final kind, :final mods):
+        var part = d.parts
+            .where((p) => !p.merged && p.travel == kind)
+            .firstOrNull;
+        final fresh = part == null;
+        if (part == null) d.parts.add(part = RunPart(kind));
+        part.mods.addAll(mods.take(RunPart.slots - part.mods.length));
+        _beginMerge(
+          fresh ? kind.bay ?? 'seat' : 'seat',
+          name: fresh ? kind.title : '',
+        );
       case ModCard(:final kind, :final mod):
         d.parts.firstWhere((p) => !p.merged && p.travel == kind).mods.add(mod);
         if (hullPieces.isNotEmpty) _beginMerge('seat', name: '');
@@ -482,13 +518,14 @@ extension RunDealing on GameEngine {
   void _gainKibble(double worth) {
     final d = deck;
     if (d == null) return;
-    d.kibbleRest += worth;
+    d.kibbleRest += worth * (denPays ? 3 : 1);
     final whole = d.kibbleRest.floor();
     d.kibble += whole;
     d.kibbleRest -= whole;
   }
 
   void _stepHabits(double dt) {
+    if (fork != null) return;
     final d = deck!;
     d.slim = math.max(0, d.slim - dt);
     d.wound = math.max(0, d.wound - dt);

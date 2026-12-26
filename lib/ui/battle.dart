@@ -16,6 +16,7 @@ import '../game/engine.dart';
 import '../game/developer_battle.dart';
 import '../game/battle_painter.dart';
 import '../game/flight_coach.dart';
+import 'fork_signs.dart';
 import '../services/sound.dart';
 import '../main.dart';
 import 'components.dart';
@@ -148,7 +149,10 @@ class _BattleScreenState extends State<BattleScreen>
   /// pause or a scene took away. Lifting it on purpose is a crouch instead.
   bool _waiting = true;
 
-  double _pace(double real) => game.screenMode
+  /// Nothing hunts the cat at a fork: the clock runs, finger or not.
+  double _pace(double real) => game.screenMode && game.fork != null
+      ? game.catClock(real, held: true)
+      : game.screenMode
       ? game.catClock(
           real,
           held: _held,
@@ -340,8 +344,13 @@ class _BattleScreenState extends State<BattleScreen>
             presentationDelta: dt.clamp(0.0, .04) / steps,
           );
           if (dev.autoChoose && game.choices.isNotEmpty) {
-            game.chooseUpgrade(game.choices.first.id);
+            if (game.handKind == HandKind.shop) {
+              game.leaveStall();
+            } else {
+              game.chooseUpgrade(game.choices.first.id);
+            }
           }
+          if (dev.autoChoose) game.takeRoad(0);
         }
         _fpsTime += dt;
         _fpsFrames++;
@@ -789,6 +798,12 @@ class _BattleScreenState extends State<BattleScreen>
                                     }
                                   },
                                 ),
+                              Positioned.fill(
+                                child: ForkSigns(
+                                  game: game,
+                                  size: bounds.biggest,
+                                ),
+                              ),
                               // over the sortie too: the pause sign is always there
                               Positioned(
                                 top: MediaQuery.paddingOf(context).top,
@@ -835,6 +850,7 @@ class _BattleScreenState extends State<BattleScreen>
                                 ),
                               if (!widget.presentationAutoplay &&
                                   !controlsLocked &&
+                                  game.fork == null &&
                                   game.hasCommonUltimate)
                                 // v12.16: small, beside the craft;
                                 // faint while charging, vivid when full
@@ -957,6 +973,9 @@ class _BattleScreenState extends State<BattleScreen>
   /// One thing at a time: what just happened, who is coming, what the boss is
   /// up to, or the coach's hint.
   Widget _word() {
+    if (game.fork?.stage == ForkStage.wait) {
+      return const SkyLine('어느 길로 갈까냥?', key: Key('fork-hint'));
+    }
     if (_combatNotice.isNotEmpty) {
       return SkyLine(
         _combatNotice,
@@ -1048,6 +1067,10 @@ class _BattleScreenState extends State<BattleScreen>
     sets: HangarPainter.setsOf(widget.profile),
     onChoose: _chooseUpgrade,
     onReroll: () => setState(game.rerollChoices),
+    onLeave: () => setState(() {
+      game.leaveStall();
+      _clearInput();
+    }),
   );
 
   /// The flight at rest: the cat with its stop sign on a sheet of cardboard,

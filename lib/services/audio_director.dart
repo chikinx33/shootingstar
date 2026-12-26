@@ -158,6 +158,9 @@ class AudioDirector {
     'paw': 'skill-blade',
     'shade': 'skill-field',
     'shade-burst': 'skill-blast',
+    'fork-dash': 'launch',
+    'fork-sign': 'select',
+    'fork-in': 'confirm',
   };
   // Continuous weapons / hits / pickups cannot consume alert voices 4 and 5.
   static const specs = <String, SoundSpec>{

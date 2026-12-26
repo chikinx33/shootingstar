@@ -82,6 +82,7 @@ abstract final class FlightSceneArt {
     double scroll = 0,
     bool houseMap = false,
     double time = 0,
+    int forkTile = -1,
   }) =>
       PixelStage.active &&
       PixelStage.ground(
@@ -91,5 +92,6 @@ abstract final class FlightSceneArt {
         scroll: scroll,
         houseMap: houseMap,
         time: time,
+        forkTile: forkTile,
       );
 }

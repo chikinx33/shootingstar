@@ -386,6 +386,11 @@ extension FoeWork on GameEngine {
           onEvent?.call('warning');
         }
         _slip(e);
+      case 3:
+        // home to the den with its loot; seen, it turns and runs
+        e.position += Offset(math.sin(e.age * 3) * 40 * dt, 150 * dt);
+        prey?.position = e.position + const Offset(0, 46);
+        if (e.position.dy > screenRect.top + viewportHeight * .42) e.step = 2;
     }
   }
 
