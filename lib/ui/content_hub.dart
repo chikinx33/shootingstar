@@ -16,7 +16,6 @@ import '../data/content_catalog.dart';
 import 'components.dart';
 import 'reward_popup.dart';
 import 'pet_bond_screen.dart';
-import 'catalog_screens.dart';
 import 'item_slots.dart';
 import 'game_decor.dart';
 import 'game_layout.dart';
@@ -27,18 +26,15 @@ class ContentHub extends StatefulWidget {
   const ContentHub({
     super.key,
     required this.profile,
-    this.initialPage = 2,
     this.showNavigation = true,
   });
   final Profile profile;
-  final int initialPage;
   final bool showNavigation;
   @override
   State<ContentHub> createState() => _ContentHubState();
 }
 
 class _ContentHubState extends State<ContentHub> {
-  late int page = widget.initialPage;
   Profile get p => widget.profile;
   Timer? timer;
   @override
@@ -97,11 +93,7 @@ class _ContentHubState extends State<ContentHub> {
           const LobbyPageHeader(title: '병아리 둥지', mascot: Mascot.hangar),
         ],
         Expanded(
-          child: page == 2
-              ? petsPage()
-              : page == 3
-              ? SupplyShop(profile: p)
-              : SeasonMailbox(profile: p),
+          child: petsPage(),
         ),
       ],
     );

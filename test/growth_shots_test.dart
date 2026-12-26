@@ -150,7 +150,7 @@ void main() {
   testWidgets('the cat hops up the tower and pays on landing', (tester) async {
     final p = await open(
       tester,
-      (p) => CatTowerScreen(profile: p, onChallenge: () {}),
+      (p) => CatTowerScreen(profile: p),
       setUp: (p) => p
         ..credits = 9999
         ..kit.tower = 3,
@@ -185,7 +185,7 @@ void main() {
   testWidgets('without churu the cat stays where it is', (tester) async {
     final p = await open(
       tester,
-      (p) => CatTowerScreen(profile: p, onChallenge: () {}),
+      (p) => CatTowerScreen(profile: p),
       setUp: (p) => p.credits = 0,
     );
     await tester.tap(find.byKey(const Key('tower-climb')));

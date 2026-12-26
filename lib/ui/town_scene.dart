@@ -63,6 +63,7 @@ class TownPainter extends CustomPainter {
     required this.hull,
     required this.open,
     required this.quests,
+    this.board = true,
     required this.mails,
     required this.kept,
     required this.income,
@@ -75,6 +76,9 @@ class TownPainter extends CustomPainter {
   /// Something to collect: the board or the mailbox shakes, the messenger
   /// chick hops.
   final bool quests, mails, income;
+
+  /// The board of favours stands there.
+  final bool board;
 
   /// The cat has a paw print to press.
   final bool print;
@@ -246,11 +250,11 @@ class TownPainter extends CustomPainter {
     // two quick shakes now and then while something waits inside
     double shake(bool waiting, int shift) =>
         waiting && const {0, 2}.contains((beat + shift) % 14) ? -2 : 0;
-    final mail = shake(mails, 5), board = shake(quests, 0);
+    final mail = shake(mails, 5), sway = shake(quests, 0);
     _prop(c, 'mailbox-${mails ? 1 : 0}', x + 80, 219 + dy + mail);
-    _prop(c, 'board-${quests ? 1 : 0}', x + 101, 215 + dy + board);
+    if (board) _prop(c, 'board-${quests ? 1 : 0}', x + 101, 215 + dy + sway);
     if (mails) _call(c, x + 88, 210 + dy + mail);
-    if (quests) _call(c, x + 115, 206 + dy + board);
+    if (quests) _call(c, x + 115, 206 + dy + sway);
     final hop = income && beat % 12 < 2 ? 2.0 : 0.0;
     _prop(c, 'courier-${beat ~/ 3 % 2}', x + 15, 229 + dy - hop);
     if (income) _call(c, x + 24, 218 + dy - hop);
@@ -270,6 +274,7 @@ class TownPainter extends CustomPainter {
       old.hull != hull ||
       old.print != print ||
       old.quests != quests ||
+      old.board != board ||
       old.mails != mails ||
       old.income != income ||
       old.state != state;

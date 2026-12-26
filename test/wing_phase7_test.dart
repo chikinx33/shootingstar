@@ -1,10 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shootingstar/data/campaign.dart';
-import 'package:shootingstar/data/daily_challenge.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/waves.dart';
 
-GameEngine arena(int stage, {int cycle = 0, DailyChallengeEntry? daily}) =>
+GameEngine arena(int stage, {int cycle = 0}) =>
     GameEngine(
         stageIndex: stage,
         shipIndex: 0,
@@ -14,7 +13,6 @@ GameEngine arena(int stage, {int cycle = 0, DailyChallengeEntry? daily}) =>
         equipmentIndex: 0,
         seed: 73,
         campaignLoop: cycle,
-        dailyEntry: daily,
       )
       ..position = const Offset(900, 1680)
       ..hp = 100000
@@ -205,26 +203,6 @@ void main() {
     }
     expect(g.formationPopulationFactor, 1);
   });
-
-  test(
-    'daily density/interval and tier modifiers remain composed and capped',
-    () {
-      const entry = DailyChallengeEntry(
-        day: '2026-10-18',
-        variant: 0,
-        tier: 2,
-        seed: 73,
-      );
-      final normal = arena(0)..elapsed = 35;
-      final daily = arena(0, daily: entry)..elapsed = 35;
-      expect(daily.waveEnemyBudget, (normal.waveEnemyBudget * 1.3).floor());
-      expect(daily.requiredBosses, 1);
-      expect(daily.duration, 180);
-      expect(daily.threat, normal.threat);
-      expect(daily.dailyEntry!.waveIntervalMultiplier, .82);
-      expect(daily.dailyEntry!.healthMultiplier, 1.4);
-    },
-  );
 
   test(
     'live ordinary late-world encounters stay within actor and ranged budgets',

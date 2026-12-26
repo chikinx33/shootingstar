@@ -26,6 +26,7 @@ void main() {
         // Static layout fixtures opt out of ambient lobby motion.
         p.reducedEffects = true;
         if (size.height < 650) p.selectedStage = 99;
+        p.clearedStages.add(0);
         final before = jsonEncode(p.exportProgress());
         final app = ShootingstarApp(
           profile: p,
@@ -48,7 +49,7 @@ void main() {
           find.byKey(const Key('launch')),
           find.byKey(const Key('lobby-night')),
           find.bySemanticsLabel('동네 지도'),
-          for (final label in ['내 기체', '병아리', '내 영역', '우편', '임무'])
+          for (final label in ['내 기체', '병아리', '내 영역', '우편', '오늘의 부탁'])
             find.bySemanticsLabel(RegExp('^$label( · .*)?\$')),
         ];
         final bounds = controls.map(tester.getRect).toList();

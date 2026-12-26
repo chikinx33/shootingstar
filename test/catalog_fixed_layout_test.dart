@@ -37,13 +37,13 @@ void main() {
         p.onboarded = true;
         p.soundEnabled = false;
         p.credits = 7000;
-        p.seasonXp = 2000;
+        p.clearedStages.add(0);
         p.collections.keys = 1;
         p.collections.dust = 3;
         p.mail.add(
           RewardMail(
             'fixed-ui-mail',
-            '원정 지원 보상 · 오래 보관한 우편',
+            '원정 지원',
             credits: 70,
             plans: 3,
             food: 15,
@@ -84,7 +84,7 @@ void main() {
           find.byKey(const Key('launch')),
           find.byKey(const Key('lobby-night')),
           find.bySemanticsLabel('동네 지도'),
-          for (final label in ['내 기체', '병아리', '내 영역', '우편', '임무'])
+          for (final label in ['내 기체', '병아리', '내 영역', '우편', '오늘의 부탁'])
             find.bySemanticsLabel(RegExp('^$label( · .*)?\$')),
         ];
         final field = tester.getRect(
@@ -135,22 +135,6 @@ void main() {
         final earned = jsonEncode(p.exportProgress());
         await tapUi(tester, action('확인'));
         expect(jsonEncode(p.exportProgress()), earned);
-        await mount(Scaffold(body: SeasonMailbox(profile: p)));
-        // v12.15: the season is a tier track; the reached reward is tapped.
-        await tapUi(tester, find.byKey(const ValueKey('season-claim-1')));
-        expect(p.seasonClaims.contains(1), isTrue);
-        await tapUi(tester, action('확인'));
-        await tapUi(tester, find.text('우편'));
-        final mailHeader = tester.getRect(find.text('보상 우편').first);
-        final mailCredits = p.credits;
-        await tapUi(
-          tester,
-          find.byKey(const ValueKey('mail-claim-fixed-ui-mail')),
-        );
-        expect(p.credits, mailCredits + 70);
-        await tapUi(tester, action('확인'));
-        expect(p.claimMail('fixed-ui-mail'), isFalse);
-        expect(tester.getRect(find.text('보상 우편').first), mailHeader);
         await mount(CollectionScreen(profile: p));
         expect(find.byType(Scrollable), findsNothing);
         await tapUi(tester, action('유물 조사 · 탐사권 1'));
@@ -199,9 +183,8 @@ void main() {
         expect(restored.collections.shards[0], 4);
         expect(
           restored.mail.singleWhere((m) => m.id == 'fixed-ui-mail').claimed,
-          isTrue,
+          isFalse,
         );
-        expect(restored.seasonClaims.contains(1), isTrue);
         expect(tester.takeException(), isNull);
         p.dispose();
         restored.dispose();

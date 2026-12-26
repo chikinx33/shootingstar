@@ -87,7 +87,7 @@ class _GameAudioHostState extends State<GameAudioHost>
         '${p.equipment}/${p.activePet}/${p.equippedGear}/$tech/${p.assistingPets}/'
         '${p.craftLook}/${p.aircraftAssembly.parts}';
     final lobby = audio.scene == AudioScene.lobby;
-    final growth = p.quests.gearUpgrades;
+    final growth = p.merges;
     final wallet = lobby ? RewardSnapshot(p) : null;
     final recent =
         DateTime.now().difference(_touched) <

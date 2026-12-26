@@ -49,8 +49,6 @@ for path in files:
 lobby = {
     'lib/ui/catalog_screens.dart': "LobbyPageHeader(title: '고양이 상점'",
     'lib/ui/content_hub.dart': "LobbyPageHeader(title: '병아리 둥지'",
-    'lib/ui/fleet_activity_screen.dart': "LobbyPageHeader(title: '임무'",
-    'lib/ui/survival_meta.dart': 'LobbyPageHeader(',
 }
 for rel, needle in lobby.items():
     if needle not in (ROOT / rel).read_text(encoding='utf-8'):

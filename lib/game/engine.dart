@@ -15,7 +15,6 @@ export 'world_fields.dart';
 
 import '../data/content.dart' as content;
 import '../data/flight_record.dart' show causeTip;
-import '../data/daily_challenge.dart';
 import '../data/chick_jobs.dart';
 export '../data/chick_jobs.dart';
 import '../data/content_catalog.dart' as boss_catalog;
@@ -244,7 +243,6 @@ class GameEngine {
   double _mainLinkBlockReadyAt = 0;
   final bool training;
   final bool challenge;
-  final DailyChallengeEntry? dailyEntry;
   final double petAwakePower, petAwakeCooldown;
   final double gearDamage,
       gearHull,
@@ -500,12 +498,10 @@ class GameEngine {
       ? .7
       : 1;
   int get waveEnemyBudget =>
-      ((const [60, 92, 112, 120, 148, 80][routePlan.phases[encounterIndex]] +
-                  worldIndex * 4 +
-                  stage.sector * 2 +
-                  (challenge ? 12 : 0)) *
-              (dailyEntry?.densityMultiplier ?? 1))
-          .floor()
+      (const [60, 92, 112, 120, 148, 80][routePlan.phases[encounterIndex]] +
+              worldIndex * 4 +
+              stage.sector * 2 +
+              (challenge ? 12 : 0))
           .clamp(24, enemyLimit - 6);
   String get waveLabel => boss != null
       ? '보스 결전'
@@ -515,7 +511,7 @@ class GameEngine {
       ? formationCue
       : encounter.name;
   int _lastEncounter = -1;
-  double _dailySpawnRemainder = 0;
+  double _spawnRemainder = 0;
   double _formationClock = 18;
   int _formationSerial = 0;
   double _flightFormationClock = 8;
@@ -524,7 +520,7 @@ class GameEngine {
   int get enemyLimit => 260;
 
   int get requiredBosses =>
-      training ? 1 : dailyEntry?.requiredBosses ?? stage.bossCount;
+      training ? 1 : stage.bossCount;
   content.StageSpec get stage => content.stages[stageIndex.clamp(0, 99)];
   int get worldIndex => stage.worldIndex;
   double get threat => stage.threat(campaignLoop);
@@ -786,7 +782,6 @@ class GameEngine {
     this.traitLevel = 1,
     this.training = false,
     this.challenge = false,
-    this.dailyEntry,
     this.petAwakePower = 0,
     this.petAwakeCooldown = 0,
     this.gearDamage = 0,
@@ -808,7 +803,7 @@ class GameEngine {
            ? bossSetWorld
            : -1,
        armamentLevel = armamentLevel.clamp(0, 10),
-       random = CombatRandom(dailyEntry?.seed ?? seed) {
+       random = CombatRandom(seed) {
     experienceDrops = ExperienceDrops(
       CombatRandom((random.state ^ 0x58f361a9) & 0xffffffff),
     );
@@ -842,8 +837,6 @@ class GameEngine {
       content.ships[shipIndex.clamp(0, content.ships.length - 1)];
   double get duration => training
       ? 45
-      : dailyEntry != null
-      ? DailyChallengeEntry.duration
       : content.stages[stageIndex.clamp(0, content.stages.length - 1)].duration
             .toDouble();
   double get damageFactor =>
@@ -885,8 +878,7 @@ class GameEngine {
           112,
           (42 + math.min(magnetLevel, 12) * 3 + (passives['magnet'] ?? 0) * 9) *
               (equipmentIndex == 2 ? 1.25 : 1) *
-              math.sqrt(1 + bonusPickup * gearShare) *
-              (dailyEntry?.pickupMultiplier ?? 1),
+              math.sqrt(1 + bonusPickup * gearShare),
         );
   double get hitRadius =>
       (moduleLoadout?.hitRadius ?? 5) * ((deck?.slim ?? 0) > 0 ? .5 : 1);
@@ -960,7 +952,6 @@ class GameEngine {
   bool get hazardVisible =>
       !screenMode &&
       !training &&
-      dailyEntry == null &&
       boss == null &&
       !bossIncoming &&
       !resolvingBoss &&
@@ -1192,20 +1183,17 @@ class GameEngine {
           enemies.length < waveEnemyBudget) {
         final spec = encounter;
         _spawn =
-            spec.interval *
-            (dailyEntry?.waveIntervalMultiplier ?? 1) /
+            spec.interval /
             (1 +
                 _bossWave * .12 +
                 math.min(.6, stageIndex * .004 + campaignLoop * .03));
         final baseCount =
             spec.count + worldIndex ~/ 3 + _bossWave + (challenge ? 2 : 0);
         final desiredCount =
-            baseCount *
-                (dailyEntry?.densityMultiplier ?? 1) *
-                formationPopulationFactor +
-            _dailySpawnRemainder;
+            baseCount * formationPopulationFactor +
+            _spawnRemainder;
         final roundedCount = desiredCount.floor();
-        _dailySpawnRemainder = desiredCount - roundedCount;
+        _spawnRemainder = desiredCount - roundedCount;
         final count = roundedCount.clamp(1, 16);
         final edge = _spawnEdge();
         final lane = .15 + random.nextDouble() * .70;
@@ -1239,8 +1227,7 @@ class GameEngine {
                             _bossWave * 300) *
                         1.8 *
                         threat) *
-              (challenge ? 1.4 : 1) *
-              (dailyEntry?.healthMultiplier ?? 1),
+              (challenge ? 1.4 : 1),
           30 + _bossWave * 3,
           34,
           3,
@@ -1855,9 +1842,6 @@ class GameEngine {
         encounterIndex != 5 &&
         random.nextDouble() < routePlan.roleChance) {
       role = routePlan.role;
-    }
-    if (dailyEntry?.variant == 1 && random.nextDouble() < .35) {
-      role = content.EnemyRole.spitter;
     }
     final ranged = {
       content.EnemyRole.spitter,

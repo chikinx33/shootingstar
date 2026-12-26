@@ -40,9 +40,7 @@ extension EnemyBehaviors on GameEngine {
       foe.radius *= heavy ? 1.25 : 1.3;
       foe.hp *= 1.4;
     }
-    foe.hp *= dailyEntry?.healthMultiplier ?? 1;
     foe.maxHp = foe.hp;
-    foe.speed *= dailyEntry?.enemySpeedMultiplier ?? 1;
     foe.generation = generation;
     foe.orbitSign = random.nextBool() ? 1 : -1;
     foe.heading = math.atan2(position.dy - at.dy, position.dx - at.dx);
@@ -91,7 +89,7 @@ extension EnemyBehaviors on GameEngine {
     final slow = e.statusTime > 0 && e.status == 2 ? .55 : 1.0;
     if (e.role == content.EnemyRole.kamikaze) {
       e.flight = content.EnemyFlight.attackRun;
-      e.velocity = e.aim * 185 * slow * (dailyEntry?.enemySpeedMultiplier ?? 1);
+      e.velocity = e.aim * 185 * slow;
       e.position += e.velocity * dt;
       if (e.phase > 12 || (e.phase > 4 && distance > 850)) e.retired = true;
       return;
@@ -120,8 +118,7 @@ extension EnemyBehaviors on GameEngine {
       e.attackClock = fired
           ? math.max(
               doctrine.windup + .2,
-              (doctrine.cooldown + random.nextDouble() * .9) *
-                  (dailyEntry?.projectileIntervalMultiplier ?? 1),
+              doctrine.cooldown + random.nextDouble() * .9,
             )
           : 1.6;
       if (fired &&

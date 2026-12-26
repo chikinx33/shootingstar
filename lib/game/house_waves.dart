@@ -122,7 +122,6 @@ extension HouseWaves on GameEngine {
       screenMode &&
       stageIndex == 0 &&
       campaignLoop == 0 &&
-      dailyEntry == null &&
       !challenge;
 
   /// The questions put to the player so far, in order.

@@ -9,8 +9,7 @@
 | 위치 | 보상 | 하루 한도(KST) | 코드 |
 |---|---|---|---|
 | 출격 결과 화면(보이는 버튼) | 그 출격 츄르의 50%(최소 10) | 3 | `AdOffer.runBonus`, `battle.dart` |
-| 방치 순찰 회수 직후 | 같은 순찰 보상 한 번 더(2배) | 2 | `AdOffer.patrolDouble`, 보상 팝업 |
-| 일일 활동 상자 수령 직후 | 같은 상자 한 번 더(2배) | 1 | `AdOffer.chestDouble`, 보상 팝업 |
+| 낮잠 창 | 고양이 목숨 1 | 3 | `AdOffer.life`, `nap_sheet.dart` |
 | 함대 보급 › 상점 | 광고 보급 상자: 장비권 1 | 1 | `AdOffer.supplyBox`, `shop_screen.dart` |
 
 - 기본 보상은 광고와 무관하게 먼저 지급한다. 광고를 닫거나 불러오지 못하면 추가 보상이 없다(대신 주지 않는다).

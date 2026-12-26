@@ -5,7 +5,6 @@ import 'gear_traits.dart';
 import 'collection_book.dart';
 import 'fleet_journal.dart';
 import 'run_rewards.dart';
-import 'daily_challenge.dart';
 import 'advanced_equipment.dart';
 import 'pet_bond.dart';
 
@@ -17,8 +16,6 @@ mixin ContentSystems {
   set blueprints(int value);
   void contentChanged();
   CollectionBook collections = CollectionBook();
-  FleetJournal journal = FleetJournal();
-  DailyChallengeBook dailyChallenge = DailyChallengeBook();
   AdvancedEquipment advancedEquipment = AdvancedEquipment();
   PetBond petBond = PetBond();
   Set<int> get protectedGearIds => {
@@ -66,14 +63,8 @@ mixin ContentSystems {
 
   List<List<int>> techStock = List.generate(8, (_) => List.filled(6, 0));
   Set<int> equippedTech = {};
-  String dayKey = '', seasonKey = '';
-  int lastClock = 0,
-      lastPatrol = 0,
-      seasonXp = 0,
-      dailyRuns = 0,
-      dailyKills = 0,
-      dailyUpgrades = 0;
-  Set<int> dailyClaims = {}, seasonClaims = {};
+  String dayKey = '';
+  int lastClock = 0, lastPatrol = 0;
   Map<String, int> shopCounts = {};
   List<RewardMail> mail = [];
   Set<String> receivedServerRewards = {};
@@ -333,7 +324,6 @@ mixin ContentSystems {
     g.spentCredits += cost;
     g.spentPlans++;
     g.level++;
-    dailyUpgrades++;
     contentChanged();
     return true;
   }
@@ -362,7 +352,6 @@ mixin ContentSystems {
     final ids = materials.map((m) => m.id).toSet();
     inventory.removeWhere((m) => ids.contains(m.id));
     g.rank++;
-    dailyUpgrades++;
     contentChanged();
     return true;
   }
@@ -484,7 +473,6 @@ mixin ContentSystems {
     }
     petFood -= petLevels[id] * 10;
     petLevels[id]++;
-    dailyUpgrades++;
     contentChanged();
     return true;
   }
@@ -500,7 +488,6 @@ mixin ContentSystems {
     }
     petShards[id] -= 3 * (petRanks[id] + 1);
     petRanks[id]++;
-    dailyUpgrades++;
     contentChanged();
     return true;
   }
@@ -512,121 +499,22 @@ mixin ContentSystems {
   bool refreshContentClock(DateTime now) {
     final millis = math.max(lastClock, now.toUtc().millisecondsSinceEpoch);
     final safe = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
-    final day = dayOf(safe), season = day.substring(0, 7);
+    final day = dayOf(safe);
     bool changed = false;
     if (lastPatrol == 0) {
       lastPatrol = millis;
       changed = true;
     }
-    if (seasonKey != season) {
-      if (seasonKey.isNotEmpty) {
-        for (int t = 1; t <= math.min(20, seasonXp ~/ 100); t++) {
-          if (!seasonClaims.contains(t)) {
-            mail.add(seasonReward(seasonKey, t));
-          }
-        }
-      }
-      seasonKey = season;
-      seasonXp = 0;
-      seasonClaims.clear();
-      changed = true;
-    }
     if (dayKey != day) {
       dayKey = day;
-      dailyRuns = 0;
-      dailyKills = 0;
-      dailyUpgrades = 0;
-      dailyClaims.clear();
       shopCounts.clear();
       changed = true;
     }
-    if (journal.advance(safe)) changed = true;
-    if (dailyChallenge.advance(safe)) changed = true;
     if (petBond.advance(safe)) changed = true;
     lastClock = millis;
     return changed;
   }
 
-  /// Apply only a claim already accepted by the bounded journal ledger.
-  bool _deliverFleet(FleetReward? reward) {
-    if (reward == null) return false;
-    credits = (credits + reward.credits).clamp(0, 9999999);
-    blueprints = (blueprints + reward.plans).clamp(0, 999999);
-    petFood = (petFood + reward.food).clamp(0, 999999);
-    gearKeys = (gearKeys + reward.gearKeys).clamp(0, 99999);
-    petEggs = (petEggs + reward.eggs).clamp(0, 99999);
-    collections.keys = (collections.keys + reward.collectionKeys).clamp(
-      0,
-      99999,
-    );
-    lastLoot = reward.summary;
-    contentChanged();
-    return true;
-  }
-
-  bool exchangeDailyChallenge(int id) {
-    refreshContentClock(DateTime.now());
-    return _deliverFleet(dailyChallenge.exchange(id));
-  }
-
-  bool claimSignIn({DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimSignIn());
-  }
-
-  bool claimSignInChest(int id, {DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimSignInChest(id));
-  }
-
-  bool claimDailyActivity(int id, {DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimDailyChest(id, dailyClaims.length));
-  }
-
-  bool claimWeeklyMission(int id, {DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimWeekly(id));
-  }
-
-  bool claimWeeklyActivity(int id, {DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimWeeklyChest(id));
-  }
-
-  bool claimQuickPatrol({DateTime? now}) {
-    refreshContentClock(now ?? DateTime.now());
-    return _deliverFleet(journal.claimQuickPatrol(dailyRuns));
-  }
-
-  bool claimChapterMilestone(
-    int stage,
-    int milestone,
-    int duration,
-    Set<int> legacyClears,
-  ) {
-    return _deliverFleet(
-      journal.claimChapter(stage, milestone, duration, legacyClears),
-    );
-  }
-
-  int seasonDaysLeft(DateTime now) {
-    final date = seoul(now);
-    return DateTime.utc(
-      date.year,
-      date.month + 1,
-    ).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
-  }
-
-  RewardMail seasonReward(String season, int tier) => RewardMail(
-    'season-$season-$tier',
-    '시즌 $season · $tier 단계',
-    credits: 50 + tier * 10,
-    plans: 1,
-    food: 10,
-    gearKeys: tier % 2 == 0 || tier % 3 == 0 ? 1 : 0,
-    eggs: tier % 5 == 0 ? 1 : 0,
-  );
   void _deliver(RewardMail r) {
     credits += r.credits;
     blueprints += r.plans;
@@ -634,22 +522,6 @@ mixin ContentSystems {
     gearKeys += r.gearKeys;
     petEggs += r.eggs;
     r.claimed = true;
-  }
-
-  bool claimSeason(int tier) {
-    refreshContentClock(DateTime.now());
-    if (tier < 1 ||
-        tier > 20 ||
-        seasonXp < tier * 100 ||
-        seasonClaims.contains(tier)) {
-      return false;
-    }
-    seasonClaims.add(tier);
-    final r = seasonReward(seasonKey, tier);
-    _deliver(r);
-    lastLoot = r.summary;
-    contentChanged();
-    return true;
   }
 
   bool claimMail(String id) {
@@ -662,31 +534,6 @@ mixin ContentSystems {
     return true;
   }
 
-  int dailyProgress(int id) => switch (id) {
-    0 => dailyRuns,
-    1 => dailyKills,
-    2 => dailyUpgrades,
-    _ => 0,
-  };
-  static const dailyTargets = [1, 100, 1],
-      dailyNames = ['출격 1회 완수', '군집 100기 격파', '장비·펫·테크 성장 1회'];
-  bool claimDaily(int id) {
-    refreshContentClock(DateTime.now());
-    if (id < 0 ||
-        id >= 3 ||
-        dailyClaims.contains(id) ||
-        dailyProgress(id) < dailyTargets[id]) {
-      return false;
-    }
-    dailyClaims.add(id);
-    seasonXp += 50;
-    credits += 50;
-    petFood += 10;
-    if (id < 2) gearKeys++;
-    if (id == 2) petEggs++;
-    contentChanged();
-    return true;
-  }
 
   int patrolMinutes(DateTime now) =>
       ((math.max(lastClock, now.toUtc().millisecondsSinceEpoch) - lastPatrol) ~/
@@ -759,16 +606,6 @@ mixin ContentSystems {
   }) {
     refreshContentClock(DateTime.now());
     if (seconds < 30 || kills < 10) return;
-    if (stageIndex != null) {
-      journal.recordRun(
-        stage: stageIndex,
-        seconds: seconds,
-        kills: kills,
-        bosses: bossesDefeated,
-        victory: victory,
-        challenge: challenge,
-      );
-    }
     final payout = RunRewards(
       seconds: seconds,
       kills: kills,
@@ -778,13 +615,6 @@ mixin ContentSystems {
     salvageSeconds += seconds;
     final caches = salvageSeconds ~/ 120 + payout.bonusCaches;
     salvageSeconds %= 120;
-    if (seconds >= 120 || bossesDefeated > 0 || victory) dailyRuns++;
-    dailyKills += kills;
-    seasonXp +=
-        seconds ~/ 6 +
-        math.min<int>(80, kills ~/ 20) +
-        bossesDefeated.clamp(0, 3) * 20 +
-        (victory ? 50 : 0);
     petFood += caches * 10;
     blueprints += caches;
     if (victory) {
@@ -795,9 +625,6 @@ mixin ContentSystems {
         ? '회수 보급 $caches개 · 별가루 $caches · 먹이 ${caches * 10}'
         : '회수 진행 $salvageSeconds / 120초 · 다음 출격으로 이어집니다';
     if (victory) lastLoot += ' · 상자 열쇠 1 · 펫권 1';
-    if (guildToken.isNotEmpty && guildReports.length < 30) {
-      guildReports.add({'runId': runId, 'kills': kills, 'seconds': seconds});
-    }
   }
 
   bool acceptServerReward(Map<String, dynamic> data) {
@@ -821,11 +648,9 @@ mixin ContentSystems {
   Map<String, dynamic> contentSnapshot() => {
     'progressionVersion': 1,
     'advancedProgressionVersion': 1,
-    'dailyChallenge': dailyChallenge.toJson(),
     'advancedEquipment': advancedEquipment.toJson(),
     'petBond': petBond.toJson(),
     'collections': collections.toJson(),
-    'journal': journal.toJson(),
     'salvageSeconds': salvageSeconds,
     'starterTechUnlocked': starterTechUnlocked,
     'starterTechClaimed': starterTechClaimed,
@@ -849,15 +674,8 @@ mixin ContentSystems {
     'techStock': techStock,
     'equippedTech': equippedTech.toList(),
     'dayKey': dayKey,
-    'seasonKey': seasonKey,
     'lastClock': lastClock,
     'lastPatrol': lastPatrol,
-    'seasonXp': seasonXp,
-    'dailyRuns': dailyRuns,
-    'dailyKills': dailyKills,
-    'dailyUpgrades': dailyUpgrades,
-    'dailyClaims': dailyClaims.toList(),
-    'seasonClaims': seasonClaims.toList(),
     'shopCounts': shopCounts,
     'mail': mail.map((m) => m.toJson()).toList(),
     'receivedServerRewards': receivedServerRewards.toList(),
@@ -870,15 +688,11 @@ mixin ContentSystems {
     starterTechUnlocked = false;
     starterTechClaimed = false;
     final raw = root['content'];
-    dailyChallenge = DailyChallengeBook.restore(
-      raw is Map ? raw['dailyChallenge'] : null,
-    );
     petBond = PetBond.restore(raw is Map ? raw['petBond'] : null);
     advancedEquipment = AdvancedEquipment();
     collections = CollectionBook.restore(
       raw is Map ? raw['collections'] : null,
     );
-    journal = FleetJournal.restore(raw is Map ? raw['journal'] : null);
     if (raw is! Map) {
       final ranks = root['gearRanks'],
           levels = root['gearLevels'],
@@ -1005,7 +819,6 @@ mixin ContentSystems {
       }
     }
     dayKey = v['dayKey'] is String ? v['dayKey'] : '';
-    seasonKey = v['seasonKey'] is String ? v['seasonKey'] : '';
     // Reject far-future corrupted clocks while still preventing ordinary rollback farming.
     final ceiling = DateTime.now()
         .toUtc()
@@ -1013,22 +826,6 @@ mixin ContentSystems {
         .millisecondsSinceEpoch;
     lastClock = boundedInt(v['lastClock'], 0, ceiling);
     lastPatrol = boundedInt(v['lastPatrol'], 0, ceiling);
-    seasonXp = boundedInt(v['seasonXp'], 0, 999999);
-    dailyRuns = boundedInt(v['dailyRuns'], 0, 9999);
-    dailyKills = boundedInt(v['dailyKills'], 0, 999999);
-    dailyUpgrades = boundedInt(v['dailyUpgrades'], 0, 99999);
-    if (v['dailyClaims'] is List) {
-      dailyClaims = (v['dailyClaims'] as List)
-          .whereType<int>()
-          .where((i) => i >= 0 && i < 3)
-          .toSet();
-    }
-    if (v['seasonClaims'] is List) {
-      seasonClaims = (v['seasonClaims'] as List)
-          .whereType<int>()
-          .where((i) => i >= 1 && i <= 20)
-          .toSet();
-    }
     if (v['shopCounts'] is Map) {
       for (final key in ['food', 'plans', 'gear', 'tech', 'egg']) {
         shopCounts[key] = boundedInt(v['shopCounts'][key], 0, 3);

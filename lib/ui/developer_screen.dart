@@ -24,8 +24,7 @@ import 'ship_part_editor_screen.dart';
 import '../game/presentation_replay.dart';
 import 'collection_screen.dart';
 import 'hangar_screen.dart';
-import 'fleet_activity_screen.dart';
-import 'daily_challenge_screen.dart';
+import 'favor_board.dart';
 import 'evolution_codex.dart';
 import 'item_slots.dart';
 import 'game_theme.dart';
@@ -124,12 +123,12 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       '아이템 직접 지급',
       '수집품',
     ],
-    ['보급·무료 구매', '일일 순환 도전', '출석·임무·보상', '시즌·우편', '무기 진화 도감'],
+    ['보급·무료 구매', '오늘의 부탁과 우편', '무기 진화 도감'],
   ];
   static const shortMenus = [
     ['무기·기체', '레벨·주포', '스킬·시너지', '보스·편대', '성능·연출', '연출 재현'],
     ['격납고', '펫', '아이템 지급', '수집품'],
-    ['보급', '도전', '출석·보상', '시즌·우편', '진화 도감'],
+    ['보급', '부탁과 우편', '진화 도감'],
   ];
   int group = 0, menu = 0, preset = 0, spec = 0, rank = 2, gearLevel = 0;
   int selectionTab = 0, stageTab = 0, encounterTab = 2;
@@ -493,19 +492,23 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
     }
     return switch (menu) {
       0 => SupplyShop(profile: p),
-      1 => DailyChallengeScreen(
-        profile: p,
-        onLaunch: (entry) async {
-          await Navigator.of(context, rootNavigator: true).push(
-            MaterialPageRoute<void>(
-              builder: (_) => BattleScreen(profile: p, dailyEntry: entry),
+      1 => Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            GameActionButton(
+              label: '오늘의 부탁',
+              onPressed: () =>
+                  showFavors(context, p, onFly: () {}, onHangar: () {}),
             ),
-          );
-        },
-        onExchange: p.exchangeDailyChallenge,
+            const SizedBox(height: 12),
+            GameActionButton(
+              label: '우편함',
+              onPressed: () => showMailbox(context, p),
+            ),
+          ],
+        ),
       ),
-      2 => FleetActivityScreen(profile: p),
-      3 => SeasonMailbox(profile: p),
       _ => const EvolutionCodex(),
     };
   }

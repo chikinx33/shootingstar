@@ -31,13 +31,19 @@ extension ModuleProfile on Profile {
 
   KitMerge? mergePart(KitPiece piece) {
     final done = kit.merge(piece);
-    if (done != null) _grew();
+    if (done != null) {
+      _favor(Favor.merge);
+      _grew();
+    }
     return done;
   }
 
   List<KitMerge> mergeParts() {
     final done = kit.mergeAll();
-    if (done.isNotEmpty) _grew(done.length);
+    if (done.isNotEmpty) {
+      _favor(Favor.merge, done.length);
+      _grew(done.length);
+    }
     return done;
   }
 
@@ -53,8 +59,7 @@ extension ModuleProfile on Profile {
   }
 
   void _grew([int times = 1]) {
-    quests.gearUpgrades += times;
-    dailyUpgrades += times;
+    merges += times;
     _changed();
   }
 
@@ -69,6 +74,7 @@ extension ModuleProfile on Profile {
     }
     final out = kit.open(rng ?? math.Random());
     lastLoot = '';
+    _favor(Favor.box);
     _changed();
     return out;
   }

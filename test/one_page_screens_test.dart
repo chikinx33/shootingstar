@@ -7,7 +7,7 @@ import 'package:shootingstar/ui/collection_screen.dart';
 import 'package:shootingstar/ui/content_hub.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
 import 'package:shootingstar/ui/delete_account_screen.dart';
-import 'package:shootingstar/ui/guild_screen.dart';
+import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
@@ -19,11 +19,10 @@ void main() {
   final screens = <String, Widget Function(Profile)>{
     'Account': (p) => AccountScreen(profile: p),
     'Collection': (p) => CollectionScreen(profile: p),
-    'ContentHub0': (p) => ContentHub(profile: p),
-    'ContentHub3': (p) => ContentHub(profile: p, initialPage: 3),
+    'Nest': (p) => ContentHub(profile: p),
+    'Shop': (p) => SupplyShop(profile: p),
     'ControlSettings': (p) => ControlSettingsScreen(profile: p),
     'DeleteAccount': (p) => DeleteAccountScreen(profile: p),
-    'Guild': (p) => GuildScreen(profile: p),
     'Hangar': (p) => HangarScreen(profile: p),
     'PetBond': (p) => PetBondScreen(profile: p, pet: 0),
     'ProgressBackup': (p) => ProgressBackupScreen(profile: p),

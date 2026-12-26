@@ -1,3 +1,4 @@
+import 'fleet_journal.dart';
 class GearSpec {
   const GearSpec(
     this.name,
@@ -157,10 +158,20 @@ class RewardMail {
     this.gearKeys = 0,
     this.eggs = 0,
     this.claimed = false,
+    this.line = '',
   });
-  final String id, title;
+
+  /// [title] is who wrote it, [line] what it says.
+  final String id, title, line;
   final int credits, plans, food, gearKeys, eggs;
   bool claimed;
+  FleetReward get gift => FleetReward(
+    credits: credits,
+    plans: plans,
+    food: food,
+    gearKeys: gearKeys,
+    eggs: eggs,
+  );
   String get summary => [
     if (credits > 0) '$credits 츄르',
     if (plans > 0) '별가루 $plans',
@@ -177,6 +188,7 @@ class RewardMail {
     'gearKeys': gearKeys,
     'eggs': eggs,
     'claimed': claimed,
+    if (line.isNotEmpty) 'line': line,
   };
   static RewardMail? restore(dynamic v) {
     if (v is! Map ||
@@ -197,6 +209,9 @@ class RewardMail {
           boundedInt(v['techKeys'], 0, 100),
       eggs: boundedInt(v['eggs'], 0, 100),
       claimed: v['claimed'] == true,
+      line: v['line'] is String && (v['line'] as String).length <= 160
+          ? v['line']
+          : '',
     );
   }
 }

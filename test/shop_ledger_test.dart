@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/data/fleet_journal.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/shop_ledger.dart';
 
@@ -39,36 +38,6 @@ void main() {
     // a zero-reward run never offers
     expect(p.canOffer(AdOffer.runBonus, runId: 'e'), isFalse);
   });
-
-  test(
-    'doubling opens only right after its claim and pays the same again',
-    () async {
-      final p = await fresh();
-      expect(p.canOffer(AdOffer.patrolDouble), isFalse);
-      p.lastPatrol =
-          DateTime.now().toUtc().millisecondsSinceEpoch - 2 * 3600 * 1000;
-      final before = (p.credits, p.blueprints, p.petFood);
-      expect(p.claimPatrol(DateTime.now()), isTrue);
-      final once = (p.credits - before.$1, p.blueprints - before.$2);
-      expect(once.$1, 80);
-      expect(p.grantAdOffer(AdOffer.patrolDouble), isTrue);
-      expect(p.credits - before.$1, once.$1 * 2);
-      expect(p.blueprints - before.$2, once.$2 * 2);
-      expect(
-        p.canOffer(AdOffer.patrolDouble),
-        isFalse,
-        reason: 'one per claim',
-      );
-
-      p.dailyRuns = 1;
-      expect(p.claimDaily(0), isTrue);
-      expect(p.claimDailyActivity(0), isTrue);
-      final chest = FleetJournal.dailyChestRewards[0];
-      final c = p.credits;
-      expect(p.grantAdOffer(AdOffer.chestDouble), isTrue);
-      expect(p.credits - c, chest.credits);
-    },
-  );
 
   test(
     'purchases apply once per token and survive a save round trip',

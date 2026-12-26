@@ -25,7 +25,6 @@ void main() {
           body: ContentHub(
             key: const Key('nest'),
             profile: p,
-            initialPage: 2,
           ),
         ),
       ),

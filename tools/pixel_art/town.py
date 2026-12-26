@@ -677,9 +677,12 @@ def mailbox(t):
     s = S(25, 32, 11, 12)
     s.part(s.box(-2, 6, 2, 19), 'g', (s.X > 0, 'B'))
     s.part((s.ell(0, -1, 9, 7) & (s.Y < 0)) | s.box(-9, -1, 9, 7), 'R', (s.Y < -5, 'H'), (s.X > 5, 'r'))
-    s.part(s.box(-6, 0, 5, 5), 'K', ink=False)
-    s.part(s.box(-6, -1 if t else 2, 5, 5), 'W', ink=False)
-    s.win(-.5, 2.5, 'e_________e _ee_____ee_ ___ee_ee___ _____e_____')
+    if t:
+        s.part(s.box(-6, -1, 5, 5), 'W', ink=False)
+        s.win(-.5, 2.5, 'e_________e _ee_____ee_ ___ee_ee___ _____e_____')
+    else:  # 빈 통: 투입구 하나와 발바닥 (편지 끝이 걸치면 눈처럼 보인다)
+        s.part(s.box(-5, -2, 4, 0), 'K', ink=False)
+        s.win(-.5, 3.5, 'W_W_W _____ _WWW_ _WWW_')
     if t:
         s.part(s.box(9, -10, 10, 1), 'T', ink=True); s.part(s.box(9, -10, 13, -6), 'T')
     else:

@@ -20,21 +20,19 @@ import 'package:shootingstar/ui/campaign_selector.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
 import 'package:shootingstar/ui/content_hub.dart';
+import 'package:shootingstar/ui/favor_board.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
-import 'package:shootingstar/ui/daily_challenge_screen.dart';
-import 'package:shootingstar/ui/fleet_activity_screen.dart';
 import 'package:shootingstar/ui/flight_history_screen.dart';
-import 'package:shootingstar/ui/guild_screen.dart';
 import 'package:shootingstar/ui/pet_bond_screen.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
+import 'package:shootingstar/data/day_favors.dart';
 import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/ui/cat_tower_screen.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/part_box.dart';
-import 'package:shootingstar/ui/survival_meta.dart';
 import 'package:shootingstar/ui/nap_sheet.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
@@ -175,11 +173,7 @@ void main() {
     }
     await page('houses', () => CampaignSelector(profile: p));
     await page('gear', () => HangarPage(profile: p));
-    await page('tower', () => CatTowerScreen(profile: p, onChallenge: () {}));
-    await page(
-      'challenge',
-      () => ChallengePage(profile: p, onChallenge: (_) {}),
-    );
+    await page('tower', () => CatTowerScreen(profile: p));
     await page('box', () => SupplyShop(profile: p));
     await page(
       'box-open',
@@ -199,12 +193,38 @@ void main() {
         }(),
       ),
     );
-    await page('chicks', () => ContentHub(profile: p, initialPage: 2));
-    await page('craft', () => ContentHub(profile: p, initialPage: 3));
+    await page('chicks', () => ContentHub(profile: p));
     await page('hangar', () => ShipHangar(profile: p));
     await page('nap', () => NapSheet(profile: p));
+    for (final (n, done, paid) in const [
+      (0, [1, 34, 0], [true, false, false]),
+      (1, [1, 100, 0], [false, false, false]),
+      (2, [1, 100, 1], [true, true, true]),
+    ]) {
+      p.favors
+        ..day = p.dayKey
+        ..today = [Favor.whole, Favor.chase, Favor.merge]
+        ..done = [...done]
+        ..paid = [...paid];
+      await page(
+        'favor$n',
+        () => FavorBoard(profile: p, onFly: () {}, onHangar: () {}),
+      );
+    }
+    p.favors
+      ..today = [Favor.yarn, Favor.night, Favor.turf]
+      ..done = [4, 0, 0]
+      ..paid = [false, false, false];
+    await page(
+      'favor3',
+      () => FavorBoard(profile: p, onFly: () {}, onHangar: () {}),
+    );
+    await page('mail', () => Mailbox(profile: p));
+    if (wanted('mail-none')) {
+      p.openMail([for (final m in p.letters) m.id]);
+      await page('mail-none', () => Mailbox(profile: p));
+    }
     await page('codex', () => CollectionScreen(profile: p));
-    await page('guild', () => GuildScreen(profile: p));
     await page('account', () => AccountScreen(profile: p));
     await page('backup', () => ProgressBackupScreen(profile: p));
     await page('controls', () => ControlSettingsScreen(profile: p));
@@ -212,20 +232,6 @@ void main() {
     await page('supporter', () => SupporterScreen(profile: p));
     await page('bond', () => PetBondScreen(profile: p, pet: 0));
     await page('story', () => const PrologueScreen());
-    await page(
-      'daily',
-      () => DailyChallengeScreen(
-        profile: p,
-        onLaunch: (_) async {},
-        onExchange: (_) => false,
-      ),
-    );
-    for (var i = 0; i < 6; i++) {
-      await page(
-        'fleet$i',
-        () => FleetActivityScreen(profile: p, initialPage: i),
-      );
-    }
     if (wanted('settings')) {
       showFlightSettings(nav.context, p);
       await settle();
@@ -293,7 +299,7 @@ void main() {
     ]);
     await tapped(
       'tower-all',
-      () => CatTowerScreen(profile: p, onChallenge: () {}),
+      () => CatTowerScreen(profile: p),
       [find.byKey(const Key('tower-sign'))],
     );
     await tapped('weapon-popup', () => HangarPage(profile: p), [

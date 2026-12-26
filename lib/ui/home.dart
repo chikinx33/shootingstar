@@ -20,18 +20,15 @@ import 'fixed_lobby.dart';
 import 'cat_pictures.dart';
 import 'reward_popup.dart';
 import 'battle.dart';
-import 'daily_challenge_screen.dart';
-import '../data/daily_challenge.dart';
 import 'account_screen.dart';
 import 'settings_screen.dart';
-import 'survival_meta.dart';
 import 'cat_tower_screen.dart';
-import 'fleet_activity_screen.dart';
 import 'content_hub.dart';
 import 'campaign_selector.dart';
-import '../data/guild_client.dart';
 import 'game_theme.dart';
 import 'hangar_screen.dart';
+import 'catalog_screens.dart';
+import 'favor_board.dart';
 import 'nap_sheet.dart';
 import 'ship_hangar.dart';
 
@@ -45,8 +42,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int tab = 0;
 
-  /// Tab 6's page, opened from the lobby's board, mailbox and chick (출석 0, 임무 1, 집 2, 순찰 3, 업적 4, 시즌 5).
-  int missionPage = 1;
   bool _launching = false;
   Profile get p => widget.profile;
   @override
@@ -157,11 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Future<void> _launch({
-    bool training = false,
-    bool challenge = false,
-    DailyChallengeEntry? dailyEntry,
-  }) async {
+  Future<void> _launch({bool challenge = false}) async {
     if (_launching) return;
     if (p.online?.busy == true) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -174,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    if (!training && dailyEntry == null && p.livesLeft == 0) {
+    if (p.livesLeft == 0) {
       await _nap();
       return;
     }
@@ -185,39 +176,16 @@ class _HomeScreenState extends State<HomeScreen> {
       // battle screen) instead of the text guide; the lobby's guide button
       // keeps the full rules.
       if (!p.onboarded) p.finishOnboarding();
-      if (dailyEntry != null) {
-        p.refreshContentClock(DateTime.now());
-        final expected = p.dailyChallenge.begin(dailyEntry.tier);
-        if (expected == null ||
-            expected.day != dailyEntry.day ||
-            expected.seed != dailyEntry.seed ||
-            expected.variant != dailyEntry.variant) {
-          return;
-        }
-      }
       final beforeFlight = RewardSnapshot(p);
-      final toHangar = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
-          builder: (_) => BattleScreen(
-            profile: p,
-            training: training,
-            challenge: challenge,
-            dailyEntry: dailyEntry,
-          ),
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => BattleScreen(profile: p, challenge: challenge),
         ),
       );
-      if (mounted && toHangar == true) setState(() => tab = 2);
       if (mounted) {
         final earned = beforeFlight.earned(p);
         await WidgetsBinding.instance.endOfFrame;
         if (mounted) RewardFlights.show(context, earned);
-      }
-      if (p.guildToken.isNotEmpty && p.guildReports.isNotEmpty) {
-        try {
-          await GuildClient(p).syncReports();
-        } catch (_) {
-          /* Retained for retry in guild screen. */
-        }
       }
     } finally {
       _launching = false;
@@ -292,46 +260,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _page() => switch (tab) {
-    5 => ContentHub(
-      key: const ValueKey('supply'),
-      profile: p,
-      initialPage: 3,
-      showNavigation: false,
-    ),
-    6 => FleetActivityScreen(
-      key: ValueKey('missions-$missionPage'),
-      profile: p,
-      embedded: true,
-      initialPage: missionPage,
-    ),
-    7 => ContentHub(key: const ValueKey('nest'), profile: p, initialPage: 2),
-    3 => CatTowerScreen(
-      key: const ValueKey('tower'),
-      profile: p,
-      onChallenge: _openChallenges,
-    ),
-    _ => SurvivalMeta(profile: p, section: tab, onChallenge: (_) {}),
+    5 => SupplyShop(key: const ValueKey('supply'), profile: p),
+    7 => ContentHub(key: const ValueKey('nest'), profile: p),
+    _ => CatTowerScreen(key: const ValueKey('tower'), profile: p),
   };
-
-  /// The harder flights, behind the cat tower's small key.
-  Future<void> _openChallenges() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (page) => ChallengePage(
-        profile: p,
-        onDailyChallenge: _openDailyChallenge,
-        onSeason: () {
-          Navigator.pop(page);
-          _openSeason();
-        },
-        onChallenge: (i) {
-          Navigator.pop(page);
-          p.selectStage(i);
-          _launch(challenge: true);
-        },
-      ),
-    ),
-  );
 
   List<Widget> _notices() => [
     if (p.online?.conflict != null)
@@ -438,25 +370,6 @@ class _HomeScreenState extends State<HomeScreen> {
     builder: (sheet) => CampaignSelector(profile: p),
   );
 
-  /// Missions, patrol, season and achievements: one tab, several doors.
-  void _openActivity(int page) => setState(() {
-    missionPage = page;
-    tab = 6;
-  });
-
-  void _openDailyChallenge() => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => DailyChallengeScreen(
-        profile: p,
-        onLaunch: (entry) => _launch(dailyEntry: entry),
-        onExchange: p.exchangeDailyChallenge,
-      ),
-    ),
-  );
-
-  void _openSeason() => _openActivity(5);
-
   void _open(Widget screen) =>
       Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
@@ -465,7 +378,13 @@ class _HomeScreenState extends State<HomeScreen> {
     top: notch + 56,
     onMap: _chooseChapter,
     onLaunch: () => _launch(challenge: p.nightSortie),
-    onActivity: _openActivity,
+    onBoard: () => showFavors(
+      context,
+      p,
+      onFly: () => _launch(challenge: p.nightSortie),
+      onHangar: () => setState(() => tab = 2),
+    ),
+    onMail: () => showMailbox(context, p),
     onCat: () => _open(ShipHangar(profile: p)),
     onHangar: () => setState(() => tab = 2),
     onNest: () => setState(() => tab = 7),
@@ -479,5 +398,5 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 
   Future<void> _settings(BuildContext context) =>
-      showFlightSettings(context, p, onTraining: () => _launch(training: true));
+      showFlightSettings(context, p, guide: true);
 }

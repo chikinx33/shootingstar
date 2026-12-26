@@ -57,7 +57,6 @@ const balancePictures = [
   GameIcons.gearTicket,
   GameIcons.petTicket,
   GameIcons.collectTicket,
-  GameIcons.season,
 ];
 
 /// View-only receipt: actual positive changes after a successful model action.
@@ -71,7 +70,6 @@ class RewardSnapshot {
         p.gearKeys,
         p.petEggs,
         p.collections.keys,
-        p.seasonXp,
       ],
       gearIds = p.inventory.map((g) => g.id).toSet(),
       pets = [...p.petLevels],
@@ -100,7 +98,6 @@ class RewardSnapshot {
       '상자 열쇠',
       '펫 구조권',
       '수집품 보급권',
-      '시즌 XP',
     ];
     const icons = [
       Icons.hexagon,
@@ -166,7 +163,6 @@ class RewardSnapshot {
       '상자 열쇠',
       '펫 구조권',
       '수집품 보급권',
-      '시즌 XP',
     ];
     const icons = [
       Icons.hexagon,

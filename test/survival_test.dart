@@ -180,14 +180,11 @@ void main() {
     expect(p.mergeGear(0), isFalse);
     expect(p.enhanceGear(0), isTrue);
     expect(p.gearDamage, greaterThan(0));
-    expect(p.claimMission(0), isTrue);
-    expect(p.claimMission(0), isFalse);
     await p.save();
     final restored = await Profile.load();
     expect(restored.gearRanks, p.gearRanks);
     expect(restored.gearLevels, p.gearLevels);
     expect(restored.blueprints, p.blueprints);
-    expect(restored.claimedMissions, {0});
   });
   test(
     'challenge must be unlocked and first-clear materials cannot repeat',

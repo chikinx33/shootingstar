@@ -30,7 +30,8 @@ class FixedLobby extends StatefulWidget {
     required this.top,
     required this.onLaunch,
     required this.onMap,
-    required this.onActivity,
+    required this.onBoard,
+    required this.onMail,
     required this.onCat,
     required this.onHangar,
     required this.onNest,
@@ -41,8 +42,8 @@ class FixedLobby extends StatefulWidget {
   final double top;
   final VoidCallback onLaunch, onMap, onCat, onHangar, onNest;
 
-  /// Opens a page of the mission tab: 1 missions, 3 patrol, 5 mail.
-  final ValueChanged<int> onActivity;
+  /// 오늘의 부탁 and the letters.
+  final VoidCallback onBoard, onMail;
 
   @override
   State<FixedLobby> createState() => _FixedLobbyState();
@@ -218,9 +219,8 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
-    final quests = p.questAttention;
-    final mails = p.mail.where((m) => !m.claimed).length;
-    final now = DateTime.now();
+    final now = DateTime.now(), board = p.favorsOpen;
+    final quests = board ? p.favors.waiting : 0, mails = p.letters.length;
     final earned = (
       ready: p.patrolMinutes(now) >= 120,
       churu: p.patrolYield(now).credits,
@@ -276,6 +276,7 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
                       state: _town,
                       hull: p.selectedShip.clamp(0, 2),
                       open: p.canStage,
+                      board: board,
                       quests: quests > 0,
                       mails: mails > 0,
                       income: earned.ready,
@@ -324,13 +325,14 @@ class _FixedLobbyState extends State<FixedLobby> with TickerProviderStateMixin {
             thing(
               at.box(79, 209, 21, 38),
               mails > 0 ? message('우편 · {0}통', [mails]) : '우편',
-              () => widget.onActivity(5),
+              widget.onMail,
             ),
-            thing(
-              at.box(101, 205, 34, 42),
-              quests > 0 ? message('임무 · 보상 {0}개', [quests]) : '임무',
-              () => widget.onActivity(1),
-            ),
+            if (board)
+              thing(
+                at.box(101, 205, 34, 42),
+                quests > 0 ? message('오늘의 부탁 · 보상 {0}개', [quests]) : '오늘의 부탁',
+                widget.onBoard,
+              ),
             if (_speech != null)
               Positioned(
                 left: 16,

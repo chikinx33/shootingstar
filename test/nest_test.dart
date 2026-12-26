@@ -21,7 +21,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData.dark(),
-        home: Scaffold(body: ContentHub(profile: p, initialPage: 2)),
+        home: Scaffold(body: ContentHub(profile: p)),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));

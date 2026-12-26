@@ -16,7 +16,6 @@ import '../data/part_kit.dart';
 import '../data/shop_ledger.dart';
 import '../data/star_book.dart';
 import 'ad_offer.dart';
-import '../data/daily_challenge.dart';
 import '../game/engine.dart';
 import '../game/developer_battle.dart';
 import '../game/battle_painter.dart';
@@ -68,7 +67,6 @@ class BattleScreen extends StatefulWidget {
     required this.profile,
     this.training = false,
     this.challenge = false,
-    this.dailyEntry,
     this.engineFactory,
     this.developerConfig,
     this.presentationAutoplay = false,
@@ -77,7 +75,6 @@ class BattleScreen extends StatefulWidget {
   final DeveloperBattleConfig? developerConfig;
   final bool training;
   final bool challenge;
-  final DailyChallengeEntry? dailyEntry;
 
   /// Only standalone effect replays bypass the input-release slow motion.
   final bool presentationAutoplay;
@@ -206,7 +203,7 @@ class _BattleScreenState extends State<BattleScreen>
     game =
         widget.engineFactory?.call() ??
         GameEngine(
-          stageIndex: widget.dailyEntry?.stageIndex ?? p.selectedStage,
+          stageIndex: p.selectedStage,
           shipIndex: p.selectedShip,
           aircraft: p.aircraftAssembly,
           supportLevels: p.aircraftSupportLevels,
@@ -219,8 +216,7 @@ class _BattleScreenState extends State<BattleScreen>
           gearDamage: kit.attack + CatTower.attack(kit.tower),
           gearHull: kit.hull + CatTower.hull(kit.tower),
           startingWeapon: 'gun',
-          campaignLoop: widget.dailyEntry == null ? p.campaignLoop : 0,
-          dailyEntry: widget.dailyEntry,
+          campaignLoop: p.campaignLoop,
           armament: p.moduleLoadout.signature,
           armamentLevel: 0,
           growth: RunGrowth.of(
@@ -263,11 +259,7 @@ class _BattleScreenState extends State<BattleScreen>
     // v12.20 F1/F4 (user 2026-12-11: the first five minutes): the first
     // counted flight teaches flying by doing and keeps new paw weapons and
     // the star cannon back; the second one introduces the star cannon.
-    final fresh =
-        _recordsRun &&
-        !p.developerMode &&
-        widget.dailyEntry == null &&
-        !widget.challenge;
+    final fresh = _recordsRun && !p.developerMode && !widget.challenge;
     game.firstFlight = fresh && p.runs == 0;
     _coach = !fresh || p.runs > 1
         ? null
@@ -296,7 +288,6 @@ class _BattleScreenState extends State<BattleScreen>
   /// The +50% offer fits under the reward of a paying campaign sortie.
   bool get _adOfferShown =>
       _recordsRun &&
-      widget.dailyEntry == null &&
       !widget.training &&
       reward > 0 &&
       p.commerce?.offerVisible(AdOffer.runBonus) == true;
@@ -385,31 +376,23 @@ class _BattleScreenState extends State<BattleScreen>
       _rewarded = true;
       if (p.online != null) p.online!.inBattle = false;
       if (_recordsRun) p.recordFlight(_runId, game);
-      reward = widget.dailyEntry != null
-          ? p.completeDailyChallenge(
-              runId: _runId,
-              entry: widget.dailyEntry!,
-              victory: game.victory,
-              kills: game.kills,
-              seconds: game.elapsed.floor(),
-              bosses: game.bossesDefeated,
-              deployedPet: game.petKind,
-            )
-          : p.completeRun(
-              runId: _runId,
-              victory: game.victory,
-              stageIndex: game.stageIndex,
-              kills: game.kills,
-              level: game.level,
-              seconds: game.elapsed.floor(),
-              bossesDefeated: game.bossesDefeated,
-              creditBonus: (game.passives['gold'] ?? 0) * .08,
-              training: widget.training,
-              challenge: widget.challenge,
-              deployedPet: game.petKind,
-              kept: game.keepsMask,
-            );
-      if (widget.dailyEntry == null && !widget.training) {
+      reward = p.completeRun(
+        runId: _runId,
+        victory: game.victory,
+        stageIndex: game.stageIndex,
+        kills: game.kills,
+        level: game.level,
+        seconds: game.elapsed.floor(),
+        bossesDefeated: game.bossesDefeated,
+        creditBonus: (game.passives['gold'] ?? 0) * .08,
+        training: widget.training,
+        challenge: widget.challenge,
+        deployedPet: game.petKind,
+        kept: game.keepsMask,
+        pounces: game.pouncesMade,
+        bats: game.yarnsReturned,
+      );
+      if (!widget.training) {
         _campaignReceipt = p.lastCampaignReward;
       }
     }
@@ -810,9 +793,7 @@ class _BattleScreenState extends State<BattleScreen>
                                       : const {},
                                   look: ShipSpriteArt.look,
                                   target: game.position - game.camera,
-                                  stage: widget.dailyEntry == null
-                                      ? game.stageIndex
-                                      : null,
+                                  stage: game.stageIndex,
                                   night: game.nightStage,
                                   onCue: sound.play,
                                   onDone: () {
@@ -1108,7 +1089,6 @@ class _BattleScreenState extends State<BattleScreen>
   /// The flight at rest: the cat with its stop sign on a sheet of cardboard,
   /// one big way back and three small ones out.
   Widget _pausePanel() {
-    final daily = widget.dailyEntry != null;
     Widget small(String key, String label, String full, VoidCallback onTap) =>
         Expanded(
           child: KraftButton(
@@ -1159,8 +1139,7 @@ class _BattleScreenState extends State<BattleScreen>
                                 tr(
                                   widget.training
                                       ? '45초 훈련'
-                                      : widget.dailyEntry?.name ??
-                                            stages[game.stageIndex].name,
+                                      : stages[game.stageIndex].name,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1228,8 +1207,8 @@ class _BattleScreenState extends State<BattleScreen>
                             const SizedBox(width: 8),
                             small(
                               'pause-return',
-                              daily ? '도전 중단' : '귀환',
-                              daily ? '도전 중단 · 토큰 보상 없음' : '귀환 · 현재 보상 정산',
+                              '귀환',
+                              '귀환 · 현재 보상 정산',
                               () => setState(() {
                                 game.abandon();
                                 _clearInput();
@@ -1253,15 +1232,11 @@ class _BattleScreenState extends State<BattleScreen>
       game.victory &&
       game.stageIndex == 99 &&
       !widget.training &&
-      !widget.challenge &&
-      widget.dailyEntry == null;
+      !widget.challenge;
 
-  /// What this run actually paid, as reward pictures: the churu (or the
-  /// challenge token) plus every campaign bonus the receipt delivered.
+  /// What this run actually paid, as reward pictures: the churu plus every
+  /// campaign bonus the receipt delivered.
   List<GameReward> get _earned {
-    if (widget.dailyEntry != null) {
-      return [GameReward(GameIcons.token, reward, '도전 토큰', rarity: 3)];
-    }
     var plans = 0, food = 0, gear = 0, eggs = 0, collect = 0;
     for (final (_, r)
         in _campaignReceipt?.entries ?? const <(String, FleetReward)>[]) {
@@ -1292,7 +1267,7 @@ class _BattleScreenState extends State<BattleScreen>
       );
     }
     if (items.isEmpty) items.add(GameReward(GameIcons.churu, 0, '츄르'));
-    return widget.training || widget.dailyEntry != null
+    return widget.training
         ? items
         : [...items, ...GameReward.parts(widget.profile.lastFinds)];
   }
@@ -1303,7 +1278,7 @@ class _BattleScreenState extends State<BattleScreen>
   Widget _result() {
     final win = game.victory, night = game.nightStage;
     final kept = game.keepsMask;
-    final counts = !widget.training && widget.dailyEntry == null;
+    final counts = !widget.training;
     final offer = _adOfferShown;
     final note = p.saveError ?? _adStatus;
     final foot = Dots.snapCell(
@@ -1475,7 +1450,7 @@ class _BattleScreenState extends State<BattleScreen>
                         const SizedBox(width: 6),
                         _RoundAction(
                           key: const Key('result-return'),
-                          label: widget.dailyEntry != null ? '도전 목록으로' : '동네로',
+                          label: '동네로',
                           image: 'assets/art/ui_v13/icon_home.webp',
                           onPressed: _busy ? null : _goHome,
                         ),
@@ -1500,18 +1475,11 @@ class _BattleScreenState extends State<BattleScreen>
   }
 
   void _flyAgain() {
-    if (_recordsRun && widget.dailyEntry == null && p.livesLeft == 0) {
+    if (_recordsRun && p.livesLeft == 0) {
       showNap(context, p);
       return;
     }
     sound.play('click');
-    if (widget.dailyEntry != null) {
-      p.refreshContentClock(DateTime.now());
-      if (p.dailyChallenge.day != widget.dailyEntry!.day) {
-        Navigator.of(context).pop(false);
-        return;
-      }
-    }
     // v12.17: the next house's street and map load before it flies (was a
     // blank sky)
     setState(() {
@@ -1524,8 +1492,7 @@ class _BattleScreenState extends State<BattleScreen>
 
   /// The one big action. A won night leads home: the next house is by day.
   Widget _onward(bool win, bool night) {
-    final daily = widget.dailyEntry != null;
-    final home = win && night && !daily && !widget.training;
+    final home = win && night && !widget.training;
     return GameActionButton(
       key: home ? const Key('result-return') : null,
       primary: true,
@@ -1536,9 +1503,7 @@ class _BattleScreenState extends State<BattleScreen>
             ? _goHome
             : _flyAgain,
       ),
-      label: daily
-          ? '다시 도전'
-          : home
+      label: home
           ? '동네로'
           : widget.training
           ? '다시 출격'

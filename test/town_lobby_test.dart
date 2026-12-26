@@ -12,7 +12,7 @@ import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
-import 'package:shootingstar/ui/fleet_activity_screen.dart';
+import 'package:shootingstar/ui/favor_board.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/town_scene.dart';
 
@@ -196,8 +196,20 @@ void main() {
     expect(p.selectedStage, shown.round());
   });
 
-  testWidgets('things in the yard open their screens', (t) async {
+  testWidgets('the board stands only after the first house', (t) async {
+    final board = find.bySemanticsLabel(RegExp('^오늘의 부탁'));
     final p = await mount(t, const Size(360, 639));
+    expect(board, findsNothing);
+    p.clearedStages.add(0);
+    p.contentChanged();
+    await t.pump();
+    expect(board, findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    p.dispose();
+  });
+
+  testWidgets('things in the yard open their screens', (t) async {
+    final p = await mount(t, const Size(360, 639), cleared: 1);
     // the other tabs' mascots cheer on for a while: do not wait for them
     Future<void> arrive() async {
       for (var i = 0; i < 3; i++) {
@@ -210,16 +222,15 @@ void main() {
       await arrive();
     }
 
-    for (final (label, page) in const [('임무', 1), ('우편', 5)]) {
+    for (final (label, sheet) in const [
+      ('오늘의 부탁', FavorBoard),
+      ('우편', Mailbox),
+    ]) {
       await t.tap(find.bySemanticsLabel(RegExp('^$label( · .*)?\$')));
       await arrive();
-      expect(
-        t
-            .widget<FleetActivityScreen>(find.byType(FleetActivityScreen))
-            .initialPage,
-        page,
-      );
-      await town();
+      expect(find.byType(sheet), findsOneWidget);
+      Navigator.pop(t.element(find.byType(sheet)));
+      await arrive();
     }
     await t.tap(find.bySemanticsLabel('병아리'));
     await arrive();
@@ -242,11 +253,10 @@ void main() {
     p.dispose();
   });
 
-  testWidgets('training and the guide live in the settings', (t) async {
+  testWidgets('the guide lives in the settings', (t) async {
     final p = await mount(t, const Size(360, 639));
     await t.tap(find.byTooltip('설정'));
     await t.pumpAndSettle();
-    expect(find.text('45초 훈련'), findsOneWidget);
     await shot(t, 'settings');
     await t.tap(find.text('비행 가이드'));
     await t.pumpAndSettle();

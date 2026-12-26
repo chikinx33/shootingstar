@@ -429,3 +429,52 @@ class KraftSheet extends StatelessWidget {
     );
   }
 }
+
+/// How far something has got: a cheese bar in a dark cut of the board, with
+/// a notch for every single one while they can be told apart. [height] is in
+/// dots.
+class KraftGauge extends StatelessWidget {
+  const KraftGauge(this.have, this.need, {super.key, this.height = 9});
+  final int have, need;
+  final int height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height * Dots.cell,
+    child: CustomPaint(size: Size.infinite, painter: _GaugePainter(have, need)),
+  );
+}
+
+class _GaugePainter extends CustomPainter {
+  const _GaugePainter(this.have, this.need);
+  final int have, need;
+
+  @override
+  void paint(Canvas c, Size size) {
+    final w = size.width / Dots.cell, h = size.height / Dots.cell;
+    final paint = Paint()..isAntiAlias = false;
+    void cell(double x, double y, double w, double h, Color color) =>
+        c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
+    c.save();
+    c.scale(Dots.cell);
+    cell(1, 0, w - 2, h, Kraft.dark);
+    cell(0, 1, w, h - 2, Kraft.dark);
+    cell(1, 1, w - 2, h - 2, Kraft.rib);
+    final full = ((w - 2) * have / need).floorToDouble();
+    if (full > 0) {
+      cell(1, 1, full, h - 2, Kraft.cheese);
+      cell(1, 2, full, 1, Kraft.cheeseLit);
+      cell(1, h - 2, full, 1, Kraft.cheeseDim);
+    }
+    // one notch for every memory while they can be told apart
+    if (need <= 12) {
+      for (var i = 1; i < need; i++) {
+        cell(1 + ((w - 2) * i / need).floorToDouble(), 1, 1, h - 2, Kraft.lip);
+      }
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GaugePainter old) => old.have != have || old.need != need;
+}

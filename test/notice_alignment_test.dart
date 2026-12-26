@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/ui/account_screen.dart';
 import 'package:shootingstar/ui/components.dart';
-import 'package:shootingstar/ui/guild_screen.dart';
 
 void main() {
   testWidgets(
@@ -36,22 +35,6 @@ void main() {
 
       // A real full-height notice: content must center below its persistent header.
       tester.view.physicalSize = const Size(432, 932);
-      await show(GuildScreen(profile: p));
-      // v12.15: the intro starts with the three cats (no big icon)
-      final icon = find.byKey(const Key('guild-intro-cats'));
-      centered(
-        tester.getTopLeft(icon).dy,
-        tester
-            .getBottomLeft(
-              find.byWidgetPredicate(
-                (w) => w is GameActionButton && w.label == '계정 로그인 · 가입',
-              ),
-            )
-            .dy,
-        tester.getRect(find.byType(GamePages)),
-      );
-      expect(find.byKey(const Key('game-page-next')), findsNothing);
-
       await show(AccountScreen(profile: p));
       centered(
         tester

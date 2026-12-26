@@ -132,64 +132,24 @@ void main() {
       expect(p.petShards[0], 0);
     },
   );
-  test('Korean month boundary mails earned unclaimed tiers once and ignores rollback', () async {
+  test('a flight is settled once, whatever its id is sent again for', () async {
     final p = await Profile.load();
-    p.lastClock = 0;
-    p.lastPatrol = 0;
-    p.dayKey = '';
-    p.seasonKey = '';
-    p.refreshContentClock(DateTime.utc(2026, 10, 31, 14, 59));
-    p.seasonXp = 350;
-    p.seasonClaims = {1};
-    p.dailyClaims = {0};
-    p.refreshContentClock(DateTime.utc(2026, 10, 31, 15));
-    expect(p.seasonKey, '2026-11');
-    expect(p.mail.length, 2);
-    expect(p.dailyClaims, isEmpty);
-    expect(p.seasonXp, 0);
-    final credits = p.credits;
-    expect(p.claimMail(p.mail.first.id), true);
-    expect(p.claimMail(p.mail.first.id), false);
-    expect(p.credits, greaterThan(credits));
-    p.refreshContentClock(DateTime.utc(2026, 10, 30));
-    expect(p.seasonKey, '2026-11');
-    expect(p.mail.length, 2);
+    void fly() => p.completeRun(
+      victory: true,
+      stageIndex: 0,
+      kills: 120,
+      level: 5,
+      seconds: 600,
+      training: false,
+      runId: 'unique',
+    );
+    fly();
+    final before = jsonEncode(p.contentSnapshot()), churu = p.credits;
+    fly();
+    expect(jsonEncode(p.contentSnapshot()), before);
+    expect(p.credits, churu);
     expect(ContentSystems.dayOf(DateTime.utc(2026, 10, 12, 15)), '2026-10-13');
   });
-  test(
-    'daily claims, season claims and duplicate battle settlement cannot repeat',
-    () async {
-      final p = await Profile.load();
-      p.completeRun(
-        victory: true,
-        stageIndex: 0,
-        kills: 120,
-        level: 5,
-        seconds: 600,
-        training: false,
-        runId: 'unique',
-      );
-      final before = jsonEncode(p.contentSnapshot());
-      p.completeRun(
-        victory: true,
-        stageIndex: 0,
-        kills: 120,
-        level: 5,
-        seconds: 600,
-        training: false,
-        runId: 'unique',
-      );
-      expect(jsonEncode(p.contentSnapshot()), before);
-      expect(p.claimDaily(0), true);
-      expect(p.claimDaily(0), false);
-      expect(p.claimSeason(1), true);
-      expect(p.claimSeason(1), false);
-      await p.save();
-      final q = await Profile.load();
-      expect(q.seasonClaims, {1});
-      expect(q.inventory.length, p.inventory.length);
-    },
-  );
   test('patrol caps eight hours and cannot collect twice', () async {
     final p = await Profile.load();
     final now = DateTime.now();

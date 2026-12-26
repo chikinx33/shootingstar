@@ -12,7 +12,6 @@ import 'game_decor.dart';
 
 import '../data/profile.dart';
 import 'shop_screen.dart';
-import '../data/content_catalog.dart';
 import '../data/fleet_journal.dart';
 import '../art/game_icons.dart';
 import 'game_slots.dart';
@@ -355,281 +354,6 @@ class _SupplyShopState extends State<SupplyShop> {
   }
 }
 
-class SeasonMailbox extends StatefulWidget {
-  const SeasonMailbox({
-    super.key,
-    required this.profile,
-    this.showTitle = true,
-  });
-  final Profile profile;
-  final bool showTitle;
-  @override
-  State<SeasonMailbox> createState() => _SeasonMailboxState();
-}
-
-/// v12.15 (user 2026-10-26): the season is a battle-pass track - one row per
-/// tier with its number, the XP gauge for that step and the reward slots
-/// (check once taken, lock until reached, a glowing 받기 when ready; tap the
-/// reward to take it). Mail is a row per letter. The daily missions and the
-/// patrol live in 함대 활동 only (no duplicate tab here).
-class _SeasonMailboxState extends State<SeasonMailbox> {
-  int tab = 0;
-  Profile get p => widget.profile;
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    return AnimatedBuilder(
-      animation: p,
-      builder: (context, _) => Column(
-        children: [
-          CatalogHeader(
-            title: tab == 1 ? '보상 우편' : '항성 원정',
-            showTitle: widget.showTitle,
-            status: '',
-            facts: tab == 1
-                ? [
-                    GameFact(
-                      '안 받은 우편',
-                      message('{0}건', [p.mail.where((m) => !m.claimed).length]),
-                      tone: GameTone.gold,
-                    ),
-                  ]
-                : [
-                    GameFact(
-                      '등급',
-                      'Lv.${(p.seasonXp ~/ 100).clamp(0, 20)}',
-                      tone: GameTone.gold,
-                    ),
-                    GameFact('XP', '${p.seasonXp}'),
-                    GameFact(
-                      '남은 기간',
-                      message('{0}일', [p.seasonDaysLeft(DateTime.now())]),
-                      tone: GameTone.muted,
-                    ),
-                  ],
-            icon: tab == 1 ? Icons.card_giftcard : Icons.workspace_premium,
-          ),
-          CatalogTabs(
-            labels: const ['보상', '우편'],
-            selected: tab,
-            onSelected: audibleChange((v) => setState(() => tab = v)),
-          ),
-          Expanded(
-            child: GameItemList(
-              key: ValueKey('season-items-$tab'),
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
-              child: Column(
-                children: tab == 0
-                    ? [for (var tier = 1; tier <= 20; tier++) _tierRow(tier)]
-                    : [
-                        if (p.mail.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 24),
-                            child: GameHint('받을 우편이 없습니다'),
-                          ),
-                        for (final m in p.mail.reversed) _mailRow(m),
-                      ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _tierRow(int tier) {
-    final need = tier * 100, from = need - 100;
-    final claimed = p.seasonClaims.contains(tier);
-    final reached = p.seasonXp >= need;
-    final ready = reached && !claimed;
-    final current = p.seasonXp >= from && p.seasonXp < need;
-    final state = claimed
-        ? SlotState.claimed
-        : reached
-        ? SlotState.open
-        : SlotState.locked;
-    final gold = GameTone.gold.color;
-    void take() => claimWithRewardPopup(context, p, () => p.claimSeason(tier));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: GameColors.ink,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: ready || current ? gold : GameColors.night,
-            width: ready || current ? 3 : 2,
-          ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-          child: Row(
-            children: [
-              // tier number
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: reached ? gold : GameColors.steel,
-                  border: Border.all(color: GameColors.night, width: 2),
-                ),
-                child: Text(
-                  '$tier',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: reached ? GameColors.goldShadow : GameColors.text,
-                    fontSize: GameType.subheading,
-                    shadows: const [],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // this step's XP
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    KitGauge(
-                      ((p.seasonXp - from) / 100).clamp(0.0, 1.0),
-                      height: 12,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${p.seasonXp.clamp(from, need)} / $need',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: GameTone.muted.color,
-                        fontSize: GameUi.caption,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              // the reward; tap to take it once reached (a long bundle
-              // shrinks as one piece)
-              Flexible(
-                flex: 2,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Semantics(
-                    button: ready,
-                    label: message('{0}단계 보상 수령', [tier]),
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      key: ValueKey('season-claim-$tier'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: ready ? audible(take, cue: 'chest') : null,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          RewardSlotScope(
-                            state: state,
-                            child: RewardPreview(
-                              reward: p.seasonReward(p.seasonKey, tier),
-                              size: 46,
-                            ),
-                          ),
-                          if (ready) ...[
-                            const SizedBox(height: 2),
-                            const GameTag('받기'),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _mailRow(RewardMail m) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: UiKitFrame(
-      'slot',
-      corner: 16,
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-      child: Row(
-        children: [
-          Opacity(
-            opacity: m.claimed ? .5 : 1,
-            child: GameIconImage(GameIcons.chest, size: 44),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    tr(m.title.split(' · ').first),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: GameType.compact),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // many rewards shrink together instead of overflowing
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: RewardSlotScope(
-                    state: m.claimed ? SlotState.claimed : SlotState.open,
-                    child: RewardPreview(reward: m, size: 40),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          // a compact claim button: the row keeps its rewards readable
-          SizedBox(
-            width: 72,
-            child: Semantics(
-              button: true,
-              label: tr('우편 보상 받기'),
-              excludeSemantics: true,
-              child: GameActionButton(
-                key: ValueKey('mail-claim-${m.id}'),
-                compact: true,
-                label: m.claimed ? '완료' : '받기',
-                onPressed: m.claimed
-                    ? null
-                    : () => claimWithRewardPopup(
-                        context,
-                        p,
-                        () => p.claimMail(m.id),
-                      ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// A mail or season reward as picture slots.
-class RewardPreview extends StatelessWidget {
-  const RewardPreview({super.key, required this.reward, this.size = 52});
-  final RewardMail reward;
-  final double size;
-  @override
-  Widget build(BuildContext context) => RewardChips(
-    credits: reward.credits,
-    plans: reward.plans,
-    food: reward.food,
-    gearKeys: reward.gearKeys,
-    eggs: reward.eggs,
-    size: size,
-  );
-}
-
 /// v12.8 game kit tab: the chosen one glows orange and sits raised.
 class GameTab extends StatelessWidget {
   const GameTab({
@@ -705,11 +429,10 @@ class RewardChips extends StatelessWidget {
     this.gearKeys = 0,
     this.eggs = 0,
     this.collectionKeys = 0,
-    this.seasonXp = 0,
     this.extra = const [],
     this.size = 52,
   });
-  RewardChips.of(FleetReward r, {Key? key, int seasonXp = 0, double size = 52})
+  RewardChips.of(FleetReward r, {Key? key, double size = 52})
     : this(
         key: key,
         credits: r.credits,
@@ -718,11 +441,9 @@ class RewardChips extends StatelessWidget {
         gearKeys: r.gearKeys,
         eggs: r.eggs,
         collectionKeys: r.collectionKeys,
-        seasonXp: seasonXp,
         size: size,
       );
   final int credits, plans, food, gearKeys, eggs, collectionKeys;
-  final int seasonXp;
   final double size;
 
   /// Rewards without an amount picture (e.g. a guaranteed gear piece).
@@ -737,7 +458,6 @@ class RewardChips extends StatelessWidget {
       eggs: eggs,
       collectionKeys: collectionKeys,
     ),
-    seasonXp: seasonXp,
   );
 
   @override

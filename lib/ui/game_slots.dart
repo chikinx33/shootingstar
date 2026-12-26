@@ -11,7 +11,6 @@ import '../art/toon_assets.dart';
 import '../art/hangar_art.dart';
 import '../data/fleet_journal.dart';
 import '../data/part_kit.dart';
-import 'game_info.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
 import 'part_tile.dart';
@@ -45,7 +44,7 @@ class GameReward {
   final int rarity;
 
   /// The pictures of a currency bundle, biggest first.
-  static List<GameReward> of(FleetReward r, {int seasonXp = 0}) => [
+  static List<GameReward> of(FleetReward r) => [
     if (r.credits > 0) GameReward(GameIcons.churu, r.credits, '츄르'),
     if (r.plans > 0) GameReward(GameIcons.stardust, r.plans, '별가루'),
     if (r.gearKeys > 0)
@@ -59,7 +58,6 @@ class GameReward {
         rarity: 3,
       ),
     if (r.food > 0) GameReward(GameIcons.food, r.food, '먹이'),
-    if (seasonXp > 0) GameReward(GameIcons.season, seasonXp, '시즌 XP'),
   ];
 }
 
@@ -330,220 +328,4 @@ class _PulseState extends State<_Pulse> with SingleTickerProviderStateMixin {
     ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
     child: widget.child,
   );
-}
-
-/// A cumulative goal track: the count so far on the left, then chests at
-/// each target along a gauge. A reached, unclaimed chest bounces and is the
-/// tap target; claimed chests carry a check.
-class GameMilestoneTrack extends StatelessWidget {
-  const GameMilestoneTrack({
-    super.key,
-    required this.count,
-    required this.targets,
-    required this.claimed,
-    required this.onClaim,
-    this.unit = '일',
-  });
-  final int count;
-  final List<int> targets;
-  final bool Function(int index) claimed;
-  final void Function(int index) onClaim;
-  final String unit;
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    return GameInset(
-      tone: GameTone.gold,
-      padding: const EdgeInsets.fromLTRB(8, 8, 10, 6),
-      child: Row(
-        children: [
-          // the running count
-          Container(
-            width: 52,
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            decoration: BoxDecoration(
-              color: GameColors.night,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: GameTone.gold.color, width: 2),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  '$count',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: GameTone.gold.color,
-                    fontSize: GameType.heading,
-                    height: GameType.line,
-                  ),
-                ),
-                Text(
-                  tr(unit),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: GameUi.minimumLabel,
-                    height: GameType.line,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, box) {
-                const chest = 34.0;
-                final w = box.maxWidth - chest;
-                return SizedBox(
-                  height: chest + 18,
-                  child: Stack(
-                    children: [
-                      // gauge
-                      Positioned(
-                        left: chest / 2,
-                        right: chest / 2,
-                        top: chest / 2 - 4,
-                        height: 8,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: _fill(count, targets),
-                            backgroundColor: GameColors.night,
-                            color: GameTone.gold.color,
-                          ),
-                        ),
-                      ),
-                      for (var i = 0; i < targets.length; i++)
-                        Positioned(
-                          left: targets.length < 2
-                              ? w
-                              : w * i / (targets.length - 1),
-                          top: 0,
-                          width: chest,
-                          child: _MilestoneChest(
-                            target: targets[i],
-                            unit: unit,
-                            size: chest,
-                            reached: count >= targets[i],
-                            claimed: claimed(i),
-                            onTap: count >= targets[i] && !claimed(i)
-                                ? () => onClaim(i)
-                                : null,
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Gauge fill with chests evenly spaced: each segment between two targets
-/// fills in proportion to the count inside it.
-double _fill(int count, List<int> targets) {
-  if (targets.length < 2) return count >= targets.first ? 1 : 0;
-  for (var i = 1; i < targets.length; i++) {
-    if (count < targets[i]) {
-      final from = targets[i - 1], to = targets[i];
-      final part = ((count - from) / (to - from)).clamp(0.0, 1.0);
-      return ((i - 1) + part) / (targets.length - 1);
-    }
-  }
-  return 1;
-}
-
-class _MilestoneChest extends StatelessWidget {
-  const _MilestoneChest({
-    required this.target,
-    required this.unit,
-    required this.size,
-    required this.reached,
-    required this.claimed,
-    required this.onTap,
-  });
-  final int target;
-  final String unit;
-  final double size;
-  final bool reached, claimed;
-  final VoidCallback? onTap;
-  @override
-  Widget build(BuildContext context) {
-    final chest = Stack(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        Opacity(
-          opacity: reached || claimed ? 1 : .55,
-          child: GameIconImage(GameIcons.chest, size: size),
-        ),
-        if (claimed) GameIconImage(GameIcons.check, size: size * .7),
-      ],
-    );
-    return Semantics(
-      button: onTap != null,
-      label: message('{0}{1} 상자', [target, tr(unit)]),
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: audible(onTap),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            onTap != null ? _Pulse(child: chest) : chest,
-            Text(
-              '$target',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: reached ? GameTone.gold.color : GameTone.muted.color,
-                fontSize: GameUi.minimumLabel,
-                height: GameType.line,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// "다음 출석까지 3시간 12분" with the hourglass: time until the next KST day.
-class NextDayCountdown extends StatelessWidget {
-  const NextDayCountdown({super.key, this.label = '다음 출석까지'});
-  final String label;
-
-  static Duration untilNextKstDay([DateTime? now]) {
-    final kst = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 9));
-    final next = DateTime.utc(kst.year, kst.month, kst.day + 1);
-    return next.difference(kst);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    final left = untilNextKstDay();
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        GameIconImage(GameIcons.hourglass, size: 22),
-        const SizedBox(width: 6),
-        Text(
-          message('{0} {1}시간 {2}분', [
-            tr(label),
-            left.inHours,
-            left.inMinutes % 60,
-          ]),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: GameTone.muted.color,
-            fontSize: GameUi.caption,
-          ),
-        ),
-      ],
-    );
-  }
 }

@@ -115,8 +115,8 @@ for filename, marker in [('fixed_lobby.dart', "key: const Key('launch')")]:
         errors.append(f'{filename}: launch must use GameActionButton')
 
 # These detail flows have been brought onto the full dialog/action contract.
-for filename in ['pet_bond_screen.dart', 'daily_challenge_screen.dart',
-                 'catalog_screens.dart', 'collection_screen.dart', 'guild_screen.dart',
+for filename in ['pet_bond_screen.dart',
+                 'catalog_screens.dart', 'collection_screen.dart',
                  'campaign_selector.dart',
                  'account_screen.dart', 'settings_screen.dart', 'evolution_codex.dart']:
     source = (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8')
@@ -125,7 +125,7 @@ for filename in ['pet_bond_screen.dart', 'daily_challenge_screen.dart',
     if re.search(r'\b(?:OutlinedButton|TextButton|RasterAlertDialog)\s*\(', source) or any(
             'GameUi.compactButton' not in block for _, block in calls(source, 'FilledButton')):
         errors.append(f'{filename}: use shared decisions, choice tiles and GameDialog throughout')
-for filename in ['fleet_activity_screen.dart', 'daily_challenge_screen.dart', 'content_hub.dart']:
+for filename in ['content_hub.dart']:
     if 'claimWithRewardPopup(' not in (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8'):
         errors.append(f'{filename}: successful earned rewards must present an actual receipt')
 
@@ -142,10 +142,6 @@ item_lists = {
     'home.dart': 0,              # preparation uses fixed pages; slots own item scrolling
     'hangar_presets.dart': 0,
     'ship_hangar.dart': 0,
-    'guild_screen.dart': 1,      # members or recruiting guild entries only; forms use GamePages
-    'daily_challenge_screen.dart': 1, # difficulty and exchange items
-    'fleet_activity_screen.dart': 4, # attendance board, quest rows, house rewards, patrol rows
-    'guardian_quest_screen.dart': 1, # achievement rows
     'game_pages.dart': 1,        # GameItemList: damage/build/challenge entries
     'shop_screen.dart': 1,       # v13 L5: starter card + two-column product cards
 }

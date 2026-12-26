@@ -111,8 +111,6 @@ extension DeveloperProfile on Profile {
     petShards.fillRange(0, petShards.length, 1000);
     collections.keys = collections.dust = 100000;
     collections.shards.fillRange(0, collections.shards.length, 1000);
-    dailyChallenge.tokens = 100000;
-    dailyChallenge.purchases.fillRange(0, dailyChallenge.purchases.length, 0);
     shopCounts.clear();
     petBond.giftsToday = 0;
     for (var i = 0; i < 10; i++) {
@@ -124,18 +122,9 @@ extension DeveloperProfile on Profile {
     if (!developerMode) return;
     totalKills = 10000;
     runs = 100;
-    dailyRuns = 10;
-    dailyKills = 10000;
-    dailyUpgrades = 100;
-    seasonXp = 2000;
-    journal.signIns = 7;
-    journal.weeklyRuns = 10;
-    journal.weeklyKills = 10000;
-    journal.weeklyBosses = 30;
-    journal.weeklySeconds = 3600;
-    for (var i = 0; i < stages.length; i++) {
-      journal.chapterBest[i] = stages[i].duration;
-      journal.chapterWins.add(i);
+    refreshContentClock(DateTime.now());
+    for (final f in favors.today) {
+      favors.count(f, f.target);
     }
     _changed();
   }

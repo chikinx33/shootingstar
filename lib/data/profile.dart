@@ -9,7 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'cat_gear.dart';
 import 'cat_tower.dart';
 import 'part_kit.dart';
-import 'guardian_quests.dart';
+import 'day_favors.dart';
+import 'old_debts.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +19,6 @@ import 'run_rewards.dart';
 import 'cloud_sync.dart';
 import '../services/commerce_controller.dart';
 import 'content_systems.dart';
-import 'daily_challenge.dart';
 import 'campaign_rewards.dart';
 import 'fleet_journal.dart';
 import 'shop_ledger.dart';
@@ -262,68 +262,94 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   int _credits = 150;
   int selectedShip = 0, selectedStage = 0, equipment = 0;
 
-  /// v11 story quests (Captain Momo) and endless achievements.
-  GuardianQuestState quests = GuardianQuestState();
+  /// Lifetime tallies nothing else keeps.
+  int bossesBeaten = 0, merges = 0;
 
-  int guardianStat(GuardianStat stat) => switch (stat) {
-    GuardianStat.flights => runs,
-    GuardianStat.kills => totalKills,
-    GuardianStat.bosses => quests.bosses,
-    GuardianStat.stagesCleared => clearedStages.length,
-    GuardianStat.worldsCleared => List.generate(
-      10,
-      (w) => List.generate(10, (s) => w * 10 + s).every(clearedStages.contains),
-    ).where((cleared) => cleared).length,
-    GuardianStat.gearUpgrades => quests.gearUpgrades,
-    GuardianStat.gearOwned => kit.found,
-    GuardianStat.pilotLevel => pilotLevel,
-    GuardianStat.chickLevel => petLevels.fold(0, (a, b) => a + b),
-  };
+  /// 오늘의 부탁, and whose letters were opened.
+  DayFavors favors = DayFavors();
+  Set<int> openedLetters = {};
 
-  bool get storyReady {
-    final q = quests.currentStory;
-    return q != null && guardianStat(q.stat) >= q.target;
-  }
+  /// The board stands in the town from the first guarded house on.
+  bool get favorsOpen => clearedStages.isNotEmpty;
 
-  bool achievementReady(GuardianStat stat) =>
-      guardianStat(stat) >= quests.nextAchievement(stat).target;
-
-  /// Claimable story step + achievements (lobby badge).
-  int get questAttention =>
-      (storyReady ? 1 : 0) + GuardianStat.values.where(achievementReady).length;
-
-  /// Pays [reward]; a gear reward is a part for the box. Returns the line
-  /// shown to the player.
-  String _payQuest(QuestReward reward) {
-    credits = (credits + reward.churu).clamp(0, 9999999);
-    blueprints = (blueprints + reward.stardust).clamp(0, 999999);
-    var line = reward.summary;
-    if (reward.gearRarity case final grade?) {
-      final piece = kit.gift(
-        math.Random(runs * 31 + quests.storyStep * 977 + totalKills),
-        grade,
+  @override
+  bool refreshContentClock(DateTime now) {
+    final changed = super.refreshContentClock(now);
+    if (favors.day == dayKey) return changed;
+    final before = favors.day;
+    final owed = favors.advance(
+      dayKey,
+      night: clearedStages.isNotEmpty,
+      merge: _kit.nextMerge != null,
+    );
+    if (owed != null) {
+      mail.add(
+        RewardMail(
+          'favors-$before',
+          '부탁 게시판',
+          line: '어제는 고마웠다냥!',
+          credits: owed.credits,
+          plans: owed.plans,
+          gearKeys: owed.gearKeys,
+        ),
       );
-      line = '$line · ${piece.kind.name} (${piece.gradeName})';
     }
-    return line;
+    return true;
   }
 
-  String? claimStory() {
-    final q = quests.currentStory;
-    if (q == null || guardianStat(q.stat) < q.target) return null;
-    final line = _payQuest(q.reward);
-    quests.storyStep++;
+  void _favor(Favor what, [int n = 1]) => favors.count(what, n);
+
+  @override
+  bool claimPatrol(DateTime now) {
+    if (!super.claimPatrol(now)) return false;
+    _favor(Favor.turf);
     _changed();
-    return line;
+    return true;
   }
 
-  String? claimAchievement(GuardianStat stat) {
-    if (!achievementReady(stat)) return null;
-    final a = quests.nextAchievement(stat);
-    final line = _payQuest(a.reward);
-    quests.achievementTier[stat] = a.tier + 1;
+  bool takeFavors() {
+    refreshContentClock(DateTime.now());
+    final gift = favors.pay();
+    if (gift == null) return false;
+    _deliverCampaignReward(gift);
     _changed();
-    return line;
+    return true;
+  }
+
+  /// Unopened letters: what was sent, newest first, then the neighbours'.
+  Iterable<RewardMail> get letters sync* {
+    yield* mail.reversed.where((m) => !m.claimed);
+    for (final l in houseLetters) {
+      if (!clearedStages.contains(l.stage) || openedLetters.contains(l.stage)) {
+        continue;
+      }
+      yield RewardMail(
+        'house-${l.stage}',
+        l.from,
+        line: l.line,
+        credits: l.gift.credits,
+        plans: l.gift.plans,
+        gearKeys: l.gift.gearKeys,
+      );
+    }
+  }
+
+  bool openMail(Iterable<String> ids) {
+    final opened = [
+      for (final m in letters)
+        if (ids.contains(m.id)) m,
+    ];
+    for (final m in opened) {
+      if (mail.contains(m)) {
+        m.claimed = true;
+      } else {
+        openedLetters.add(int.parse(m.id.substring(6)));
+      }
+      _deliverCampaignReward(m.gift);
+    }
+    if (opened.isEmpty) return false;
+    _changed();
+    return true;
   }
 
   /// The guardian cats' prologue was shown (first launch only).
@@ -494,33 +520,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   Set<int> claimedMissions = {}, clearedChallenges = {};
   static const gearNames = ['주무장', '조준 센서', '출력 코어', '선체 장갑', '보호 벨트', '추진 장치'];
   static const rankNames = ['일반', '우수', '희귀', '엘리트', '에픽', '전설'];
-  int missionProgress(int id) => switch (id) {
-    0 => totalKills,
-    1 => runs,
-    2 => clearedStages.length,
-    3 => quests.gearUpgrades,
-    _ => 0,
-  };
-  static const missionTargets = [100, 3, 1, 5];
-  static const missionNames = [
-    '군집 100기 처치',
-    '출격 3회 완료',
-    '첫 챕터 정복',
-    '부품 키우기 5회',
-  ];
-  bool claimMission(int id) {
-    if (id < 0 ||
-        id >= 4 ||
-        claimedMissions.contains(id) ||
-        missionProgress(id) < missionTargets[id]) {
-      return false;
-    }
-    claimedMissions.add(id);
-    credits += 100;
-    blueprints += 3;
-    _changed();
-    return true;
-  }
 
   String? saveError;
 
@@ -739,8 +738,29 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         : volume;
     controls = ControlPreferences.restore(data['controls']);
     prologueSeen = data['prologueSeen'] == true;
-    quests = GuardianQuestState.restore(data['quests']);
+    final tallies = data['quests'];
+    int tally(String key) =>
+        _integer(tallies is Map ? tallies[key] : null, 0, 9999999);
+    bossesBeaten = tally('bosses');
+    merges = tally('gearUpgrades');
     _kit = PartKit.restore(data['kit']) ?? _kitFromOld(data);
+    favors = DayFavors.restore(data['favors']);
+    openedLetters = validSet(data['openedLetters'], 100);
+    if (data['favors'] == null) {
+      final owed = oldDebts(data);
+      if (owed.summary.isNotEmpty) {
+        mail.add(
+          RewardMail(
+            'old-debts',
+            '모모 대장',
+            line: '밀린 선물이다냥.\n한 번에 보낸다냥!',
+            credits: owed.credits,
+            plans: owed.plans,
+            gearKeys: owed.gearKeys,
+          ),
+        );
+      }
+    }
   }
 
   Map<String, dynamic> _snapshot({bool includeLocal = false}) => {
@@ -776,7 +796,9 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'legacyAircraft': _assembly.toJson(),
     'kit': kit.toJson(),
     'prologueSeen': prologueSeen,
-    'quests': quests.toJson(),
+    'quests': {'bosses': bossesBeaten, 'gearUpgrades': merges},
+    'favors': favors.toJson(),
+    'openedLetters': openedLetters.toList()..sort(),
     'selectedStage': selectedStage,
     'nightSortie': nightSortie,
     'equipment': equipment,
@@ -824,16 +846,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     online?.changed();
     if (!_disposed) notifyListeners();
     save();
-  }
-
-  bool claimChapterReward(int stage, int milestone) {
-    if (stage < 0 || stage >= stages.length) return false;
-    return claimChapterMilestone(
-      stage,
-      milestone,
-      stages[stage].duration,
-      clearedStages,
-    );
   }
 
   bool canStage(int index) =>
@@ -929,56 +941,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     _changed();
   }
 
-  int completeDailyChallenge({
-    required String runId,
-    required DailyChallengeEntry entry,
-    required bool victory,
-    required int kills,
-    required int seconds,
-    required int bosses,
-    required int deployedPet,
-  }) {
-    if (runId.isEmpty ||
-        runId.length > 200 ||
-        _processedRunIds.contains(runId)) {
-      return 0;
-    }
-    refreshContentClock(DateTime.now());
-    _processedRunIds.add(runId);
-    if (_processedRunIds.length > 100) {
-      _processedRunIds.remove(_processedRunIds.first);
-    }
-    final earned = dailyChallenge.complete(
-      entry,
-      victory: victory,
-      seconds: seconds.toDouble(),
-      kills: kills,
-      bosses: bosses,
-    );
-    // Favor also requires a current rotation and real participation, and is
-    // independently capped. Failed combat does not mint challenge tokens.
-    final expected = dailyChallenge.begin(entry.tier);
-    if (expected != null &&
-        expected.day == entry.day &&
-        expected.seed == entry.seed &&
-        expected.variant == entry.variant) {
-      petBond.recordRun(
-        pet: deployedPet,
-        unlocked:
-            deployedPet >= 0 && deployedPet < 3 && petLevels[deployedPet] > 0,
-        runId: runId,
-        seconds: seconds.clamp(0, 180),
-        kills: kills,
-        now: DateTime.fromMillisecondsSinceEpoch(lastClock, isUtc: true),
-      );
-    }
-    lastLoot = earned > 0
-        ? '일일 도전 첫 승리 · 도전 토큰 +$earned'
-        : '추가 토큰 없음 · 당일 난이도별 첫 승리만 지급됩니다.';
-    _changed();
-    return earned;
-  }
-
   int completeRun({
     required bool victory,
     required int stageIndex,
@@ -994,6 +956,8 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
 
     /// Which of the house's three things stayed, one bit each.
     int kept = 0,
+    int pounces = 0,
+    int bats = 0,
   }) {
     lastCampaignReward = null;
     newStars = newMemories = 0;
@@ -1111,7 +1075,21 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       if (pilotLevel == 200) pilotXp = 0;
     }
     if (payout.eligible) {
-      quests.bosses += bosses;
+      bossesBeaten += bosses;
+      _favor(Favor.chase, safeKills);
+      _favor(Favor.boss, bosses);
+      _favor(Favor.pounce, pounces);
+      _favor(Favor.yarn, bats);
+      if (victory) {
+        final saved = [
+          for (var i = 0; i < 3; i++)
+            if (kept & (1 << i) != 0) i,
+        ].length;
+        _favor(Favor.win);
+        _favor(Favor.things, saved);
+        if (saved == 3) _favor(Favor.whole);
+        if (challenge) _favor(Favor.night);
+      }
       final rng = math.Random(runs * 7919 + stageIndex * 131 + totalKills);
       final world = stageIndex ~/ 10;
       final first = kit.fitted[KitPlace.tip];

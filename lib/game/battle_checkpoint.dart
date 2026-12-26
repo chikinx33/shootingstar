@@ -121,14 +121,6 @@ extension BattleCheckpointWriter on GameEngine {
         'bonusCooldown': bonusCooldown,
         'damageReduction': damageReduction,
         'techRanks': techRanks,
-        'daily': dailyEntry == null
-            ? null
-            : {
-                'day': dailyEntry!.day,
-                'variant': dailyEntry!.variant,
-                'tier': dailyEntry!.tier,
-                'seed': dailyEntry!.seed,
-              },
       },
       'state': {
         '_absorptionSettle': _absorptionSettle,
@@ -167,7 +159,7 @@ extension BattleCheckpointWriter on GameEngine {
         'viewportHeight': viewportHeight,
         'atmosphereTime': atmosphereTime,
         '_formationRestUntil': _formationRestUntil,
-        '_dailySpawnRemainder': _dailySpawnRemainder,
+        '_dailySpawnRemainder': _spawnRemainder,
         '_formationClock': _formationClock,
         '_flightFormationClock': _flightFormationClock,
         'waveNoticeTime': waveNoticeTime,
@@ -356,7 +348,7 @@ abstract final class BattleCheckpoint {
       throw const FormatException('Unsupported checkpoint');
     }
     var v = _m(data['config']);
-    final daily = v['daily'] == null ? null : _m(v['daily']);
+    if (v['daily'] != null) throw const FormatException('Old challenge');
     final game = GameEngine(
       stageIndex: _i(v['stageIndex']),
       aircraft: v['aircraft'] == null
@@ -400,14 +392,6 @@ abstract final class BattleCheckpoint {
       bonusCooldown: _d(v['bonusCooldown']),
       damageReduction: _d(v['damageReduction']),
       techRanks: _im(v['techRanks']),
-      dailyEntry: daily == null
-          ? null
-          : DailyChallengeEntry(
-              day: _s(daily['day']),
-              variant: _i(daily['variant']),
-              tier: _i(daily['tier']),
-              seed: _i(daily['seed']),
-            ),
     );
     if (game.stageIndex < 0 ||
         game.stageIndex > 99 ||
@@ -493,7 +477,7 @@ abstract final class BattleCheckpoint {
     game.viewportHeight = _d(v['viewportHeight']);
     game.atmosphereTime = _d(v['atmosphereTime']);
     game._formationRestUntil = _d(v['_formationRestUntil']);
-    game._dailySpawnRemainder = _d(v['_dailySpawnRemainder']);
+    game._spawnRemainder = _d(v['_dailySpawnRemainder']);
     game._formationClock = _d(v['_formationClock']);
     game._flightFormationClock = _d(v['_flightFormationClock']);
     game.waveNoticeTime = _d(v['waveNoticeTime']);

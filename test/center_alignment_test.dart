@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/components.dart';
-import 'package:shootingstar/ui/guild_screen.dart';
 import 'package:shootingstar/ui/home.dart';
 
 import 'ui_actions.dart';
@@ -49,30 +48,6 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          await mount(GuildScreen(profile: p));
-          // v12.15: the guild name sits in its emblem card; the page
-          // heading below stays screen-centred
-          for (final label in ['동료와 함께 성장하세요']) {
-            final text = find.text(label);
-            expect(
-              tester.getCenter(text).dx,
-              closeTo(360.0 / 2, .6),
-              reason: label,
-            );
-            expect(
-              tester.renderObject<RenderParagraph>(text).textAlign,
-              TextAlign.center,
-            );
-          }
-          final action = find.widgetWithText(GameActionButton, '계정 로그인 · 가입');
-          await revealUi(tester, action);
-          final paint = find.descendant(
-            of: action,
-            matching: find.byType(FilledButton),
-          );
-          expect(tester.getCenter(paint).dx, closeTo(360.0 / 2, .6));
-          expect(tester.getSize(paint).width, lessThanOrEqualTo(264));
-          expect(tester.takeException(), isNull);
           await mount(
             Scaffold(
               body: Center(

@@ -2,12 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/data/daily_challenge.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 
 GameEngine combat({
-  DailyChallengeEntry? entry,
   int pet = -1,
   double power = 0,
   double cooldown = 0,
@@ -19,7 +17,6 @@ GameEngine combat({
   magnetLevel: 0,
   equipmentIndex: 0,
   seed: 47,
-  dailyEntry: entry,
   petKind: pet,
   petLevel: 5,
   petRank: 1,
@@ -91,7 +88,6 @@ void main() {
       expect(p.gearDamage, damage);
       expect(p.gearHull, hull);
       expect(p.gearPickup, pickup);
-      expect(p.dailyChallenge.tokens, 0);
       expect(p.petBond.favor, [0, 0, 0, 0, 0, 0, 0, 0, 0]);
       expect(p.credits, 500);
       expect(p.blueprints, 30);
@@ -127,7 +123,6 @@ void main() {
     expect(q.blueprints, plans);
     expect(q.resetAdvancedEquipment(1), false);
     expect(q.credits, wallet);
-    expect(q.dailyUpgrades, 0);
   });
 
   test('advanced materials stay protected from ordinary and advanced fusion', () async {
@@ -169,45 +164,6 @@ void main() {
     expect(p.advancedEquipment.toJson(), record);
   });
 
-  test('daily settlement grants once and never clears campaign or duplicates normal caches', () async {
-    final p = await Profile.load();
-    final entry = p.dailyChallenge.begin(2)!;
-    final normal = p.exportProgress();
-    final inventory = p.inventory.map((g) => g.toJson()).toList();
-    int finish(String id) => p.completeDailyChallenge(
-      runId: id,
-      entry: entry,
-      victory: true,
-      kills: 120,
-      seconds: 180,
-      bosses: 1,
-      deployedPet: 0,
-    );
-    expect(finish('daily-1'), 8);
-    expect(finish('daily-1'), 0);
-    expect(finish('daily-2'), 0);
-    expect(p.dailyChallenge.tokens, 8);
-    expect(p.clearedStages, isEmpty);
-    expect(p.clearedChallenges, isEmpty);
-    expect(p.runs, normal['runs']);
-    expect(p.credits, normal['credits']);
-    expect(p.blueprints, normal['blueprints']);
-    expect(p.inventory.map((g) => g.toJson()).toList(), inventory);
-    expect(
-      p.petBond.favor[0],
-      20,
-    ); // Two real distinct runs, token reward once.
-    expect(p.exchangeDailyChallenge(2), true);
-    expect(p.collections.keys, 1);
-    expect(p.dailyChallenge.tokens, 0);
-    expect(p.exchangeDailyChallenge(2), false);
-    await p.save();
-    final q = await Profile.load();
-    expect(q.dailyChallenge.cleared, {2});
-    expect(q.collections.keys, 1);
-    expect(q.dailyChallenge.tokens, 0);
-  });
-
   test('favor uses actual deployed pet and excludes training, duplicate or inaccessible runs', () async {
     final p = await Profile.load();
     p.petLevels[1] = 1;
@@ -232,41 +188,6 @@ void main() {
     await p.save();
     final q = await Profile.load();
     expect(q.petBond.favor, [10, 0, 0, 0, 0, 0, 0, 0, 0]);
-  });
-
-  test('daily variants affect wave cadence, health, movement and pickup without campaign changes', () {
-    DailyChallengeEntry entry(int variant, int tier) => DailyChallengeEntry(
-      day: '2026-10-17',
-      variant: variant,
-      tier: tier,
-      seed: 47,
-    );
-    final plain = combat(),
-        rush = combat(entry: entry(0, 0)),
-        fast = combat(entry: entry(2, 0)),
-        hard = combat(entry: entry(2, 2));
-    for (final g in [plain, rush, fast, hard]) {
-      g.update(.01);
-    }
-    expect(
-      fast.enemies.first.speed / plain.enemies.first.speed,
-      closeTo(1.15, 1e-10),
-    );
-    expect(
-      hard.enemies.first.maxHp / fast.enemies.first.maxHp,
-      closeTo(1.4, 1e-10),
-    );
-    expect(fast.collectionRadius / plain.collectionRadius, closeTo(1.2, 1e-10));
-    expect(rush.requiredBosses, 1);
-    expect(rush.duration, 180);
-    for (var i = 0; i < 120; i++) {
-      plain.update(.05);
-      rush.update(.05);
-    }
-    expect(
-      rush.enemies.length + rush.kills,
-      greaterThan(plain.enemies.length + plain.kills),
-    );
   });
 
   test('awakening makes a chick help more or rest less, never the guns', () {

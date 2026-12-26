@@ -254,10 +254,7 @@ class _ShipHangarState extends State<ShipHangar>
             filterQuality: FilterQuality.medium,
           ),
           const SizedBox(width: 8),
-          CustomPaint(
-            size: Size(Dots.snapCell(168), 9 * Dots.cell),
-            painter: _GaugePainter(have, need),
-          ),
+          SizedBox(width: Dots.snapCell(168), child: KraftGauge(have, need)),
           const SizedBox(width: 8),
           SizedBox(width: 56, child: _word('$have/$need')),
         ],
@@ -341,40 +338,6 @@ class _ShipHangarState extends State<ShipHangar>
           : audible(_take, cue: 'equip'),
     );
   }
-}
-
-class _GaugePainter extends CustomPainter {
-  const _GaugePainter(this.have, this.need);
-  final int have, need;
-
-  @override
-  void paint(Canvas c, Size size) {
-    final w = size.width / Dots.cell, h = size.height / Dots.cell;
-    final paint = Paint()..isAntiAlias = false;
-    void cell(double x, double y, double w, double h, Color color) =>
-        c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
-    c.save();
-    c.scale(Dots.cell);
-    cell(1, 0, w - 2, h, Kraft.dark);
-    cell(0, 1, w, h - 2, Kraft.dark);
-    cell(1, 1, w - 2, h - 2, Kraft.rib);
-    final full = ((w - 2) * have / need).floorToDouble();
-    if (full > 0) {
-      cell(1, 1, full, h - 2, Kraft.cheese);
-      cell(1, 2, full, 1, Kraft.cheeseLit);
-      cell(1, h - 2, full, 1, Kraft.cheeseDim);
-    }
-    // one notch for every memory while they can be told apart
-    if (need <= 12) {
-      for (var i = 1; i < need; i++) {
-        cell(1 + ((w - 2) * i / need).floorToDouble(), 1, 1, h - 2, Kraft.lip);
-      }
-    }
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_GaugePainter old) => old.have != have || old.need != need;
 }
 
 /// The five prints side by side. While [play] runs, memories gather over the

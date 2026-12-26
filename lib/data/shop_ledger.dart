@@ -7,19 +7,15 @@ import 'part_kit.dart';
 
 /// Rewarded-ad offers (v12.13.0). Every offer is optional and capped per KST
 /// day; the base reward never depends on watching.
-enum AdOffer { runBonus, patrolDouble, chestDouble, supplyBox, life }
+enum AdOffer { runBonus, supplyBox, life }
 
 const adOfferLimits = {
   AdOffer.runBonus: 3,
-  AdOffer.patrolDouble: 2,
-  AdOffer.chestDouble: 1,
   AdOffer.supplyBox: 1,
   AdOffer.life: 3,
 };
 const adOfferNames = {
   AdOffer.runBonus: '출격 보상 +50%',
-  AdOffer.patrolDouble: '순찰 보상 2배',
-  AdOffer.chestDouble: '일일 상자 2배',
   AdOffer.supplyBox: '광고 보급 상자',
   AdOffer.life: '목숨 +1',
 };
@@ -105,8 +101,6 @@ class ShopLedger {
   List<String> bonusRuns = [];
 
   // Doubling offers only exist right after the matching claim, in memory.
-  FleetReward? pendingPatrol;
-  FleetReward? pendingChest;
 
   int used(AdOffer offer) => adsToday[offer] ?? 0;
   int left(AdOffer offer) => math.max(0, adOfferLimits[offer]! - used(offer));
@@ -123,8 +117,6 @@ class ShopLedger {
     if (day == today) return false;
     day = today;
     adsToday.clear();
-    pendingPatrol = null;
-    pendingChest = null;
     return true;
   }
 
@@ -214,22 +206,6 @@ mixin ShopSystems on ContentSystems {
     shop = ShopLedger.restore(raw is Map ? raw['shop'] : null);
   }
 
-  // A successful claim opens its one-time doubling offer.
-  @override
-  bool claimPatrol(DateTime now) {
-    final earned = patrolYield(now);
-    final ok = super.claimPatrol(now);
-    if (ok) shop.pendingPatrol = earned;
-    return ok;
-  }
-
-  @override
-  bool claimDailyActivity(int id, {DateTime? now}) {
-    final ok = super.claimDailyActivity(id, now: now);
-    if (ok) shop.pendingChest = FleetJournal.dailyChestRewards[id];
-    return ok;
-  }
-
   void _pay(FleetReward r) {
     credits = (credits + r.credits).clamp(0, 9999999);
     blueprints = (blueprints + r.plans).clamp(0, 999999);
@@ -249,8 +225,6 @@ mixin ShopSystems on ContentSystems {
     return switch (offer) {
       AdOffer.runBonus =>
         runId != null && runCredits > 0 && !shop.bonusRuns.contains(runId),
-      AdOffer.patrolDouble => shop.pendingPatrol != null,
-      AdOffer.chestDouble => shop.pendingChest != null,
       AdOffer.supplyBox => true,
       AdOffer.life => lives.count(lifeClock) < NineLives.most,
     };
@@ -263,12 +237,6 @@ mixin ShopSystems on ContentSystems {
       case AdOffer.runBonus:
         _pay(FleetReward(credits: runBonus(runCredits)));
         shop.bonusRuns = [runId!, ...shop.bonusRuns].take(20).toList();
-      case AdOffer.patrolDouble:
-        _pay(shop.pendingPatrol!);
-        shop.pendingPatrol = null;
-      case AdOffer.chestDouble:
-        _pay(shop.pendingChest!);
-        shop.pendingChest = null;
       case AdOffer.supplyBox:
         _pay(supplyBoxReward);
       case AdOffer.life:

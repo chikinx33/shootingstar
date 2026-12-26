@@ -21,20 +21,20 @@ import 'item_slots.dart';
 import '../art/game_icons.dart';
 import 'game_theme.dart';
 
-/// [onTraining]: from the lobby, the way to a practice flight and the guide.
+/// [guide]: from the lobby, the flight guide is here too.
 Future<void> showFlightSettings(
   BuildContext context,
   Profile profile, {
-  VoidCallback? onTraining,
+  bool guide = false,
 }) => showDialog<void>(
   context: context,
-  builder: (_) => FlightSettings(profile: profile, onTraining: onTraining),
+  builder: (_) => FlightSettings(profile: profile, guide: guide),
 );
 
 class FlightSettings extends StatefulWidget {
-  const FlightSettings({super.key, required this.profile, this.onTraining});
+  const FlightSettings({super.key, required this.profile, this.guide = false});
   final Profile profile;
-  final VoidCallback? onTraining;
+  final bool guide;
   @override
   State<FlightSettings> createState() => _FlightSettingsState();
 }
@@ -264,13 +264,9 @@ class _FlightSettingsState extends State<FlightSettings> {
                       }),
                     ),
                     const SizedBox(height: 8),
-                    if (widget.onTraining != null) ...[
+                    if (widget.guide) ...[
                       GameActionStrip(
                         children: [
-                          link('45초 훈련', 'Training', GameIcons.launch, () {
-                            Navigator.pop(context);
-                            widget.onTraining!();
-                          }),
                           link(
                             '비행 가이드',
                             'Guide',

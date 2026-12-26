@@ -5,18 +5,15 @@ import 'ui_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/tabs.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/data/content_catalog.dart';
 import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
-import 'package:shootingstar/data/daily_challenge.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
 import 'package:shootingstar/ui/components.dart';
 import 'package:shootingstar/ui/pet_bond_screen.dart';
-import 'package:shootingstar/ui/daily_challenge_screen.dart';
-import 'package:shootingstar/ui/fleet_activity_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 
 void main() {
@@ -25,7 +22,8 @@ void main() {
     final p = await Profile.load();
     p.credits = 9999997;
     final capped = RewardSnapshot(p);
-    expect(p.claimSignIn(), isTrue);
+    p.mail.add(RewardMail('m', '검사', credits: 30));
+    expect(p.openMail(const ['m']), isTrue);
     expect(capped.earned(p).singleWhere((e) => e.name == '츄르').amount, 2);
     p.gearKeys = 1;
     final box = RewardSnapshot(p);
@@ -69,7 +67,6 @@ void main() {
         p.petRanks[0] = 1;
         p.petShards[0] = 10;
         p.petBond.favor[0] = 50;
-        p.dailyChallenge.tokens = 16;
         p.grantItem(0);
         p.grantItem(0);
         final inventoryIds = p.inventory.map((g) => g.id).toList();
@@ -178,45 +175,6 @@ void main() {
         expect(p.petBond.awakening[0], 1);
         expect(p.petBond.favor[0], 60);
 
-        DailyChallengeEntry? launched;
-        await mount(
-          DailyChallengeScreen(
-            profile: p,
-            onLaunch: (entry) async => launched = entry,
-            onExchange: p.exchangeDailyChallenge,
-          ),
-        );
-        await tap(find.byKey(const ValueKey('daily-launch-0')));
-        expect(launched!.seed, p.dailyChallenge.begin(0)!.seed);
-        await tester.drag(find.byType(ListView), const Offset(0, 10000));
-        await tester.pumpAndSettle();
-        await tap(tabWithText('토큰 교환'));
-        final keys = p.collections.keys;
-        await tap(find.byKey(const ValueKey('daily-exchange-2')));
-        expect(find.byType(RewardPopup), findsOneWidget);
-        expect(p.dailyChallenge.tokens, 8);
-        expect(p.collections.keys, keys + 1);
-        checkDecisions();
-        final receipt = tester.widget<RewardPopup>(find.byType(RewardPopup));
-        expect(receipt.entries.single.name, '수집품 보급권');
-        expect(receipt.entries.single.amount, 1);
-        final once = p.exportProgress();
-        await tester.tap(find.byTooltip('보상 닫기'));
-        await tester.pumpAndSettle();
-        expect(p.exportProgress(), once);
-        expect(p.dailyChallenge.canExchange(2), isFalse);
-
-        await mount(FleetActivityScreen(profile: p));
-        final credits = p.credits;
-        // v12.15: today's glowing day card claims on tap
-        await tap(find.text('1일'));
-        expect(p.credits, credits + 30);
-        expect(find.byType(RewardPopup), findsOneWidget);
-        checkDecisions();
-        final earned = p.exportProgress();
-        await tap(find.widgetWithText(GameActionButton, '확인'));
-        expect(p.exportProgress(), earned);
-        expect(p.claimSignIn(), isFalse);
         await p.save();
         final restored = await Profile.load();
         expect(restored.inventory.map((g) => g.id).toList(), inventoryIds);
@@ -224,8 +182,6 @@ void main() {
         expect(restored.kit.level(KitPlace.nose), 2);
         expect(restored.petBond.favor[0], 60);
         expect(restored.petBond.awakening[0], 1);
-        expect(restored.dailyChallenge.purchases[2], 1);
-        expect(restored.journal.signedInToday, isTrue);
         await tester.pumpWidget(const SizedBox());
         p.dispose();
         restored.dispose();

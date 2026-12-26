@@ -574,7 +574,7 @@ void main() {
       for (var i = 0; i < petNames.length; i++) {
         p.petLevels[i] = 1;
       }
-      await show(t, p, Scaffold(body: ContentHub(profile: p, initialPage: 2)));
+      await show(t, p, Scaffold(body: ContentHub(profile: p)));
       for (final job in ChickJob.values) {
         await t.tap(find.byKey(ValueKey('pet-slot-${job.index}')));
         await t.pump(const Duration(milliseconds: 400));

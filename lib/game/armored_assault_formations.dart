@@ -142,7 +142,7 @@ extension ArmoredAssaultFormations on GameEngine {
         e.flight = content.EnemyFlight.attackRun;
         e.tell = 0;
         e.velocity =
-            e.aim * 220 * slow * (dailyEntry?.enemySpeedMultiplier ?? 1);
+            e.aim * 220 * slow;
         e.position += e.velocity * dt;
         final remaining = e.targetPoint! - e.position;
         if (e.phase >= 6.5 ||

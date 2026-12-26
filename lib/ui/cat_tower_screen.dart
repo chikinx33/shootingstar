@@ -25,12 +25,8 @@ class CatTowerScreen extends StatefulWidget {
   const CatTowerScreen({
     super.key,
     required this.profile,
-    required this.onChallenge,
   });
   final Profile profile;
-
-  /// The harder flights over houses already looked after.
-  final VoidCallback onChallenge;
 
   @override
   State<CatTowerScreen> createState() => _CatTowerScreenState();
@@ -223,16 +219,6 @@ class _CatTowerScreenState extends State<CatTowerScreen>
                 ),
               ),
               Positioned(left: 8, top: 8, child: _sign()),
-              Positioned(
-                right: 8,
-                top: 8,
-                width: 88,
-                child: KraftButton(
-                  key: const Key('open-challenge'),
-                  label: '도전',
-                  onPressed: audible(widget.onChallenge),
-                ),
-              ),
               Positioned(
                 left: 0,
                 right: 0,

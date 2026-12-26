@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/cat_gear.dart';
-import 'package:shootingstar/data/guardian_quests.dart';
 import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 
@@ -29,35 +28,16 @@ void main() {
     expect(back.retiredStardust, 4 + 6 + 1);
   });
 
-
-  test('achievement targets grow and every fifth tier pays star dust', () {
-    final a1 = achievementFor(GuardianStat.kills, 1),
-        a2 = achievementFor(GuardianStat.kills, 2);
-    expect(a2.target, greaterThan(a1.target));
-    expect(
-      achievementFor(GuardianStat.flights, 5).reward.stardust,
-      greaterThan(achievementFor(GuardianStat.flights, 4).reward.stardust + 5),
-    );
-  });
-
-  test('profile: raising a place, story and achievement claims', () async {
+  test('profile: raising a place is saved', () async {
     SharedPreferences.setMockInitialValues({});
     final p = await Profile.load();
     p.credits = 10000;
     p.blueprints = 100;
     expect(p.raisePlace(KitPlace.nose), isTrue);
     expect(p.kit.level(KitPlace.nose), 2);
-    expect(p.guardianStat(GuardianStat.gearUpgrades), 1);
-    // story step 1 needs one sortie
-    expect(p.claimStory(), isNull);
-    p.runs = 1;
-    expect(p.claimStory(), isNotNull);
-    expect(p.quests.storyStep, 1);
-    p.runs = 3;
-    expect(p.claimAchievement(GuardianStat.flights), isNotNull);
-    expect(p.quests.achievementTier[GuardianStat.flights], 2);
+    expect(p.merges, 1);
     final saved = p.exportProgress();
     expect((saved['kit'] as Map)['levels'], containsPair('nose', 2));
-    expect((saved['quests'] as Map)['storyStep'], 1);
+    expect((saved['quests'] as Map)['gearUpgrades'], 1);
   });
 }

@@ -1,12 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/tabs.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
-import 'package:shootingstar/ui/fleet_activity_screen.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/data/content.dart';
@@ -161,44 +159,8 @@ void main() {
       expect(find.text('옵션'), findsOneWidget);
       expect(p.exportProgress(), before);
 
-      await t.pumpWidget(
-        mount(FleetActivityScreen(profile: p, initialPage: 1)),
-      );
-      await t.pumpAndSettle();
-      await t.tap(tabWithText('주간'));
-      await t.pumpAndSettle();
       AppLanguage.instance.select('en');
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('weekly-chests')), findsOneWidget);
-      expect(tabWithText('Weekly'), findsOneWidget);
-      for (final label in [
-        'Check-in',
-        'Daily',
-        'Feats',
-        'Season',
-        'Patrol',
-        'House',
-      ]) {
-        final textFinder = find.descendant(
-          of: find.byType(FleetActivityTabs),
-          matching: find.text(label),
-        );
-        expect(textFinder, findsOneWidget);
-        final text = t.widget<Text>(textFinder);
-        final element = t.element(textFinder);
-        final painter = TextPainter(
-          text: TextSpan(
-            text: label,
-            style: DefaultTextStyle.of(element).style.merge(text.style),
-          ),
-          textDirection: TextDirection.ltr,
-          textScaler: const TextScaler.linear(1),
-        )..layout(maxWidth: t.getSize(textFinder).width);
-        expect(painter.computeLineMetrics().length, 1, reason: label);
-        painter.dispose();
-      }
-
-      expect(t.takeException(), isNull);
 
       int creations = 0;
       final game = GameEngine(
