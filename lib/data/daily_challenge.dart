@@ -55,7 +55,7 @@ class DailyChallengeBook {
     DailyChallengeExchange('별가루 2', 3, 2, FleetReward(plans: 2)),
     DailyChallengeExchange('펫 먹이 15', 5, 2, FleetReward(food: 15)),
     DailyChallengeExchange('수집품 보급권 1', 8, 1, FleetReward(collectionKeys: 1)),
-    DailyChallengeExchange('장비 보급권 1', 12, 1, FleetReward(gearKeys: 1)),
+    DailyChallengeExchange('상자 열쇠 1', 12, 1, FleetReward(gearKeys: 1)),
   ];
 
   String day = '';

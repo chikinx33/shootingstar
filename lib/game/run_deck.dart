@@ -6,9 +6,9 @@ part of 'engine.dart';
 /// the cat moves. Two parts with both of their changes fuse into one: the
 /// first gives the way it travels, the second what it does where it lands.
 enum RunKind {
-  vulcan('발칸', '알알이 쏟아진다', '쏟아져', '조각난다', 'part:W1:gun_vulcan', bay: 'W1'),
-  fish('고등어', '따라가서 터진다', '따라가', '터진다', 'part:W2:missile_hawk', bay: 'W2'),
-  mortar('자주포', '멀리 던져 붙인다', '날아가', '붙인다', 'part:W3:mortar_cat', bay: 'W3'),
+  vulcan('발칸', '알알이 쏟아진다', '쏟아져', '조각난다', 'part:W1:gun_vulcan'),
+  fish('고등어', '따라가서 터진다', '따라가', '터진다', 'part:W2:missile_hawk'),
+  mortar('자주포', '멀리 던져 붙인다', '날아가', '붙인다', 'part:W3:mortar_cat'),
   paw('냥펀치', '돌면서 밀쳐 낸다', '빙빙 돌며', '밀쳐 낸다', 'paw:orbit'),
   yarn('털실', '튕기며 묶는다', '적 사이를 튕기며', '묶는다', 'paw:yarn'),
   laser('레이저', '비춰서 표시한다', '계속 비추며', '표시한다', 'paw:laser'),
@@ -16,18 +16,8 @@ enum RunKind {
   ball('통통공', '벽에 튀며 얼린다', '벽에 튀며', '멍하게 한다', 'paw:bounce'),
   zap('번개', '옮겨 가며 번진다', '옮겨 가며', '번진다', 'paw:zap');
 
-  const RunKind(
-    this.title,
-    this.line,
-    this.travel,
-    this.effect,
-    this.source, {
-    this.bay,
-  });
+  const RunKind(this.title, this.line, this.travel, this.effect, this.source);
   final String title, line, travel, effect, source;
-
-  /// The weapon bay in the hangar this part comes from, if it has one.
-  final String? bay;
 }
 
 /// One change to a part.
@@ -106,11 +96,18 @@ enum RunLegend {
 
 /// A part on the craft.
 class RunPart {
-  RunPart(this.travel) : effect = travel, merged = false, legend = null;
+  RunPart(this._own, {this.gifts = const [], this.myth = false})
+    : effect = _own,
+      merged = false,
+      twin = false,
+      legend = null;
   RunPart.fuse(RunPart a, RunPart b)
-    : travel = a.travel,
+    : _own = a.travel,
       effect = b.travel,
       merged = true,
+      gifts = [...a.gifts, ...b.gifts],
+      myth = a.myth || b.myth,
+      twin = a.myth || b.myth,
       legend = RunLegend.of(a.travel, b.travel) {
     mods
       ..addAll(a.mods)
@@ -118,15 +115,31 @@ class RunPart {
   }
 
   static const slots = 2;
-  final RunKind travel, effect;
+  final RunKind _own, effect;
   final bool merged;
+
+  /// From the grade it has in the hangar: changes that take no place, and
+  /// whether it still flies its own way once it is fused ([twin]).
+  final List<RunMod> gifts;
+  final bool myth, twin;
+  bool _other = false;
+  RunKind get travel => _other ? effect : _own;
+
+  /// Runs [go] with the way of travelling the part would have lost.
+  void other(void Function() go) {
+    _other = true;
+    go();
+    _other = false;
+  }
+
   final RunLegend? legend;
   final mods = <RunMod>[];
   double wait = .4, show = 1.5;
   int volley = 0;
 
-  int count(RunMod m) => mods.where((e) => e == m).length;
-  bool has(RunMod m) => mods.contains(m);
+  int count(RunMod m) =>
+      mods.where((e) => e == m).length + gifts.where((e) => e == m).length;
+  bool has(RunMod m) => mods.contains(m) || gifts.contains(m);
   bool get full => merged || mods.length >= slots;
   bool get ready => !merged && mods.length >= slots;
   String get title =>
@@ -143,6 +156,9 @@ class RunDeck {
   final parts = <RunPart>[];
   final habits = <CatHabit>[];
   int kibble = 0, redraws = 0, hands = 0, fused = 0;
+
+  /// Hands that cost nothing, and habits the cat already had at the start.
+  int free = 0, brought = 0;
   double kibbleRest = 0;
 
   /// The wave whose cards have been dealt, and boxes still to be opened.
@@ -163,7 +179,7 @@ class RunDeck {
   double thrift = 1;
   int priced(int price) => (price * thrift).round();
 
-  int get redrawPrice => priced(redraw + redraws * redrawStep);
+  int get redrawPrice => free > 0 ? 0 : priced(redraw + redraws * redrawStep);
   bool get canRedraw => kibble >= redrawPrice;
   bool has(CatHabit h) => habits.contains(h);
   bool uses(RunKind k) => parts.any((p) => p.travel == k || p.effect == k);
@@ -279,15 +295,11 @@ class SnackCard extends RunCard {
 }
 
 extension RunDealing on GameEngine {
-  /// The parts that can join this flight: a bay part only if it hangs in its
-  /// bay in the hangar.
+  /// The parts that can still join this flight.
   List<RunKind> get joinable => [
     for (final k in RunKind.values)
-      if (!deck!.uses(k) && (k.bay == null || _bayHolds(k))) k,
+      if (!deck!.uses(k)) k,
   ];
-
-  bool _bayHolds(RunKind k) =>
-      moduleLoadout?.parts[k.bay]?.partId == k.source.split(':').last;
 
   void dealHand({Set<String> exclude = const {}}) {
     final d = deck!;
@@ -303,12 +315,13 @@ extension RunDealing on GameEngine {
 
     // what hangs in the hangar comes back first
     if (d.parts.isEmpty) {
-      joins.sort((a, b) => (a.bay == null ? 1 : 0) - (b.bay == null ? 1 : 0));
+      int late(RunKind k) => bayOf(k) == null ? 1 : 0;
+      joins.sort((a, b) => late(a) - late(b));
       for (final k in joins) {
-        add(JoinCard(k));
+        add(joinCard(k));
       }
       for (final k in joins) {
-        add(JoinCard(k), again: true);
+        add(joinCard(k), again: true);
       }
     } else {
       final pair = d.pair;
@@ -326,17 +339,17 @@ extension RunDealing on GameEngine {
                 ModCard(p.travel, m): (p.mods.isEmpty ? 1.0 : 3.0) * .4,
       };
       final habits = [
-        if (d.habits.length < RunDeck.habitLimit && !firstFlight)
+        if (d.habits.length < RunDeck.habitLimit + d.brought && !firstFlight)
           for (final h in CatHabit.values)
             if (!d.has(h)) HabitCard(h),
       ];
       final wantsPart = d.parts.length < 2;
-      if (wantsPart && joins.isNotEmpty) add(JoinCard(joins.first));
+      if (wantsPart && joins.isNotEmpty) add(joinCard(joins.first));
       final open = d.parts.where((p) => !p.full).length;
       final pool = <RunCard, double>{
         if (room)
           for (final k in joins)
-            JoinCard(k): (open == 0 ? 6 : 3.2) / joins.length,
+            joinCard(k): (open == 0 ? 6 : 3.2) / joins.length,
         for (final e in mods.entries) e.key: e.value * 9 / mods.length,
         for (final h in habits) h: 1.5 / habits.length,
       };
@@ -434,8 +447,12 @@ extension RunDealing on GameEngine {
       return false;
     }
     final old = choices.map((c) => c.id).toSet();
-    d.kibble -= d.redrawPrice;
-    d.redraws++;
+    if (d.free > 0) {
+      d.free--;
+    } else {
+      d.kibble -= d.redrawPrice;
+      d.redraws++;
+    }
     dealHand(exclude: old);
     return true;
   }
@@ -447,17 +464,17 @@ extension RunDealing on GameEngine {
     if (d == null || card == null) return false;
     switch (card) {
       case JoinCard(:final kind):
-        d.parts.add(RunPart(kind));
-        _beginMerge(kind.bay ?? 'seat', name: kind.title);
+        d.parts.add(newPart(kind));
+        _beginMerge(bayOf(kind) ?? 'seat', name: kind.title);
       case RareCard(:final kind, :final mods):
         var part = d.parts
             .where((p) => !p.merged && p.travel == kind)
             .firstOrNull;
         final fresh = part == null;
-        if (part == null) d.parts.add(part = RunPart(kind));
+        if (part == null) d.parts.add(part = newPart(kind));
         part.mods.addAll(mods.take(RunPart.slots - part.mods.length));
         _beginMerge(
-          fresh ? kind.bay ?? 'seat' : 'seat',
+          fresh ? bayOf(kind) ?? 'seat' : 'seat',
           name: fresh ? kind.title : '',
         );
       case ModCard(:final kind, :final mod):
@@ -522,7 +539,8 @@ extension RunDealing on GameEngine {
   void _gainKibble(double worth) {
     final d = deck;
     if (d == null) return;
-    d.kibbleRest += worth * (denPays ? 3 : 1);
+    d.kibbleRest +=
+        worth * (denPays ? 3 : 1) * (1 + .2 * growth.perk(KitPerk.sniff));
     final whole = d.kibbleRest.floor();
     d.kibble += whole;
     d.kibbleRest -= whole;

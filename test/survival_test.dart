@@ -173,7 +173,7 @@ void main() {
       training: false,
       runId: 'clear',
     );
-    expect(p.inventory.length, 8);
+    expect(p.lastFinds, hasLength(2));
     p.grantItem(0);
     p.grantItem(0);
     expect(p.mergeGear(0), isTrue);

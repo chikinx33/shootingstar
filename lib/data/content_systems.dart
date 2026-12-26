@@ -21,9 +21,7 @@ mixin ContentSystems {
   DailyChallengeBook dailyChallenge = DailyChallengeBook();
   AdvancedEquipment advancedEquipment = AdvancedEquipment();
   PetBond petBond = PetBond();
-  Set<int> get presetProtectedGearIds;
   Set<int> get protectedGearIds => {
-    ...presetProtectedGearIds,
     for (final g in inventory)
       if (advancedEquipment.isProtected(g.id)) g.id,
   };
@@ -36,7 +34,7 @@ mixin ContentSystems {
     6,
     0,
   ); // Unspent v2 parts, converted explicitly.
-  int nextItemId = 7, gearKeys = 1, techKeys = 1, petEggs = 1, petFood = 30;
+  int nextItemId = 7, gearKeys = 2, petEggs = 1, petFood = 30;
   int supplySerial = 0, petSerial = 1, techSerial = 0, dropSerial = 0;
   // v12.17: nine chick kinds; level 0 = not rescued yet
   List<int> petLevels = [1, ...List.filled(petNames.length - 1, 0)],
@@ -84,19 +82,6 @@ mixin ContentSystems {
   String lastLoot = '';
   int salvageSeconds = 0;
   bool starterTechUnlocked = false, starterTechClaimed = false;
-  bool claimStarterTech(int id) {
-    if (!starterTechUnlocked || starterTechClaimed || id < 0 || id >= 8) {
-      return false;
-    }
-    techStock[id][2]++;
-    starterTechClaimed = true;
-    if (equippedTech.where((t) => (t < 4) == (id < 4)).length < 3) {
-      equippedTech.add(id);
-    }
-    contentChanged();
-    return true;
-  }
-
   GearItem? item(int id) {
     for (final value in inventory) {
       if (value.id == id) return value;
@@ -231,7 +216,7 @@ mixin ContentSystems {
             target: g,
             inventory: inventory,
             equipped: equippedGear,
-            protectedIds: presetProtectedGearIds,
+            protectedIds: const {},
           );
   }
 
@@ -244,7 +229,7 @@ mixin ContentSystems {
             target: g,
             inventory: inventory,
             equipped: equippedGear,
-            protectedIds: presetProtectedGearIds,
+            protectedIds: const {},
             materialIds: materialIds,
             credits: credits,
             plans: blueprints,
@@ -441,42 +426,6 @@ mixin ContentSystems {
     return -1;
   }
 
-  bool openTechSupply() {
-    if (techKeys < 1) return false;
-    final id = techSerial++ % 8;
-    techKeys--;
-    techStock[id][0]++;
-    lastLoot = '${techNames[id]} 획득';
-    contentChanged();
-    return true;
-  }
-
-  bool equipTech(int id) {
-    if (techRank(id) < 0) return false;
-    if (equippedTech.contains(id)) {
-      equippedTech.remove(id);
-    } else {
-      if (equippedTech.where((t) => (t < 4) == (id < 4)).length >= 3) {
-        return false;
-      }
-      equippedTech.add(id);
-    }
-    contentChanged();
-    return true;
-  }
-
-  bool mergeTech(int id, int rank) {
-    refreshContentClock(DateTime.now());
-    if (id < 0 || id >= 8 || rank < 0 || rank >= 5 || techStock[id][rank] < 3) {
-      return false;
-    }
-    techStock[id][rank] -= 3;
-    techStock[id][rank + 1]++;
-    dailyUpgrades++;
-    contentChanged();
-    return true;
-  }
-
   /// A rescue ticket (펫 구조권, from missions and the shop) brings home the
   /// next chick kind not yet owned; once all nine are home it becomes a
   /// gene (promotion shard) for the kinds in turn.
@@ -605,7 +554,6 @@ mixin ContentSystems {
     blueprints = (blueprints + reward.plans).clamp(0, 999999);
     petFood = (petFood + reward.food).clamp(0, 999999);
     gearKeys = (gearKeys + reward.gearKeys).clamp(0, 99999);
-    techKeys = (techKeys + reward.techKeys).clamp(0, 99999);
     petEggs = (petEggs + reward.eggs).clamp(0, 99999);
     collections.keys = (collections.keys + reward.collectionKeys).clamp(
       0,
@@ -676,8 +624,7 @@ mixin ContentSystems {
     credits: 50 + tier * 10,
     plans: 1,
     food: 10,
-    gearKeys: tier % 2 == 0 ? 1 : 0,
-    techKeys: tier % 3 == 0 ? 1 : 0,
+    gearKeys: tier % 2 == 0 || tier % 3 == 0 ? 1 : 0,
     eggs: tier % 5 == 0 ? 1 : 0,
   );
   void _deliver(RewardMail r) {
@@ -685,7 +632,6 @@ mixin ContentSystems {
     blueprints += r.plans;
     petFood += r.food;
     gearKeys += r.gearKeys;
-    techKeys += r.techKeys;
     petEggs += r.eggs;
     r.claimed = true;
   }
@@ -736,8 +682,7 @@ mixin ContentSystems {
     seasonXp += 50;
     credits += 50;
     petFood += 10;
-    if (id == 0) gearKeys++;
-    if (id == 1) techKeys++;
+    if (id < 2) gearKeys++;
     if (id == 2) petEggs++;
     contentChanged();
     return true;
@@ -766,14 +711,12 @@ mixin ContentSystems {
       'food' => 60,
       'plans' => 100,
       'gear' => 180,
-      'tech' => 180,
       'egg' => 200,
       _ => 0,
     };
     if (cost == 0 ||
         credits < cost ||
-        (!developerMode && (shopCounts[kind] ?? 0) >= 3) ||
-        (kind == 'gear' && inventory.length >= 240)) {
+        (!developerMode && (shopCounts[kind] ?? 0) >= 3)) {
       return false;
     }
     credits -= cost;
@@ -785,8 +728,6 @@ mixin ContentSystems {
         blueprints += 3;
       case 'gear':
         gearKeys++;
-      case 'tech':
-        techKeys++;
       case 'egg':
         petEggs++;
     }
@@ -833,19 +774,14 @@ mixin ContentSystems {
         (victory ? 50 : 0);
     petFood += caches * 10;
     blueprints += caches;
-    for (int n = 0; n < caches; n++) {
-      final dropped = grantItem((dropSerial++) % 12);
-      if (dropped == null) gearKeys++;
-      techStock[(techSerial++) % 8][0]++;
-    }
     if (victory) {
       gearKeys++;
       petEggs++;
     }
     lastLoot = caches > 0
-        ? '회수 보급 $caches개 · 장비/테크 각 $caches · 별가루 $caches · 먹이 ${caches * 10}'
+        ? '회수 보급 $caches개 · 별가루 $caches · 먹이 ${caches * 10}'
         : '회수 진행 $salvageSeconds / 120초 · 다음 출격으로 이어집니다';
-    if (victory) lastLoot += ' · 장비권 1 · 펫권 1';
+    if (victory) lastLoot += ' · 상자 열쇠 1 · 펫권 1';
     if (guildToken.isNotEmpty && guildReports.length < 30) {
       guildReports.add({'runId': runId, 'kills': kills, 'seconds': seconds});
     }
@@ -885,7 +821,6 @@ mixin ContentSystems {
     'nextItemId': nextItemId,
     'legacyParts': gearCopies,
     'gearKeys': gearKeys,
-    'techKeys': techKeys,
     'petEggs': petEggs,
     'petFood': petFood,
     'dropSerial': dropSerial,
@@ -999,8 +934,10 @@ mixin ContentSystems {
       equippedGear[slot] = candidate.id;
     }
     gearCopies = ints('legacyParts', 6, 9999, List.filled(6, 0));
-    gearKeys = boundedInt(v['gearKeys'], 1, 99999);
-    techKeys = boundedInt(v['techKeys'], 1, 99999);
+    // the keys of the tech boxes open the same box now
+    gearKeys =
+        boundedInt(v['gearKeys'], 2, 99999) +
+        boundedInt(v['techKeys'], 0, 99999);
     petEggs = boundedInt(v['petEggs'], 1, 99999);
     petFood = boundedInt(v['petFood'], 30, 999999);
     supplySerial = boundedInt(v['supplySerial'], 0, 9999999);

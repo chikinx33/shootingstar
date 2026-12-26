@@ -130,8 +130,10 @@ def _(s):
 
 @icon('menu_v13/gear_ticket')
 def _(s):
-    ticket(s, 'l', 'S', 'a')
-    s.win(-2, .5, '_T_T_T_ TTTTTTT _TKKKT_ TTKTKTT _TKKKT_ TTTTTTT _T_T_T_')
+    s.part(s.box(-1, 0, 2, 9), 'T', (s.X > 0, 't'))
+    s.part(s.box(2, 6, 6, 9) | s.box(2, 2, 5, 4), 'T', (s.Y > 7, 't'))
+    s.part(s.ell(.5, -4, 6), 'T', ((s.X + s.Y) < -7, '2'), ((s.X + s.Y) > 1, 't'))
+    paw(s, .5, -4, 'd')
 
 
 @icon('icons_v14/explore_ticket')

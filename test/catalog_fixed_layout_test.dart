@@ -10,6 +10,7 @@ import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/collection_screen.dart';
 import 'package:shootingstar/ui/components.dart';
+import 'package:shootingstar/ui/part_box.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 
 import 'ui_actions.dart';
@@ -121,7 +122,7 @@ void main() {
         expect(jsonEncode(p.exportProgress()), unchanged);
         await mount(Scaffold(body: SupplyShop(profile: p)));
         final heading = tester.getRect(find.text('고양이 상점'));
-        await tester.drag(find.byType(ListView), const Offset(0, -240));
+        await tester.drag(find.byType(PartBoxShelf), const Offset(0, -240));
         await settleScreen(tester);
         expect(tester.getRect(find.text('고양이 상점')), heading);
         await tapUi(tester, find.text('교환'));

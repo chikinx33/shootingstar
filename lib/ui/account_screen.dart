@@ -134,7 +134,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   String summary(dynamic value) => value is Map
-      ? '출격 ${value['runs'] ?? 0}회 · ${value['credits'] ?? 0} 츄르 · 장비 ${(value['content']?['inventory'] as List?)?.length ?? 0}개'
+      ? '출격 ${value['runs'] ?? 0}회 · ${value['credits'] ?? 0} 츄르 · 캣타워 ${value['kit']?['tower'] ?? 0}칸'
       : '저장 없음';
   InputDecoration fieldLabel(String label, {String? hint, String? help}) =>
       InputDecoration(
@@ -465,7 +465,7 @@ class _AccountScreenState extends State<AccountScreen> {
     children: online.signedIn
         ? const [
             InfoText(
-              '장비·펫·테크·시즌·우편의 영구 진행을 동기화합니다. 중단한 전투는 같은 기기에서만 이어갑니다. 미완료 출격을 정산하거나 포기한 뒤 다른 기기를 사용하세요.',
+              '부품·캣타워·펫·시즌·우편의 영구 진행을 동기화합니다. 중단한 전투는 같은 기기에서만 이어갑니다. 미완료 출격을 정산하거나 포기한 뒤 다른 기기를 사용하세요.',
             ),
           ]
         : [

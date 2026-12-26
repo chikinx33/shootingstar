@@ -23,7 +23,6 @@ import 'presentation_replay_screen.dart';
 import 'ship_part_editor_screen.dart';
 import '../game/presentation_replay.dart';
 import 'collection_screen.dart';
-import 'hangar_presets.dart';
 import 'hangar_screen.dart';
 import 'fleet_activity_screen.dart';
 import 'daily_challenge_screen.dart';
@@ -124,13 +123,12 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
       '펫 성장·각성',
       '아이템 직접 지급',
       '수집품',
-      '출격 편성',
     ],
     ['보급·무료 구매', '일일 순환 도전', '출석·임무·보상', '시즌·우편', '무기 진화 도감'],
   ];
   static const shortMenus = [
     ['무기·기체', '레벨·주포', '스킬·시너지', '보스·편대', '성능·연출', '연출 재현'],
-    ['격납고', '펫', '아이템 지급', '수집품', '편성'],
+    ['격납고', '펫', '아이템 지급', '수집품'],
     ['보급', '도전', '출석·보상', '시즌·우편', '진화 도감'],
   ];
   int group = 0, menu = 0, preset = 0, spec = 0, rank = 2, gearLevel = 0;
@@ -490,7 +488,7 @@ class _DeveloperTestScreenState extends State<DeveloperTestScreen> {
             ),
           ],
         ),
-        _ => HangarPresets(profile: p),
+        _ => const SizedBox.shrink(),
       };
     }
     return switch (menu) {

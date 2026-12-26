@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'ui_actions.dart';
 
 import 'package:flutter/material.dart';
@@ -6,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/tabs.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/data/cat_gear.dart';
+import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/daily_challenge.dart';
 import 'package:shootingstar/main.dart';
@@ -25,16 +27,12 @@ void main() {
     final capped = RewardSnapshot(p);
     expect(p.claimSignIn(), isTrue);
     expect(capped.earned(p).singleWhere((e) => e.name == '츄르').amount, 2);
-    p.techKeys = 1;
-    final tech = RewardSnapshot(p);
-    expect(p.openTechSupply(), isTrue);
-    expect(tech.earned(p).single.atlas, 'icons');
-    expect(tech.earned(p).single.amount, 1);
     p.gearKeys = 1;
-    final gear = RewardSnapshot(p);
-    expect(p.openGearSupply(), isTrue);
-    expect(gear.earned(p).single.index, p.inventory.last.spec);
-    expect(gear.earned(p).single.atlas, 'equipment');
+    final box = RewardSnapshot(p);
+    expect(p.openPartBox(math.Random(3)), hasLength(3));
+    final parts = box.earned(p);
+    expect(parts.every((e) => e.part != null), isTrue);
+    expect(parts.fold(0, (n, e) => n + e.amount), 3);
     p.petEggs = 1;
     // every kind rescued: a ticket turns into genes for Lumi (serial 0)
     for (var i = 0; i < p.petLevels.length; i++) {
@@ -138,11 +136,10 @@ void main() {
 
         // growing gear in the hangar leaves the legacy GearItem stock alone
         await mount(HangarPage(profile: p));
-        final nose = p.catGear.equippedIn(CatGearSlot.nose)!;
-        final cost = nose.upgradeChuru;
+        final cost = PartKit.price(p.kit.level(KitPlace.nose));
         await tap(find.byKey(const Key('hangar-slot-nose')));
         await tap(find.byKey(const Key('hangar-main')));
-        expect(nose.level, 2);
+        expect(p.kit.level(KitPlace.nose), 2);
         expect(p.credits, 5000 - cost);
         expect(p.inventory.map((g) => g.id).toList(), inventoryIds);
 
@@ -224,7 +221,7 @@ void main() {
         final restored = await Profile.load();
         expect(restored.inventory.map((g) => g.id).toList(), inventoryIds);
         expect(restored.equippedGear, equipped);
-        expect(restored.catGear.equippedIn(CatGearSlot.nose)!.level, 2);
+        expect(restored.kit.level(KitPlace.nose), 2);
         expect(restored.petBond.favor[0], 60);
         expect(restored.petBond.awakening[0], 1);
         expect(restored.dailyChallenge.purchases[2], 1);

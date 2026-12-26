@@ -155,19 +155,17 @@ class RewardMail {
     this.plans = 0,
     this.food = 0,
     this.gearKeys = 0,
-    this.techKeys = 0,
     this.eggs = 0,
     this.claimed = false,
   });
   final String id, title;
-  final int credits, plans, food, gearKeys, techKeys, eggs;
+  final int credits, plans, food, gearKeys, eggs;
   bool claimed;
   String get summary => [
     if (credits > 0) '$credits 츄르',
     if (plans > 0) '별가루 $plans',
     if (food > 0) '먹이 $food',
-    if (gearKeys > 0) '장비 보급권 $gearKeys',
-    if (techKeys > 0) '테크 보급권 $techKeys',
+    if (gearKeys > 0) '상자 열쇠 $gearKeys',
     if (eggs > 0) '펫 구조권 $eggs',
   ].join(' · ');
   Map<String, dynamic> toJson() => {
@@ -177,7 +175,6 @@ class RewardMail {
     'plans': plans,
     'food': food,
     'gearKeys': gearKeys,
-    'techKeys': techKeys,
     'eggs': eggs,
     'claimed': claimed,
   };
@@ -194,8 +191,10 @@ class RewardMail {
       credits: boundedInt(v['credits'], 0, 999999),
       plans: boundedInt(v['plans'], 0, 9999),
       food: boundedInt(v['food'], 0, 99999),
-      gearKeys: boundedInt(v['gearKeys'], 0, 100),
-      techKeys: boundedInt(v['techKeys'], 0, 100),
+      // letters from before v15.10 may still hold keys for the tech boxes
+      gearKeys:
+          boundedInt(v['gearKeys'], 0, 100) +
+          boundedInt(v['techKeys'], 0, 100),
       eggs: boundedInt(v['eggs'], 0, 100),
       claimed: v['claimed'] == true,
     );

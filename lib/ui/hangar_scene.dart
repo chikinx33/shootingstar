@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import '../art/dot_screen.dart';
 import '../art/hangar_art.dart';
+import '../art/pixel_stage.dart';
 import '../art/ship_sprite_art.dart';
 import '../art/town_art.dart';
-import '../data/cat_gear.dart';
 import '../data/profile.dart';
 import 'game_theme.dart';
 
@@ -31,7 +31,7 @@ class HangarLayout {
     boxY = shelf - 15 - (long * 7).roundToDouble();
   }
 
-  static const button = 24.0, lid = 19.0, slot = 20.0, slotWide = 21.0;
+  static const button = 24.0, lid = 22.0, slot = 20.0, slotWide = 21.0;
   final Size size;
 
   /// [shelf]: top of the parts box; [slots]: top of the first slot.
@@ -83,7 +83,7 @@ class HangarPainter extends CustomPainter {
     required this.night,
   }) : hull = profile.selectedShip.clamp(0, 2),
        hidden = ShipSpriteArt.hiddenFor(profile.moduleLoadout),
-       sets = setsOf(profile),
+       sets = profile.craftLook,
        super(repaint: state.changes);
   final HangarState state;
   final HangarLayout layout;
@@ -99,35 +99,19 @@ class HangarPainter extends CustomPainter {
     'flame_l', 'flame_r', 'engine_l', 'engine_r', 'gun_l', 'gun_r', 'nose',
     'armor', 'canopy', 'shield', 'rear_gun',
   ];
-  static const _gear = {
-    'nose': 'nose',
-    'armor': 'armor',
-    'wing_l': 'wings',
-    'wing_r': 'wings',
-    'engine_l': 'engines',
-    'engine_r': 'engines',
-  };
-  static const _stock = ['sunshine', 'night', 'bloom'];
 
-  /// The picture of a layer; gear looks like the set it is from.
+  /// The picture of a layer; what can be changed looks like what it is.
   static String layerName(
     int hull,
     String id,
     Map<String, String> sets,
     int beat,
   ) {
-    if (_gear[id] case final slot?) {
-      final set = sets[slot] ?? '';
-      return '$hull-$id@${set.isEmpty ? _stock[hull] : set}';
+    if (PixelStage.placeOf[id] case final place?) {
+      return '$hull-$id@${sets[place] ?? PixelStage.stock(hull, place)}';
     }
     return id.startsWith('flame') ? '$hull-$id#${beat % 4}' : '$hull-$id';
   }
-
-  /// The set each fitted piece of gear belongs to.
-  static Map<String, String> setsOf(Profile p) => {
-    for (final s in CatGearSlot.values)
-      s.name: p.catGear.equippedIn(s)?.set ?? '',
-  };
 
   static final _sharp = Paint()
     ..filterQuality = FilterQuality.none

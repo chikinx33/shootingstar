@@ -4,8 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/cat_gear.dart';
-import '../data/ship_modules.dart';
 import 'dot_screen.dart';
 import 'town_art.dart';
 
@@ -74,19 +72,6 @@ abstract final class HangarArt {
   static Size? size(String name) {
     final at = _props[name];
     return at == null ? null : Size(at[2], at[3]);
-  }
-
-  /// The picture of a piece, 27 by 20 dots at most (small: 18 by 13).
-  static String gear(CatGearItem item, {bool small = false}) =>
-      '${small ? 'small' : 'big'}-${item.slot.name}-${item.set}';
-  static String part(ModulePart part, {bool small = false}) {
-    final kind = switch (part.category) {
-      PartCategory.missile => 'missile',
-      PartCategory.support => part.id,
-      _ when part.id == 'mortar_cat' => 'mortar',
-      _ => 'gun',
-    };
-    return '${small ? 'small' : 'big'}-$kind';
   }
 }
 

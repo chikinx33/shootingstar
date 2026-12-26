@@ -5,13 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/tabs.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/data/hangar_preset.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/survival_skills.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/components.dart';
 import 'package:shootingstar/ui/evolution_codex.dart';
-import 'package:shootingstar/ui/hangar_presets.dart';
 import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
 
@@ -108,58 +106,6 @@ void main() {
       await tester.tap(action('비행 준비 완료'));
       await settle();
       expect(completed, 1);
-
-      // 2. Saved sortie presets: empty slot, save name, filled slot, apply.
-      await mount(HangarPresets(profile: p));
-      await tester.tap(find.byType(GameItemSlot).first);
-      await settle();
-      onePage('출격 편성(빈 슬롯)', [find.byKey(const Key('preset-save-0'))]);
-      await tester.tap(find.byKey(const Key('preset-save-0')));
-      await settle();
-      onePage('편성 저장', [action('저장'), action('취소')]);
-      await tester.tap(action('저장'));
-      await settle();
-      await tester.pump(const Duration(seconds: 5));
-      await settle();
-      expect(p.hangarPresets[0], isNotNull);
-      // A long worst-case summary: extra tech/pets and a missing item.
-      final saved = p.hangarPresets[0]!;
-      p.hangarPresets[0] = HangarPreset(
-        name: '가장 긴 이름의 출격 구성 예시 24자',
-        aircraft: saved.aircraft,
-        ship: saved.ship,
-        pilot: saved.pilot,
-        armament: saved.armament,
-        equipment: saved.equipment,
-        gearIds: [...saved.gearIds, 999999],
-        techIds: const [0, 1, 2],
-        pet: 0,
-        assistPets: const [1, 2],
-      );
-      p.contentChanged();
-      await settle();
-      onePage('출격 편성(저장 슬롯)', [
-        find.byKey(const Key('preset-save-0')),
-        find.byKey(const Key('preset-load-0')),
-        action('이름 변경'),
-        action('삭제'),
-        action('편성 자세히'),
-      ]);
-      await tester.tap(action('편성 자세히'));
-      await settle();
-      onePage('편성 자세히');
-      await close();
-      await tester.tap(find.byKey(const Key('preset-load-0')));
-      await settle();
-      onePage('편성 적용', [action('적용 취소'), action('이 구성 적용')]);
-      await tester.tap(action('적용 취소'));
-      await settle();
-      await tester.tap(find.byKey(const Key('preset-save-0')));
-      await settle();
-      onePage('편성 교체', [action('저장'), action('취소')]);
-      await tester.tap(action('취소'));
-      await settle();
-      await close();
 
       // 3. Weapon evolution and support skill details, every entry.
       await mount(const Scaffold(body: EvolutionCodex()));

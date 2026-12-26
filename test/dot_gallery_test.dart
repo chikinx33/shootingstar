@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,6 +11,7 @@ import 'package:shootingstar/art/dot_screen.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
+import 'package:shootingstar/l10n/app_language.dart';
 import 'package:shootingstar/ui/account_screen.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
@@ -26,7 +28,11 @@ import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/settings_screen.dart';
+import 'package:shootingstar/data/part_kit.dart';
+import 'package:shootingstar/ui/cat_tower_screen.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
+import 'package:shootingstar/ui/part_box.dart';
+import 'package:shootingstar/ui/survival_meta.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
@@ -38,14 +44,19 @@ void main() {
   DotTestBinding();
   final shots = Platform.environment['PIXEL_SHOTS'];
   final only = Platform.environment['PIXEL_ONLY']?.split(',');
+  // another phone: PIXEL_TALL=639
+  final tall = double.parse(Platform.environment['PIXEL_TALL'] ?? '780');
 
   testWidgets('screens, popups and the battle lie on whole dots', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.physicalSize = Size(1080, tall * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
+    if (Platform.environment['PIXEL_LANG'] case final code?) {
+      await AppLanguage.instance.select(code);
+    }
     final font = FontLoader('Mulmaru')
       ..addFont(rootBundle.load('assets/fonts/Mulmaru.ttf'));
     late Profile p;
@@ -60,6 +71,17 @@ void main() {
       p.clearedStages.add(i);
       p.cycleClears.add(i);
     }
+    // a box that has been rummaged in for a while
+    for (final (id, n) in const [
+      ('nose:sunshine@0', 2), ('vulcan@1', 3), ('laser@2', 1), ('fish@0', 1), //
+      ('wings:bloom@1', 2), ('paw@3', 1), ('shield@0', 4), ('zap@0', 2),
+      ('engines:night@2', 3), ('yarn@1', 1), ('crescent@4', 1),
+    ]) {
+      p.kit.add(KitPiece.of(id)!, n);
+    }
+    p.kit
+      ..tower = 7
+      ..levels[KitPlace.nose] = 4;
     await tester.pumpWidget(
       RepaintBoundary(
         key: const Key('shot'),
@@ -127,6 +149,30 @@ void main() {
 
     await page('houses', () => CampaignSelector(profile: p));
     await page('gear', () => HangarPage(profile: p));
+    await page('tower', () => CatTowerScreen(profile: p, onChallenge: () {}));
+    await page(
+      'challenge',
+      () => ChallengePage(profile: p, onChallenge: (_) {}),
+    );
+    await page('box', () => SupplyShop(profile: p));
+    await page(
+      'box-open',
+      () => PartBoxShow(
+        found: [
+          for (final id in const ['nose:night@0', 'laser@1', 'paw@3'])
+            KitPiece.of(id)!,
+        ],
+      ),
+    );
+    await page(
+      'box-open-10',
+      () => PartBoxShow(
+        found: () {
+          final kit = PartKit.starter(), rng = math.Random(5);
+          return [for (var i = 0; i < 10; i++) ...kit.open(rng)];
+        }(),
+      ),
+    );
     await page('chicks', () => ContentHub(profile: p, initialPage: 2));
     await page('craft', () => ContentHub(profile: p, initialPage: 3));
     await page('hangar', () => ShipHangar(profile: p));
@@ -188,6 +234,20 @@ void main() {
       find.byKey(const Key('hangar-slot-nose')),
       find.byKey(const Key('hangar-side')),
     ]);
+    await tapped('gear-spare', () => HangarPage(profile: p), [
+      find.byKey(const ValueKey('hangar-piece-engines:night@2')),
+    ]);
+    await tapped('gear-place', () => HangarPage(profile: p), [
+      find.byKey(const Key('hangar-slot-W1')),
+    ]);
+    await tapped('power', () => HangarPage(profile: p), [
+      find.byKey(const Key('hangar-power')),
+    ]);
+    await tapped(
+      'tower-all',
+      () => CatTowerScreen(profile: p, onChallenge: () {}),
+      [find.byKey(const Key('tower-sign'))],
+    );
     await tapped('weapon-popup', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-slot-W1')),
       find.byKey(const Key('hangar-side')),
@@ -254,7 +314,7 @@ void main() {
       ('cards2', 3, false, 40.0, 'cards'),
       ('cards3', 3, false, 85.0, 'cards'),
       ('boss', 4, false, 0.0, 'boss'),
-      ('win', 0, false, 0.0, 'win'),
+      ('win', 6, false, 0.0, 'win'),
       ('lose', 0, false, 0.0, 'lose'),
     ]) {
       if (!wanted(name)) continue;
@@ -272,6 +332,7 @@ void main() {
         challenge: night,
         chickRoster: const [ChickLoadout(0), ChickLoadout(3)],
         seed: 31,
+        growth: RunGrowth.of(p.kit),
       )..viewportHeight = 820;
       void run(bool Function() until, double limit) {
         for (var t = 0.0; t < limit && !until(); t += 1 / 60) {
@@ -292,7 +353,7 @@ void main() {
           run(() => g.enemies.any((e) => e.kind == 3), 400);
           run(() => false, 6);
         case 'win' || 'lose':
-          run(() => false, 5);
+          run(() => false, 32);
           g
             ..kills = 48
             ..finished = true

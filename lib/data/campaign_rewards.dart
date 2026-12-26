@@ -26,14 +26,14 @@ class CampaignRewardBook {
   static const firstBossRewards = [
     FleetReward(credits: 40, plans: 2),
     FleetReward(gearKeys: 1, plans: 1),
-    FleetReward(techKeys: 1),
+    FleetReward(gearKeys: 1),
     FleetReward(plans: 4, food: 10),
     FleetReward(food: 25, eggs: 1),
     FleetReward(gearKeys: 1, plans: 3),
     FleetReward(credits: 80, plans: 2),
-    FleetReward(techKeys: 1, food: 15),
+    FleetReward(gearKeys: 1, food: 15),
     FleetReward(collectionKeys: 1, plans: 2),
-    FleetReward(gearKeys: 1, techKeys: 1, collectionKeys: 1),
+    FleetReward(gearKeys: 2, collectionKeys: 1),
   ];
   static FleetReward clearReward(int stage) => FleetReward(
     credits: 20 + stage ~/ 10 * 3 + stage % 10 * 2,
@@ -50,7 +50,6 @@ class CampaignRewardBook {
     plans: r.plans * n,
     food: r.food * n,
     gearKeys: r.gearKeys * n,
-    techKeys: r.techKeys * n,
     eggs: r.eggs * n,
     collectionKeys: r.collectionKeys * n,
   );

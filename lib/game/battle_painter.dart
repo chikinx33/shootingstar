@@ -1863,7 +1863,7 @@ class BattlePainter extends CustomPainter {
             ...ShipSpriteArt.hiddenFor(game.moduleLoadout),
             ...game.detachedLayers,
           },
-          assets: ShipSpriteArt.battleAssets,
+          look: ShipSpriteArt.look,
           opacity: opacity,
         );
         canvas.restore();
@@ -1958,7 +1958,7 @@ class BattlePainter extends CustomPainter {
           ...ShipSpriteArt.hiddenFor(game.moduleLoadout),
           ...game.detachedLayers,
         },
-        assets: ShipSpriteArt.battleAssets,
+        look: ShipSpriteArt.look,
         attach: game.mergingPart == null
             ? null
             : (id) => game.mergingLayers.contains(id) ? game.mergeAttach : 1,

@@ -7,17 +7,15 @@ class FleetReward {
     this.plans = 0,
     this.food = 0,
     this.gearKeys = 0,
-    this.techKeys = 0,
     this.eggs = 0,
     this.collectionKeys = 0,
   });
-  final int credits, plans, food, gearKeys, techKeys, eggs, collectionKeys;
+  final int credits, plans, food, gearKeys, eggs, collectionKeys;
   String get summary => [
     if (credits > 0) '$credits 츄르',
     if (plans > 0) '별가루 $plans',
     if (food > 0) '먹이 $food',
-    if (gearKeys > 0) '장비권 $gearKeys',
-    if (techKeys > 0) '테크권 $techKeys',
+    if (gearKeys > 0) '상자 열쇠 $gearKeys',
     if (eggs > 0) '펫 구조권 $eggs',
     if (collectionKeys > 0) '수집품 보급권 $collectionKeys',
   ].join(' · ');
@@ -44,7 +42,7 @@ class FleetJournal {
     FleetReward(credits: 30, collectionKeys: 1),
     FleetReward(plans: 2, food: 10),
     FleetReward(gearKeys: 1),
-    FleetReward(techKeys: 1),
+    FleetReward(gearKeys: 1),
     FleetReward(collectionKeys: 1),
     FleetReward(credits: 50, eggs: 1),
     FleetReward(collectionKeys: 2, plans: 3),
@@ -213,7 +211,7 @@ class FleetJournal {
   static FleetReward chapterReward(int milestone) => switch (milestone) {
     0 => const FleetReward(credits: 40, plans: 1),
     1 => const FleetReward(collectionKeys: 1, food: 10),
-    _ => const FleetReward(collectionKeys: 1, techKeys: 1),
+    _ => const FleetReward(collectionKeys: 1, gearKeys: 1),
   };
   FleetReward? claimChapter(
     int stage,

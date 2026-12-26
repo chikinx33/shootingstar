@@ -8,10 +8,10 @@ import '../art/dot_screen.dart';
 import '../art/game_icons.dart';
 import '../art/hangar_art.dart';
 import '../art/ship_sprite_art.dart';
-import '../data/cat_gear.dart';
+import '../data/cat_tower.dart';
 import '../data/content.dart';
+import '../data/part_kit.dart';
 import '../data/profile.dart';
-import '../data/ship_modules.dart';
 import '../l10n/app_language.dart';
 import '../services/audio_director.dart';
 import 'arcade_home_widgets.dart' show CurrencyArt;
@@ -21,56 +21,14 @@ import 'game_theme.dart';
 import 'hangar_scene.dart';
 import 'item_info_card.dart' show StatIcons;
 import 'kraft.dart';
+import 'merge_show.dart';
+import 'part_tile.dart';
 import 'ship_hangar.dart';
-
-/// A place on the craft: four take equipment, four take weapons.
-class HangarSlot {
-  const HangarSlot.gear(this.gear) : mount = null;
-  const HangarSlot.weapon(this.mount) : gear = null;
-  final CatGearSlot? gear;
-  final String? mount;
-
-  static const all = [
-    HangarSlot.gear(CatGearSlot.nose),
-    HangarSlot.gear(CatGearSlot.armor),
-    HangarSlot.gear(CatGearSlot.wings),
-    HangarSlot.gear(CatGearSlot.engines),
-    HangarSlot.weapon('W1'),
-    HangarSlot.weapon('W2'),
-    HangarSlot.weapon('W3'),
-    HangarSlot.weapon('S1'),
-  ];
-
-  String get id => gear?.name ?? mount!;
-  String get name =>
-      gear != null ? catGearSlotNames[gear]! : mountProfile(mount!).name;
-
-  bool takes(HangarPiece piece) => gear != null
-      ? piece.gear?.slot == gear
-      : piece.part != null && mountAccepts(mount!, piece.part!.definition);
-}
-
-/// An owned piece of equipment or an owned weapon part.
-class HangarPiece {
-  const HangarPiece.gear(CatGearItem this.gear) : part = null;
-  const HangarPiece.part(OwnedModulePart this.part) : gear = null;
-  final CatGearItem? gear;
-  final OwnedModulePart? part;
-
-  String get id => gear != null ? 'g${gear!.id}' : 'p${part!.instanceId}';
-  int get level => gear?.level ?? part!.level;
-  int get maxLevel => gear?.maxLevel ?? 40;
-  int get rarity => gear?.rarity ?? -1;
-  String get name => gear?.name ?? part!.definition.name;
-  Color get colour => rarity < 0 ? Kraft.plain : Kraft.rarity[rarity];
-  String picture({bool small = false}) => gear != null
-      ? HangarArt.gear(gear!, small: small)
-      : HangarArt.part(part!.definition, small: small);
-}
 
 /// 격납고: the craft on the roof, its eight places beside it and the box of
 /// spare parts below. One thing is picked at a time (the craft, a place or a
-/// spare part) and the big button does what that thing needs.
+/// spare part) and the big button does what that thing needs; with nothing
+/// picked it merges everything that can be merged.
 class HangarScreen extends StatefulWidget {
   const HangarScreen({
     super.key,
@@ -106,8 +64,8 @@ class _HangarScreenState extends State<HangarScreen>
 
   /// The picked place (null: the craft), which also sorts the box, and the
   /// picked spare part.
-  HangarSlot? _slot;
-  String? _spare;
+  KitPlace? _slot;
+  KitPiece? _spare;
   int _page = 0;
   late int _hull = p.selectedShip;
 
@@ -121,6 +79,22 @@ class _HangarScreenState extends State<HangarScreen>
   Offset _pushed = Offset.zero, _raw = Offset.zero;
   late final _state = HangarState(move: _move, beat: _beat, push: _push);
   final _pages = PageController();
+
+  /// Merging: three parts gather, slam together and what they made shows.
+  late final _gather = AnimationController(vsync: this)
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed && _scene != null) _slam();
+    });
+  late final _made = AnimationController(vsync: this)
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed && _scene != null) _after();
+    });
+  late HangarLayout _at;
+  MergeScene? _scene;
+
+  /// Whether everything is being merged, and how often it has slammed.
+  bool _all = false;
+  int _slams = 0;
   Timer? _clock;
   bool _live = false;
 
@@ -146,6 +120,8 @@ class _HangarScreenState extends State<HangarScreen>
     _clock?.cancel();
     _move.dispose();
     _home.dispose();
+    _gather.dispose();
+    _made.dispose();
     _beat.dispose();
     _push.dispose();
     _pages.dispose();
@@ -172,81 +148,164 @@ class _HangarScreenState extends State<HangarScreen>
   }
 
   // ------------------------------------------------------------ what is where
-  HangarPiece? _on(HangarSlot slot) {
-    if (slot.gear != null) {
-      final item = p.catGear.equippedIn(slot.gear!);
-      return item == null ? null : HangarPiece.gear(item);
+  PartKit get _kit => p.kit;
+  KitPiece _on(KitPlace place) => _kit.fitted[place]!;
+
+  /// The box, sorted by the picked place.
+  List<(KitPiece, int)> _spares() => _kit.pieces(_slot);
+
+  Offset _middleOf(HangarLayout at, KitPiece piece, {required bool fitted}) {
+    if (fitted) {
+      final i = piece.place.index;
+      return Offset(
+        (i < 4 ? 3 : 135 - 3 - HangarLayout.slotWide) +
+            HangarLayout.slotWide / 2,
+        at.slots + (i % 4) * (HangarLayout.slot + at.slotGap) + 7,
+      );
     }
-    final part = p.moduleLoadout.parts[slot.mount];
-    return part == null ? null : HangarPiece.part(part);
-  }
-
-  /// Everything that is not on the craft and fits it, the best first.
-  List<HangarPiece> _spares() {
-    final mounted = {
-      for (final part in p.moduleLoadout.parts.values) part.instanceId,
-    };
-    final out =
-        [
-              for (final i in p.catGear.items)
-                if (!p.catGear.isEquipped(i)) HangarPiece.gear(i),
-              for (final i in p.shipModules.owned.values)
-                if (!mounted.contains(i.instanceId)) HangarPiece.part(i),
-            ]
-            .where(
-              (i) => _slot == null
-                  ? HangarSlot.all.any((s) => s.takes(i))
-                  : _slot!.takes(i),
-            )
-            .toList();
-    out.sort((a, b) {
-      final r = b.rarity.compareTo(a.rarity);
-      return r != 0 ? r : b.level.compareTo(a.level);
-    });
-    return out;
-  }
-
-  /// Where [piece] would go: the picked place, an empty one, or the first.
-  HangarSlot _target(HangarPiece piece) {
-    if (_slot != null && _slot!.takes(piece)) return _slot!;
-    final fits = HangarSlot.all.where((s) => s.takes(piece)).toList();
-    return fits.where((s) => _on(s) == null).firstOrNull ?? fits.first;
+    final i = _spares().indexWhere((s) => s.$1 == piece);
+    // on another page, or not in the box yet: out of its middle
+    if (i < 0 || i ~/ 8 != _page) {
+      return Offset(67, at.shelf + HangarLayout.lid + at.cell);
+    }
+    return Offset(
+      5 + (i % 4) * 31.25 + 15.5,
+      at.shelf + HangarLayout.lid + (i % 8 ~/ 4 + .5) * at.cell,
+    );
   }
 
   // ---------------------------------------------------------------- actions
-  void _pick(HangarSlot? slot, {String? spare}) => setState(() {
-    if (slot?.id != _slot?.id) {
-      _page = 0;
-      if (_pages.hasClients) _pages.jumpToPage(0);
-    }
+  void _pick(KitPlace? slot, {KitPiece? spare}) => setState(() {
+    if (slot != _slot) _turnTo(0);
     _slot = slot;
     _spare = spare;
   });
 
-  void _attach(HangarPiece piece, [HangarSlot? to]) {
-    final slot = to ?? _target(piece);
-    final done = piece.gear != null
-        ? p.equipCatGear(piece.gear!.id)
-        : p.equipModule(slot.mount!, piece.part!.instanceId);
-    if (!done) {
-      AudioDirector.current?.play('error');
-      return;
-    }
-    _pick(slot);
-    _play(CraftMove.attach, slot.id);
+  void _turnTo(int page) {
+    _page = page;
+    if (_pages.hasClients) _pages.jumpToPage(page);
   }
 
-  void _grow(HangarPiece? piece) {
-    final done = piece == null
-        ? p.upgradeAirframe()
-        : piece.gear != null
-        ? p.upgradeCatGear(piece.gear!.id)
-        : p.upgradeModule(piece.part!.instanceId);
-    if (!done) {
+  void _attach(KitPiece piece) {
+    if (!p.fitPart(piece)) {
       AudioDirector.current?.play('error');
       return;
     }
-    if (_spare == null) _play(CraftMove.grow, _slot?.id ?? 'armor');
+    _pick(piece.place);
+    _play(CraftMove.attach, piece.place.id);
+  }
+
+  void _raise(KitPlace place) {
+    if (!p.raisePlace(place)) {
+      AudioDirector.current?.play('error');
+      return;
+    }
+    _play(CraftMove.grow, place.id);
+  }
+
+  // ---------------------------------------------------------------- merging
+  /// Merges [piece], or everything there is.
+  void _merge(HangarLayout at, [KitPiece? piece]) {
+    final what = piece ?? _kit.nextMerge;
+    if (what == null || _scene != null) return;
+    _all = piece == null;
+    _slams = 0;
+    if (!_live) {
+      final done = _all ? p.mergeParts() : [?p.mergePart(what)];
+      if (done.isNotEmpty) _settle(done.last);
+      return;
+    }
+    if (_all && _slot != null) _pick(null);
+    _start(at, what);
+  }
+
+  void _start(HangarLayout at, KitPiece piece) {
+    final on = _on(piece.place) == piece;
+    final box = _middleOf(at, piece, fitted: false);
+    setState(
+      () => _scene = MergeScene(
+        piece: piece,
+        from: [
+          on ? _middleOf(at, piece, fitted: true) : box,
+          box + const Offset(-4, 0),
+          box + const Offset(4, 0),
+        ],
+        middle: Offset(67, at.shelf - 52),
+        home: box,
+        dark: _slams > 0,
+      ),
+    );
+    AudioDirector.current?.play('pick');
+    _made.value = 0;
+    // the first one takes its time, a row of them goes faster and faster
+    _gather
+      ..duration = Duration(milliseconds: math.max(210, 620 - _slams * 130))
+      ..forward(from: 0);
+  }
+
+  void _slam() {
+    final scene = _scene!;
+    // the sixth takes all the rest along
+    final done = _all && _slams >= 5
+        ? p.mergeParts()
+        : [?p.mergePart(scene.piece)];
+    if (done.isEmpty) return _endShow();
+    _slams++;
+    final best = done.reduce((a, b) => b.made.grade >= a.made.grade ? b : a);
+    final last = !_all || _kit.nextMerge == null;
+    if (last && !best.fitted) {
+      final i = _spares().indexWhere((s) => s.$1 == best.made);
+      if (i >= 0) _turnTo(i ~/ 8);
+    }
+    HapticFeedback.mediumImpact();
+    setState(
+      () => _scene = MergeScene(
+        piece: best.from,
+        from: scene.from,
+        middle: scene.middle,
+        home: _middleOf(_at, best.made, fitted: best.fitted),
+        made: best,
+        last: last,
+      ),
+    );
+    _made
+      ..duration = Duration(
+        milliseconds: last ? (best.made.grade >= 2 ? 1900 : 1350) : 200,
+      )
+      ..forward(from: 0);
+  }
+
+  void _after() {
+    final scene = _scene!, next = scene.last ? null : _kit.nextMerge;
+    if (next == null) {
+      _settle(scene.made!);
+    } else {
+      _start(_at, next);
+    }
+  }
+
+  /// A touch: straight to what came out, or on with it.
+  void _hurry() {
+    final scene = _scene;
+    if (scene == null) return;
+    if (scene.made == null || !scene.last) {
+      _slams = 5;
+      if (scene.made == null) _gather.value = 1;
+    } else if (_made.value > .25 && _made.value < .84) {
+      _made.forward(from: .84);
+    }
+  }
+
+  void _endShow() => setState(() => _scene = null);
+
+  void _settle(KitMerge done) {
+    _scene = null;
+    if (done.fitted) {
+      _pick(done.made.place);
+      _play(CraftMove.attach, done.made.place.id);
+    } else {
+      _pick(_slot, spare: done.made);
+    }
   }
 
   Future<void> _changeShip() async {
@@ -294,11 +353,12 @@ class _HangarScreenState extends State<HangarScreen>
       animation: p,
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
-          final at = HangarLayout(box.biggest, widget.top);
+          final at = _at = HangarLayout(box.biggest, widget.top);
           final spares = _spares();
-          final spare = spares.where((s) => s.id == _spare).firstOrNull;
+          final spare = _spare != null && _kit.count(_spare!) > 0
+              ? _spare
+              : null;
           final on = _slot == null ? null : _on(_slot!);
-          final goal = spare == null ? null : _target(spare);
           return Stack(
             key: const Key('hangar'),
             clipBehavior: Clip.hardEdge,
@@ -324,7 +384,7 @@ class _HangarScreenState extends State<HangarScreen>
                 ),
                 child: _dock(at),
               ),
-              for (final (i, slot) in HangarSlot.all.indexed)
+              for (final (i, slot) in KitPlace.values.indexed)
                 Positioned.fromRect(
                   rect: at.box(
                     i < 4 ? 3 : 135 - 3 - HangarLayout.slotWide,
@@ -332,7 +392,7 @@ class _HangarScreenState extends State<HangarScreen>
                     HangarLayout.slotWide,
                     HangarLayout.slot,
                   ),
-                  child: _slotTile(slot, goal),
+                  child: _slotTile(slot, spare?.place),
                 ),
               Positioned.fromRect(
                 rect: at.box(at.powerX, at.shelf - 18, 43, 18),
@@ -352,8 +412,18 @@ class _HangarScreenState extends State<HangarScreen>
                 right: 8,
                 bottom: 8,
                 height: HangarLayout.button * Dots.cell,
-                child: _buttons(spare, on, spares.isEmpty),
+                child: _buttons(at, spare),
               ),
+              if (_scene case final scene?)
+                Positioned.fill(
+                  child: MergeShow(
+                    key: const Key('merge-show'),
+                    scene: scene,
+                    gather: _gather,
+                    made: _made,
+                    onTap: _hurry,
+                  ),
+                ),
             ],
           );
         },
@@ -363,28 +433,12 @@ class _HangarScreenState extends State<HangarScreen>
 
   /// The craft in its box: tap picks it, a finger shoves it about, and parts
   /// dropped anywhere round it are fitted.
-  Widget _dock(HangarLayout at) => DragTarget<HangarPiece>(
-    onAcceptWithDetails: (d) {
-      final box = context.findRenderObject()! as RenderBox;
-      final y = box.globalToLocal(d.offset).dy / Dots.cell;
-      final fits = HangarSlot.all.where((s) => s.takes(d.data)).toList();
-      // a gun goes to the wings or, dropped low, to the tail
-      _attach(
-        d.data,
-        fits.length < 2
-            ? fits.first
-            : y > at.craft.dy + 16
-            ? fits.last
-            : _target(d.data),
-      );
-    },
+  Widget _dock(HangarLayout at) => DragTarget<KitPiece>(
+    onAcceptWithDetails: (d) => _attach(d.data),
     builder: (context, over, _) => Center(
       child: Semantics(
         button: true,
-        label: message('{0} Lv.{1}', [
-          tr(ships[p.selectedShip].name),
-          p.moduleLoadout.airframeLevel,
-        ]),
+        label: tr(ships[p.selectedShip].name),
         excludeSemantics: true,
         onTap: audible(() => _pick(null)),
         child: GestureDetector(
@@ -407,9 +461,9 @@ class _HangarScreenState extends State<HangarScreen>
   );
 
   // ------------------------------------------------------------ the 8 places
-  Widget _slotTile(HangarSlot slot, HangarSlot? goal) {
+  Widget _slotTile(KitPlace slot, KitPlace? goal) {
     final piece = _on(slot);
-    final picked = _spare == null && _slot?.id == slot.id;
+    final picked = _spare == null && _slot == slot;
     void tap() {
       // a second tap on the same place looks at the whole craft again
       if (picked) {
@@ -423,13 +477,11 @@ class _HangarScreenState extends State<HangarScreen>
     return Semantics(
       button: true,
       selected: picked,
-      label: piece == null
-          ? message('{0} 비어 있음', [tr(slot.name)])
-          : message('{0} {1} Lv.{2}', [
-              tr(slot.name),
-              tr(piece.name),
-              piece.level,
-            ]),
+      label: message('{0} {1} Lv.{2}', [
+        tr(piece.gradeName),
+        tr(piece.kind.name),
+        _kit.level(slot),
+      ]),
       excludeSemantics: true,
       onTap: audible(tap),
       child: GestureDetector(
@@ -439,28 +491,24 @@ class _HangarScreenState extends State<HangarScreen>
         child: ValueListenableBuilder(
           valueListenable: _beat,
           builder: (context, beat, child) => CustomPaint(
-            painter: _TilePainter(
-              face: piece?.colour,
+            painter: PartTilePainter(
+              face: Kraft.rarity[piece.grade],
               picked: picked,
               // where the picked spare part would go
-              lit: goal?.id == slot.id && beat % 6 < 3,
+              lit: goal == slot && beat % 6 < 3,
               strip: true,
             ),
             child: child,
           ),
           child: Column(
             children: [
-              Expanded(
-                child: piece == null
-                    ? const SizedBox.expand()
-                    : HangarPicture(piece.picture(small: true)),
-              ),
+              Expanded(child: HangarPicture(piece.kind.picture(small: true))),
               SizedBox(
                 height: 7 * Dots.cell,
                 child: OverflowBox(
                   maxHeight: 24,
                   child: Text(
-                    piece == null ? '' : 'Lv.${piece.level}',
+                    'Lv.${_kit.level(slot)}',
                     maxLines: 1,
                     softWrap: false,
                     textAlign: TextAlign.center,
@@ -478,7 +526,7 @@ class _HangarScreenState extends State<HangarScreen>
   /// Fighting power, printed on the front of the box.
   Widget _power() => Semantics(
     button: true,
-    label: message('장비 전투력 {0}', [p.catGear.power]),
+    label: message('전투력 {0}', [_kit.power]),
     excludeSemantics: true,
     onTap: audible(_showPower),
     child: GestureDetector(
@@ -496,7 +544,7 @@ class _HangarScreenState extends State<HangarScreen>
             ),
             const SizedBox(width: 4),
             Text(
-              '${p.catGear.power}',
+              '${_kit.power}',
               textAlign: TextAlign.center,
               style: GameType.style(GameType.body, color: Kraft.ink),
             ),
@@ -509,9 +557,9 @@ class _HangarScreenState extends State<HangarScreen>
   // -------------------------------------------------------------- the box
   Widget _box(
     HangarLayout at,
-    List<HangarPiece> spares,
-    HangarPiece? spare,
-    HangarPiece? on,
+    List<(KitPiece, int)> spares,
+    KitPiece? spare,
+    KitPiece? on,
   ) {
     final pages = math.max(1, (spares.length / 8).ceil());
     final page = _page.clamp(0, pages - 1);
@@ -521,7 +569,7 @@ class _HangarScreenState extends State<HangarScreen>
           SizedBox(
             height: HangarLayout.lid * Dots.cell,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
               child: _lid(spare, on),
             ),
           ),
@@ -546,6 +594,7 @@ class _HangarScreenState extends State<HangarScreen>
                                   width: 31.25 * Dots.cell,
                                   height: at.cell * Dots.cell,
                                   child: _cell(
+                                    at,
                                     spares
                                         .skip(page * 8 + row * 4 + i)
                                         .firstOrNull,
@@ -608,35 +657,37 @@ class _HangarScreenState extends State<HangarScreen>
     );
   }
 
-  Widget _cell(HangarPiece? piece) {
-    if (piece == null) {
+  Widget _cell(HangarLayout at, (KitPiece, int)? stack) {
+    if (stack == null) {
       return const CustomPaint(
-        painter: _TilePainter(hollow: true),
+        painter: PartTilePainter(hollow: true),
         child: SizedBox.expand(),
       );
     }
-    final picked = piece.id == _spare;
-    final now = _on(_target(piece));
-    // the plain question while rummaging: is it better than what is on?
-    final better =
-        piece.gear != null &&
-        now?.gear != null &&
-        piece.gear!.value > now!.gear!.value;
-    final picture = HangarPicture(piece.picture());
+    final (piece, n) = stack;
+    final picked = piece == _spare;
+    // the plain questions while rummaging: is it better, can it be merged?
+    final better = piece.grade > _on(piece.place).grade;
+    final alike = n + (_on(piece.place) == piece ? 1 : 0);
+    void tap() => picked ? _showPiece(piece) : _pick(_slot, spare: piece);
     return Semantics(
       button: true,
       selected: picked,
-      label: message('{0} Lv.{1}', [tr(piece.name), piece.level]),
+      label: message('{0} {1} ×{2}', [
+        tr(piece.gradeName),
+        tr(piece.kind.name),
+        n,
+      ]),
       excludeSemantics: true,
-      onTap: audible(() => _pick(_slot, spare: piece.id)),
-      child: Draggable<HangarPiece>(
+      onTap: audible(tap),
+      child: Draggable<KitPiece>(
         data: piece,
         // sideways turns the page, up takes the part out of the box
         affinity: Axis.vertical,
         dragAnchorStrategy: pointerDragAnchorStrategy,
         onDragStarted: () {
           AudioDirector.current?.play('pick');
-          _pick(_slot, spare: piece.id);
+          _pick(_slot, spare: piece);
         },
         feedback: Transform.translate(
           offset: const Offset(-14 * Dots.cell, -30 * Dots.cell),
@@ -653,37 +704,49 @@ class _HangarScreenState extends State<HangarScreen>
                     cells: const Size(22, 26),
                   ),
                 ),
-                HangarPicture(piece.picture(), cells: const Size(28, 21)),
+                HangarPicture(piece.kind.picture(), cells: const Size(28, 21)),
               ],
             ),
           ),
         ),
         childWhenDragging: const CustomPaint(
-          painter: _TilePainter(hollow: true),
+          painter: PartTilePainter(hollow: true),
           child: SizedBox.expand(),
         ),
         child: GestureDetector(
           key: ValueKey('hangar-piece-${piece.id}'),
           behavior: HitTestBehavior.opaque,
-          onTap: audible(() => _pick(_slot, spare: piece.id), cue: 'select'),
-          child: CustomPaint(
-            painter: _TilePainter(face: piece.colour, picked: picked),
-            foregroundPainter: better ? const _BetterPainter() : null,
+          onTap: audible(tap, cue: 'select'),
+          child: ValueListenableBuilder(
+            valueListenable: _beat,
+            builder: (context, beat, child) => CustomPaint(
+              painter: PartTilePainter(
+                face: Kraft.rarity[piece.grade],
+                picked: picked,
+              ),
+              foregroundPainter: _MarksPainter(
+                better: better,
+                alike: piece.grade == PartKit.top ? 0 : math.min(3, alike),
+                wink: beat % 6 < 3,
+              ),
+              child: child,
+            ),
             child: Stack(
               children: [
-                Positioned.fill(child: picture),
-                Positioned(
-                  left: 6,
-                  bottom: 2,
-                  child: Text(
-                    'Lv.${piece.level}',
-                    textAlign: TextAlign.center,
-                    style: GameType.style(GameType.body, color: Kraft.white)
-                        .copyWith(
-                          shadows: GameType.rim(GameType.body, Kraft.dark),
-                        ),
+                Positioned.fill(child: HangarPicture(piece.kind.picture())),
+                if (n > 1)
+                  Positioned(
+                    left: 6,
+                    bottom: 2,
+                    child: Text(
+                      '×$n',
+                      textAlign: TextAlign.center,
+                      style: GameType.style(GameType.body, color: Kraft.white)
+                          .copyWith(
+                            shadows: GameType.rim(GameType.body, Kraft.dark),
+                          ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -693,17 +756,9 @@ class _HangarScreenState extends State<HangarScreen>
   }
 
   /// Written on the lid: what is picked, and what it does.
-  Widget _lid(HangarPiece? spare, HangarPiece? on) {
+  Widget _lid(KitPiece? spare, KitPiece? on) {
     final piece = spare ?? on;
     final snap = p.moduleLoadout;
-    final empty = _slot != null && piece == null;
-    final title = piece != null
-        ? piece.name
-        : empty
-        ? _slot!.name
-        : ships[p.selectedShip].name;
-    final level = piece?.level ?? snap.airframeLevel;
-    final was = spare == null ? null : _on(_target(spare));
     return Column(
       children: [
         Row(
@@ -711,7 +766,7 @@ class _HangarScreenState extends State<HangarScreen>
           children: [
             Flexible(
               child: Text(
-                tr(title),
+                tr(piece?.kind.name ?? ships[p.selectedShip].name),
                 key: const Key('hangar-picked'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -719,10 +774,10 @@ class _HangarScreenState extends State<HangarScreen>
                 style: GameType.style(GameType.body, color: Kraft.ink),
               ),
             ),
-            if (!empty) ...[
+            if (piece != null) ...[
               const SizedBox(width: 8),
               Text(
-                'Lv.$level',
+                tr(piece.gradeName),
                 textAlign: TextAlign.center,
                 style: GameType.style(GameType.body, color: Kraft.cheeseLip),
               ),
@@ -735,39 +790,37 @@ class _HangarScreenState extends State<HangarScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (empty)
-                  _word('비었다냥!')
-                else if (piece == null) ...[
+                if (piece == null) ...[
                   _stat('메인건', tr(snap.signatureName)),
                   const SizedBox(width: 12),
                   _stat('궁극기', tr(snap.ultimateName)),
-                ] else
-                  for (final (i, s) in hangarStats(
-                    piece,
-                    _target(piece),
-                  ).indexed) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    _stat(
-                      s.$1,
-                      s.$3(s.$2),
-                      was: () {
-                        if (was == null) return null;
-                        final old = hangarStats(
-                          was,
-                          _target(piece),
-                        ).where((o) => o.$1 == s.$1).firstOrNull;
-                        return old == null || old.$3(old.$2) == s.$3(s.$2)
-                            ? null
-                            : s.$2 > old.$2;
-                      }(),
-                    ),
+                ] else ...[
+                  _stat(
+                    PartKit.label(piece.place),
+                    partValue(piece.place, _kit.value(piece)),
+                    was: spare == null || spare.grade == _on(spare.place).grade
+                        ? null
+                        : spare.grade > _on(spare.place).grade,
+                  ),
+                  if (_gifts(piece) case final gifts?) ...[
+                    const SizedBox(width: 12),
+                    _word(gifts),
                   ],
+                ],
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// The best thing its grade gives a part, in a word or two.
+  String? _gifts(KitPiece piece) {
+    for (var g = piece.grade; g > 1; g--) {
+      if (partGift(piece.kind, g) case final gift?) return gift;
+    }
+    return null;
   }
 
   Widget _word(String text, [Color color = Kraft.soft]) => Text(
@@ -785,8 +838,8 @@ class _HangarScreenState extends State<HangarScreen>
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        GameIconImage(StatIcons.of(label), size: 22),
-        const SizedBox(width: 3),
+        GameIconImage(StatIcons.of(label), size: 24),
+        const SizedBox(width: 4),
         _word(
           value,
           was == null
@@ -800,361 +853,215 @@ class _HangarScreenState extends State<HangarScreen>
   );
 
   // ------------------------------------------------------------ the buttons
-  Widget _buttons(HangarPiece? spare, HangarPiece? on, bool nothing) {
-    final empty = _slot != null && spare == null && on == null;
-    final Widget main;
+  Widget _buttons(HangarLayout at, KitPiece? spare) {
+    final merges = _kit.merges, place = _slot;
+    final Widget main, side;
+    KraftButton key(String label, VoidCallback onPressed) => KraftButton(
+      key: const Key('hangar-side'),
+      height: HangarLayout.button * Dots.cell,
+      label: label,
+      onPressed: audible(onPressed),
+    );
+    CheeseButton big(String label, VoidCallback? onPressed) => CheeseButton(
+      key: const Key('hangar-main'),
+      label: label,
+      onPressed: onPressed,
+    );
     if (spare != null) {
-      main = CheeseButton(
-        key: const Key('hangar-main'),
-        label: '붙이기',
-        onPressed: () => _attach(spare),
-      );
-    } else if (empty) {
-      main = CheeseButton(
-        key: const Key('hangar-main'),
-        label: '상점 가기',
-        onPressed: widget.onShop == null ? null : audible(widget.onShop),
-      );
+      final can = _kit.canMerge(spare);
+      main = can
+          ? big('합체', () => _merge(at, spare))
+          : big('붙이기', spare == _on(spare.place) ? null : () => _attach(spare));
+      side = can && spare != _on(spare.place)
+          ? key('붙이기', () => _attach(spare))
+          : key('자세히', () => _showPiece(spare));
+    } else if (place != null) {
+      final level = _kit.level(place), price = PartKit.price(level);
+      final held = level >= p.placeCap;
+      main = level >= PartKit.maxLevel
+          ? big('최고 레벨', null)
+          : held
+          ? big('집을 더 지켜라냥!', null)
+          : CheeseButton(
+              key: const Key('hangar-main'),
+              label: '강화',
+              price: [(CurrencyArt.churu, '츄르', price, p.credits >= price)],
+              onPressed: () => _raise(place),
+            );
+      side = key('자세히', () => _showPiece(_on(place), fitted: true));
     } else {
-      final level = on?.level ?? p.moduleLoadout.airframeLevel;
-      final maxed = level >= (on?.maxLevel ?? 40);
-      final churu = on?.gear?.upgradeChuru ?? p.moduleUpgradeCredits(level);
-      final dust = on?.gear?.upgradeStardust ?? p.moduleUpgradePlans(level);
-      main = CheeseButton(
-        key: const Key('hangar-main'),
-        label: maxed ? '최고 레벨' : '강화',
-        price: maxed
-            ? const []
-            : [
-                (CurrencyArt.churu, '츄르', churu, p.credits >= churu),
-                if (dust > 0)
-                  (CurrencyArt.stardust, '별가루', dust, p.blueprints >= dust),
-              ],
-        onPressed: maxed ? null : () => _grow(on),
-      );
+      main = merges > 0
+          ? big(message('합체 {0}', [merges]), () => _merge(at))
+          : big('부품 상자', audible(widget.onShop));
+      side = key('기체 바꾸기', _changeShip);
     }
-    final piece = spare ?? on;
     return Row(
       children: [
         Expanded(child: main),
-        if (!empty) ...[
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 112,
-            child: KraftButton(
-              key: const Key('hangar-side'),
-              height: HangarLayout.button * Dots.cell,
-              label: piece == null ? '기체 바꾸기' : '자세히',
-              onPressed: audible(
-                piece == null
-                    ? _changeShip
-                    : () => _showPiece(piece, spare == null ? _slot : null),
-              ),
-            ),
-          ),
-        ],
+        const SizedBox(width: 8),
+        SizedBox(width: 112, child: side),
       ],
     );
   }
 
   // ------------------------------------------------------------- the sheets
-  Future<void> _showPiece(HangarPiece piece, HangarSlot? on) =>
+  Future<void> _showPiece(KitPiece piece, {bool fitted = false}) =>
       showDialog<void>(
         context: context,
-        builder: (_) => _PieceSheet(
-          profile: p,
-          piece: piece,
-          slot: on ?? _target(piece),
-          fitted: on != null,
-          onGone: () => _pick(_slot),
-        ),
+        builder: (_) => PartSheet(kit: _kit, piece: piece, fitted: fitted),
       );
 
   Future<void> _showPower() => showDialog<void>(
     context: context,
-    builder: (_) => _PowerSheet(profile: p),
+    builder: (_) => _PowerSheet(kit: _kit),
   );
 }
 
-String _percent(double v) {
-  final pct = v * 100;
-  return '+${pct == pct.roundToDouble() ? pct.round() : pct.toStringAsFixed(1)}%';
-}
-
-/// Label, value and how it is written, for the lid and the detail sheet.
-List<(String, double, String Function(double))> hangarStats(
-  HangarPiece piece,
-  HangarSlot slot,
-) {
-  final gear = piece.gear;
-  if (gear != null) return [(gear.statLabel, gear.value, _percent)];
-  final part = piece.part!;
-  final s = resolvePartStats(part, mountProfile(slot.mount ?? 'W1'));
-  String one(double v) => v.toStringAsFixed(1);
-  if (!part.definition.weapon) {
-    return [('지원 효율', s.supportPower, (v) => '${(v * 100).round()}%')];
-  }
-  return [
-    ('피해', s.damage, one),
-    ('초당 발사', s.fireRate, one),
-    ('발사 수', s.count.toDouble(), (v) => '${v.round()}'),
-    if (s.pierce > 0) ('관통', s.pierce.toDouble(), (v) => '+${v.round()}'),
-  ];
-}
-
-/// One piece up close: its numbers, its set, and what is done rarely
-/// (locking, taking off, taking apart).
-class _PieceSheet extends StatefulWidget {
-  const _PieceSheet({
-    required this.profile,
+/// One part up close: its number, and what it can do from which grade on.
+class PartSheet extends StatelessWidget {
+  const PartSheet({
+    super.key,
+    required this.kit,
     required this.piece,
-    required this.slot,
-    required this.fitted,
-    required this.onGone,
+    this.fitted = false,
   });
-  final Profile profile;
-  final HangarPiece piece;
-  final HangarSlot slot;
+  final PartKit kit;
+  final KitPiece piece;
   final bool fitted;
-
-  /// Called when the piece left its place or the box.
-  final VoidCallback onGone;
-
-  @override
-  State<_PieceSheet> createState() => _PieceSheetState();
-}
-
-class _PieceSheetState extends State<_PieceSheet> {
-  /// Taking apart asks once more, on the button itself.
-  bool _sure = false;
-  Profile get p => widget.profile;
-
-  void _apart() {
-    if (!_sure) {
-      setState(() => _sure = true);
-      return;
-    }
-    final gear = widget.piece.gear;
-    final done = gear != null
-        ? p.dismantleCatGear(gear.id)
-        : p.salvageModule(widget.piece.part!.instanceId);
-    if (!done) return;
-    Navigator.pop(context);
-    widget.onGone();
-  }
-
-  void _off() {
-    if (!p.equipModule(widget.slot.mount!, null)) return;
-    Navigator.pop(context);
-    widget.onGone();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: p,
-    builder: (context, _) {
-      final piece = widget.piece, gear = piece.gear, part = piece.part;
-      final locked = gear?.locked ?? false;
-      final loose = gear != null
-          ? !widget.fitted && !locked
-          : p.canSalvageModule(part!.instanceId);
-      final churu = gear?.dismantleChuru ?? 20 + piece.level * 5;
-      final dust = gear?.dismantleStardust ?? 1 + piece.level ~/ 3;
-      Widget text(String t, [Color color = Kraft.ink]) => Text(
-        t,
-        textAlign: TextAlign.center,
-        style: GameType.style(GameType.body, color: color),
-      );
-      return KraftSheet(
-        title: piece.name,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                SizedBox(
-                  width: 33 * Dots.cell,
-                  height: 28 * Dots.cell,
-                  child: CustomPaint(
-                    painter: _TilePainter(face: piece.colour),
-                    child: HangarPicture(piece.picture()),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    children: [
-                      text(
-                        [
-                          if (gear != null) tr(catGearRarityNames[gear.rarity]),
-                          'Lv.${piece.level}/${piece.maxLevel}',
-                        ].join('  '),
-                        Kraft.cheeseLip,
-                      ),
-                      for (final (label, value, write) in hangarStats(
-                        piece,
-                        widget.slot,
-                      ))
-                        Row(
-                          children: [
-                            GameIconImage(StatIcons.of(label), size: 22),
-                            const SizedBox(width: 4),
-                            Text(
-                              tr(label),
-                              textAlign: TextAlign.center,
-                              style: GameType.style(
-                                GameType.body,
-                                color: Kraft.soft,
-                              ),
-                            ),
-                            const Spacer(),
-                            text(write(value)),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (gear != null)
-              for (final (need, effect) in [
-                (2, catGearSet(gear.set).two),
-                (4, catGearSet(gear.set).four),
-              ])
-                _SetLine(
-                  need: need,
-                  have: p.catGear.setCounts[gear.set] ?? 0,
-                  effect: effect,
-                )
-            else
-              text(tr(part!.definition.effect), Kraft.soft),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (gear != null)
-                  Expanded(
-                    child: KraftButton(
-                      key: const Key('hangar-lock'),
-                      label: locked ? '잠금 해제' : '잠금',
-                      onPressed: audible(() => p.toggleCatGearLock(gear.id)),
-                    ),
-                  )
-                else if (widget.fitted)
-                  Expanded(
-                    child: KraftButton(
-                      key: const Key('hangar-off'),
-                      label: '떼기',
-                      onPressed: audible(_off),
-                    ),
-                  ),
-                if (!widget.fitted) ...[
-                  if (gear != null) const SizedBox(width: 8),
-                  Expanded(
-                    child: KraftButton(
-                      key: const Key('hangar-apart'),
-                      label: _sure ? '정말 분해!' : '분해',
-                      semanticLabel: message('분해 · 츄르 {0} · 별가루 {1}', [
-                        churu,
-                        dust,
-                      ]),
-                      face: _sure ? Kraft.tomato : Kraft.face,
-                      ink: _sure ? Kraft.white : Kraft.ink,
-                      onPressed: loose ? audible(_apart) : null,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            if (!widget.fitted && loose) ...[
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (final (image, amount) in [
-                    (CurrencyArt.churu, churu),
-                    (CurrencyArt.stardust, dust),
-                  ]) ...[
-                    GameIconImage(image, size: 26),
-                    const SizedBox(width: 2),
-                    text('+$amount', Kraft.good),
-                    const SizedBox(width: 10),
-                  ],
-                ],
-              ),
-            ],
-          ],
-        ),
-      );
-    },
-  );
-}
-
-/// A set effect with as many paws filled as pieces are worn.
-class _SetLine extends StatelessWidget {
-  const _SetLine({
-    required this.need,
-    required this.have,
-    required this.effect,
-  });
-  final int need, have;
-  final String effect;
 
   @override
   Widget build(BuildContext context) {
-    final on = have >= need;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
+    final place = piece.place, label = PartKit.label(place);
+    Widget text(String t, [Color color = Kraft.ink]) => Text(
+      t,
+      textAlign: TextAlign.center,
+      style: GameType.style(GameType.body, color: color),
+    );
+    return KraftSheet(
+      title: piece.kind.name,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 44,
-            child: Text(
-              '${math.min(have, need)}/$need',
-              textAlign: TextAlign.center,
-              style: GameType.style(
-                GameType.body,
-                color: on ? Kraft.good : Kraft.soft,
+          Row(
+            children: [
+              SizedBox(
+                width: 33 * Dots.cell,
+                height: 28 * Dots.cell,
+                child: CustomPaint(
+                  painter: PartTilePainter(face: Kraft.rarity[piece.grade]),
+                  child: HangarPicture(piece.kind.picture()),
+                ),
               ),
-            ),
-          ),
-          Flexible(
-            child: Text(
-              tr(effect),
-              textAlign: TextAlign.center,
-              style: GameType.style(
-                GameType.body,
-                color: on ? Kraft.good : Kraft.soft,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  children: [
+                    text(tr(piece.gradeName), Kraft.cheeseLip),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        GameIconImage(StatIcons.of(label), size: 22),
+                        const SizedBox(width: 4),
+                        text(tr(label), Kraft.soft),
+                        const SizedBox(width: 8),
+                        text(partValue(place, kit.value(piece))),
+                      ],
+                    ),
+                    if (fitted) text('Lv.${kit.level(place)}', Kraft.soft),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
+          const SizedBox(height: 10),
+          for (var g = 0; g <= PartKit.top; g++)
+            _GradeRow(
+              grade: g,
+              here: g == piece.grade,
+              reached: g <= piece.grade,
+              gift:
+                  partGift(piece.kind, g) ??
+                  '${tr(label)} ${partValue(place, kit.value(KitPiece(piece.kind, g)))}',
+            ),
         ],
       ),
     );
   }
 }
 
-/// What all the equipment adds up to, opened from the box's front.
+/// One rung of a part's way up: the colour of the grade and what it brings.
+class _GradeRow extends StatelessWidget {
+  const _GradeRow({
+    required this.grade,
+    required this.here,
+    required this.reached,
+    required this.gift,
+  });
+  final int grade;
+  final bool here, reached;
+  final String gift;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 30,
+    color: here ? Kraft.tape : null,
+    child: Row(
+      children: [
+        SizedBox(
+          width: 62,
+          height: 24,
+          child: CustomPaint(
+            painter: PartTilePainter(face: Kraft.rarity[grade]),
+            child: Center(
+              child: Text(
+                tr(kitGradeNames[grade]),
+                textAlign: TextAlign.center,
+                style: GameType.style(GameType.body, color: Kraft.ink),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              gift,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: GameType.style(
+                GameType.body,
+                color: reached ? Kraft.ink : Kraft.soft,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What the craft and the cat tower add up to, opened from the box's front.
 class _PowerSheet extends StatelessWidget {
-  const _PowerSheet({required this.profile});
-  final Profile profile;
+  const _PowerSheet({required this.kit});
+  final PartKit kit;
 
   @override
   Widget build(BuildContext context) {
-    final b = profile.catGear.bonuses, counts = profile.catGear.setCounts;
+    Widget text(String t, Color color) => Text(
+      t,
+      textAlign: TextAlign.center,
+      style: GameType.style(GameType.body, color: color),
+    );
     return KraftSheet(
-      title: message('전투력 {0}', [profile.catGear.power]),
+      title: message('전투력 {0}', [kit.power]),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (label, value) in [
-            ('화력', b.damage),
-            ('선체', b.hull),
-            ('방어', b.reduction),
-            ('무적', b.guard),
-            ('흡수', b.pickup),
+            ('화력', kit.attack + CatTower.attack(kit.tower)),
+            ('선체', kit.hull + CatTower.hull(kit.tower)),
+            ('무적', kit.guard),
+            ('흡수', kit.pickup),
           ])
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1162,53 +1069,53 @@ class _PowerSheet extends StatelessWidget {
                 children: [
                   GameIconImage(StatIcons.of(label), size: 26),
                   const SizedBox(width: 8),
-                  Text(
-                    tr(label),
-                    textAlign: TextAlign.center,
-                    style: GameType.style(GameType.body, color: Kraft.soft),
-                  ),
+                  text(tr(label), Kraft.soft),
                   const Spacer(),
-                  Text(
-                    _percent(value),
-                    textAlign: TextAlign.center,
-                    style: GameType.style(GameType.body, color: Kraft.ink),
+                  text(partValue(KitPlace.nose, value), Kraft.ink),
+                ],
+              ),
+            ),
+          for (final e in kit.perks.entries)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: text(
+                        [tr(e.key.title), if (e.value > 1) '×2'].join(' '),
+                        Kraft.cheeseLip,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: text(tr(e.key.line), Kraft.soft),
+                    ),
                   ),
                 ],
               ),
             ),
-          for (final set in catGearSets)
-            if ((counts[set.id] ?? 0) >= 2) ...[
-              const SizedBox(height: 8),
-              Text(
-                tr(set.name),
-                textAlign: TextAlign.center,
-                style: GameType.style(GameType.body, color: Kraft.cheeseLip),
-              ),
-              _SetLine(
-                need: counts[set.id]! >= 4 ? 4 : 2,
-                have: counts[set.id]!,
-                effect: counts[set.id]! >= 4 ? set.four : set.two,
-              ),
-            ],
         ],
       ),
     );
   }
 }
 
-/// A compartment of the box or a place beside the craft. The face tells the
-/// rarity; an empty place is a dashed outline, an empty compartment is bare
-/// cardboard.
-class _TilePainter extends CustomPainter {
-  const _TilePainter({
-    this.face,
-    this.picked = false,
-    this.lit = false,
-    this.strip = false,
-    this.hollow = false,
+/// Corner marks over a part: better than what is on, and how many alike
+/// there are out of the three a merge takes.
+class _MarksPainter extends CustomPainter {
+  const _MarksPainter({
+    required this.better,
+    required this.alike,
+    required this.wink,
   });
-  final Color? face;
-  final bool picked, lit, strip, hollow;
+  final bool better, wink;
+  final int alike;
 
   @override
   void paint(Canvas c, Size size) {
@@ -1219,106 +1126,49 @@ class _TilePainter extends CustomPainter {
         c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
     c.save();
     c.scale(Dots.cell);
-    if (hollow) {
-      cell(0, 0, w, h, Kraft.rib);
-      cell(1, 1, w - 2, h - 2, Kraft.lip);
-      cell(1, 1, w - 2, 2, Kraft.soft);
-      cell(1, h - 2, w - 2, 1, Kraft.rib);
-      c.restore();
-      return;
-    }
-    final frame = picked || lit ? Kraft.tape : Kraft.dark;
-    final body = face;
-    if (body == null) {
-      // nothing here yet: a dashed outline over the roof
-      cell(1, 1, w - 2, h - 2, Kraft.hole);
-      for (var x = 1.0; x < w - 2; x += 4) {
-        cell(x, 0, 2, 1, Kraft.tape);
-        cell(x, h - 1, 2, 1, Kraft.tape);
+    if (better) {
+      // a green arrow up in the corner
+      for (final (x, y, n) in const [
+        (4.0, 0.0, 1.0),
+        (3.0, 1.0, 3.0),
+        (2.0, 2.0, 5.0),
+        (1.0, 3.0, 7.0),
+        (3.0, 4.0, 3.0),
+        (3.0, 5.0, 3.0),
+      ]) {
+        cell(w - 12 + x, 2 + y, n + 2, 2, Kraft.dark);
       }
-      for (var y = 1.0; y < h - 2; y += 4) {
-        cell(0, y, 1, 2, Kraft.tape);
-        cell(w - 1, y, 1, 2, Kraft.tape);
+      for (final (x, y, n) in const [
+        (4.0, 0.0, 1.0),
+        (3.0, 1.0, 3.0),
+        (2.0, 2.0, 5.0),
+        (3.0, 3.0, 3.0),
+        (3.0, 4.0, 3.0),
+      ]) {
+        cell(w - 11 + x, 3 + y, n, 1, Kraft.tape);
       }
-      if (lit || picked) {
-        cell(1, 1, w - 2, 1, Kraft.cheeseLit);
-        cell(1, h - 2, w - 2, 1, Kraft.cheeseLit);
-        cell(1, 1, 1, h - 2, Kraft.cheeseLit);
-        cell(w - 2, 1, 1, h - 2, Kraft.cheeseLit);
+    }
+    if (alike > 0) {
+      final ready = alike >= 3;
+      cell(w - 14, h - 7, 12, 5, Kraft.dark);
+      for (var i = 0; i < 3; i++) {
+        cell(
+          w - 13 + i * 3.5 + (i == 0 ? 0 : .5),
+          h - 6,
+          3,
+          3,
+          i >= alike
+              ? Kraft.soft
+              : ready && wink
+              ? Kraft.white
+              : Kraft.cheeseLit,
+        );
       }
-      cell(w / 2 - .5, h / 2 - 3, 1, 7, Kraft.tape);
-      cell(w / 2 - 3.5, h / 2, 7, 1, Kraft.tape);
-      c.restore();
-      return;
-    }
-    cell(1, 0, w - 2, h, frame);
-    cell(0, 1, w, h - 2, frame);
-    if (!picked) cell(1, 1, w - 2, h - 2, Kraft.dark);
-    final low = strip ? 7.0 : 0.0;
-    final inset = picked ? 2.0 : 1.0;
-    cell(inset, inset, w - inset * 2, h - inset * 2, body);
-    cell(inset, inset, w - inset * 2, 1, Color.lerp(body, Kraft.white, .45)!);
-    cell(
-      inset,
-      h - low - inset - 1,
-      w - inset * 2,
-      1,
-      Color.lerp(body, Kraft.dark, .25)!,
-    );
-    if (picked) {
-      // a thick white frame with a dark line inside
-      cell(2, 2, w - 4, 1, Kraft.dark);
-      cell(2, h - 3, w - 4, 1, Kraft.dark);
-      cell(2, 2, 1, h - 4, Kraft.dark);
-      cell(w - 3, 2, 1, h - 4, Kraft.dark);
-    }
-    if (strip) cell(inset, h - low, w - inset * 2, low - inset, Kraft.tape);
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_TilePainter old) =>
-      old.face != face ||
-      old.picked != picked ||
-      old.lit != lit ||
-      old.hollow != hollow;
-}
-
-/// "Better than what is on": an arrow up in the corner, over the picture.
-class _BetterPainter extends CustomPainter {
-  const _BetterPainter();
-
-  @override
-  void paint(Canvas c, Size size) {
-    final w = (size.width / Dots.cell).roundToDouble();
-    final paint = Paint()..isAntiAlias = false;
-    void cell(double x, double y, double w, double h, Color color) =>
-        c.drawRect(Rect.fromLTWH(x, y, w, h), paint..color = color);
-    c.save();
-    c.scale(Dots.cell);
-    // a green arrow up in the corner
-    for (final (x, y, n) in const [
-      (4.0, 0.0, 1.0),
-      (3.0, 1.0, 3.0),
-      (2.0, 2.0, 5.0),
-      (1.0, 3.0, 7.0),
-      (3.0, 4.0, 3.0),
-      (3.0, 5.0, 3.0),
-    ]) {
-      cell(w - 12 + x, 2 + y, n + 2, 2, Kraft.dark);
-    }
-    for (final (x, y, n) in const [
-      (4.0, 0.0, 1.0),
-      (3.0, 1.0, 3.0),
-      (2.0, 2.0, 5.0),
-      (3.0, 3.0, 3.0),
-      (3.0, 4.0, 3.0),
-    ]) {
-      cell(w - 11 + x, 3 + y, n, 1, Kraft.tape);
     }
     c.restore();
   }
 
   @override
-  bool shouldRepaint(_BetterPainter old) => false;
+  bool shouldRepaint(_MarksPainter old) =>
+      old.better != better || old.alike != alike || old.wink != wink;
 }

@@ -233,7 +233,7 @@ abstract final class Kraft {
   static const tomato = Color(0xFFE83A48), leaf = Color(0xFF3F8F58);
   static const white = Color(0xFFFFFFFF), dark = Color(0xFF1A1236);
 
-  /// Behind a part in its box: common, fine, rare, epic, legendary; [plain]
+  /// Behind a part in its box: from the first grade to the sixth; [plain]
   /// for parts without a rarity.
   static const rarity = [
     Color(0xFFBCB4C8),
@@ -241,6 +241,7 @@ abstract final class Kraft {
     Color(0xFF62B0F0),
     Color(0xFFB48AE4),
     Color(0xFFFFC23C),
+    Color(0xFFFF7A9C),
   ];
   static const plain = Color(0xFF8CB8A4);
 

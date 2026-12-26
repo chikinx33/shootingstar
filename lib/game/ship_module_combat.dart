@@ -128,7 +128,7 @@ extension ShipModuleCombat on GameEngine {
       part,
       mountProfile(mount),
       damageBonus:
-          damageFactor / (1 + (moduleLoadout!.airframeLevel - 1) * .04) -
+          damageFactor -
           1 +
           (upgrades['part:$mount'] ?? 0) * .20,
       rateBonus: 1 / cooldownFactor - 1,

@@ -48,12 +48,6 @@ extension InFlightAssembly on GameEngine {
   };
 
   /// Base sprite file of a gear part inside the ship's folder.
-  static const _gearFiles = {
-    'nose': 'nose',
-    'armor': 'armor',
-    'wings': 'wing_left',
-    'engines': 'engine_left',
-  };
 
   /// v12.17 (user 2026-10-27): a quick beat on the real clock — it never
   /// slows down when the finger lifts or during an ultimate's cut-in.
@@ -106,6 +100,7 @@ extension InFlightAssembly on GameEngine {
     maxHp /= 1 + gearHull;
     hp = maxHp;
     gearShare = 0;
+    if (deck != null) _packGrowth();
     xpNeeded = GameEngine.firstGrowthCost * assemblyXpFactor;
   }
 
@@ -150,7 +145,7 @@ extension InFlightAssembly on GameEngine {
     {
       final name = names[id]!;
       final icon = gearParts.contains(id)
-          ? 'asset:${ShipSpriteArt.battleAssets[layers[id]!.first] ?? 'assets/art/ship_parts/${ShipSpriteArt.shipFor(shipIndex)}/${_gearFiles[id]}.webp'}'
+          ? 'asset:${ShipSpriteArt.gearAsset(id, shipIndex)}'
           : 'part:$id';
       return UpgradeChoice(
         'merge:$id',

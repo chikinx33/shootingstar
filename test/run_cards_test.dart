@@ -42,7 +42,7 @@ void main() {
     final cards = [for (final c in g.choices) RunCard.of(c.id)];
     expect(cards, everyElement(isA<JoinCard>()));
     expect(cards.length, 3);
-    expect((cards.first as JoinCard).kind.bay, isNotNull);
+    expect(g.bayOf((cards.first as JoinCard).kind), isNotNull);
   });
 
   test('a hand never repeats a name and always offers a change', () async {
@@ -106,8 +106,10 @@ void main() {
         final before = foe.hp;
         quiet(
           g,
-          6,
+          // a ball goes where it likes
+          kind == RunKind.ball ? 25 : 6,
           until: () {
+            g.choices = []; // the box would stop the clock
             foe
               ..velocity = Offset.zero
               ..position =
@@ -298,6 +300,7 @@ void main() {
     await hand('card-fuse', 800, c, fuse);
 
     part(d, RunKind.ball);
+    d.deck!.free = 1;
     show(d, const [
       SnackCard(),
       HabitCard(CatHabit.push),

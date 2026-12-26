@@ -417,19 +417,47 @@ def ship_layers(hull, zoom=1):
             s.part(s.box(k * 4.4 - 1.8, 14, k * 4.4 + 1.8, 15.6), 'N')
             keep(f'engine_{side}@{name}', s, colors)
     for side, k in (('l', -1), ('r', 1)):
-        s = new()                                                # 윙건
-        s.part(s.box(k * 14.6 - 1.6, -3, k * 14.6 + 1.6, 9), 'E', (s.Y < 0, 'n'), ((s.Y > 4) & (s.Y < 6), 'C'), (s.X > k * 14.6 + .6, 'e'))
-        keep(f'gun_{side}', s)
-        s = new()                                                # 미사일
-        s.part(s.box(k * 9.6 - 1.4, -7, k * 9.6 + 1.4, 3), 'W', (s.Y < -4.4, 'R'), (s.X > k * 9.6 + .4, 'w'), (s.Y > 1, 'T'))
-        keep(f'missile_{side}', s)
-    s = new()                                                    # 자주포 (뒤쪽을 겨눈 포)
+        g, m = k * 14.6, k * 9.6
+        s = new()                                                # 날개 끝: 발칸
+        s.part(s.box(g - 1.6, -3, g + 1.6, 9), 'E', (s.Y < 0, 'n'), ((s.Y > 4) & (s.Y < 6), 'C'), (s.X > g + .6, 'e'))
+        keep(f'gun_{side}@vulcan', s)
+        s = new()                                                # 레이저: 빨간 렌즈가 달린 긴 통
+        s.part(s.box(g - 1.6, 1, g + 1.6, 9), 'n', (s.X > g + .6, 'N'), ((s.Y > 5) & (s.Y < 6.6), 'R'))
+        s.part(s.box(g - 1.2, -4, g + 1.2, 2), 'E', (s.X > g + .4, 'e'))
+        s.part(s.ell(g, -4.6, 1.9), 'R', (s.X + s.Y > g - 4, 'r'), (s.X + s.Y < g - 5.8, 'H'))
+        keep(f'gun_{side}@laser', s)
+        s = new()                                                # 번개: 고리 감은 막대와 구슬
+        s.part(s.box(g - 1.6, -1, g + 1.6, 9), 'T', (np.floor(s.Y + 20) % 3 == 0, 'n'), (s.X > g + .6, 't'))
+        s.part(s.ell(g, -3.4, 2.3), 'C', (s.X + s.Y > g - 2.6, 'c'), (s.X + s.Y < g - 4.8, 'S'))
+        keep(f'gun_{side}@zap', s)
+        s = new()                                                # 날개 밑: 고등어
+        s.part(s.poly((m - 2, 4.4), (m, 1), (m + 2, 4.4)), 'a')
+        s.part(s.ell(m, -2.4, 1.9, 4.6), 'l', (s.X > m + .5, 'a'), (s.X < m - .6, 'S'), ((s.Y > -5.4) & (s.Y < -4.4) & (abs(s.X - m) < .6), 'K'))
+        keep(f'missile_{side}@fish', s)
+        s = new()                                                # 털실
+        s.part(s.box(m - .9, -1, m + .9, 4), 'n')
+        s.part(s.ell(m, -3, 3), 'P', (np.floor(s.X + s.Y + 60) % 3 == 0, 'M'), (s.X + s.Y > m - .4, 'M'))
+        keep(f'missile_{side}@yarn', s)
+        s = new()                                                # 통통공
+        s.part(s.box(m - .9, -1, m + .9, 4), 'n')
+        s.part(s.ell(m, -3, 3), 'T', (s.X > m + .8, 'l'), (abs(s.X - m) < .9, 'R'), (s.X + s.Y < m - 5, 'W'))
+        keep(f'missile_{side}@ball', s)
+    s = new()                                                    # 꼬리: 자주포 (뒤쪽을 겨눈 포)
     s.part(s.box(-1.4, 11, 1.4, 16.5), 'n', (s.X > .2, 'N'))
     s.part(s.ell(0, 10.4, 3.2, 2.8), 'T', (s.X + s.Y > 11, 't'))
-    keep('rear_gun', s)
-    s = new()                                                    # 보조 장치
-    s.part(s.ell(0, 6.4, 2.6), 'C', (s.X + s.Y > 7, 'c'), ((s.X < 0) & (s.Y < 6), 'S'))
-    keep('shield', s)
+    keep('rear_gun@mortar', s)
+    s = new()                                                    # 냥펀치: 용수철 끝의 앞발
+    s.part(s.box(-1.4, 8, 1.4, 13), 'E', (np.floor(s.Y) % 2 == 0, 'n'))
+    s.part(s.ell(0, 14.4, 3.6, 3), 'O', (s.X + s.Y > 16, 'D'), (s.ell(0, 14, 1.4, 1), 'P'), (s.ell(-2, 16.2, .8) | s.ell(0, 16.8, .8) | s.ell(2, 16.2, .8), 'P'))
+    keep('rear_gun@paw', s)
+    s = new()                                                    # 반달 발톱
+    s.part(s.ell(0, 12, 5, 4.6) & ~s.ell(0, 9.6, 4, 3.6), 'T', (s.Y > 14.6, 't'), (s.X < -3, '2'))
+    s.part(s.ell(0, 10, 2, 1.8), 'n', (s.X > .4, 'N'))
+    keep('rear_gun@crescent', s)
+    for kind, (a, b, w) in dict(shield='CcS', repair='PpW', armor='EeW', sensor='Tt2', capacitor='Rr1').items():
+        s = new()                                                # 보조 장치: 색으로 알아본다
+        s.part(s.ell(0, 6.4, 2.6), a, (s.X + s.Y > 7, b), ((s.X < 0) & (s.Y < 6), w))
+        keep('shield@' + kind, s)
     for name, x, y in (('flame_l', -4.4, 16), ('flame_r', 4.4, 16), ('flame_base', 0, 12.4)):
         for t, n in enumerate((6, 8, 5, 7)):
             s = new()

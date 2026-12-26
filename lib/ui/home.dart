@@ -24,6 +24,7 @@ import '../data/daily_challenge.dart';
 import 'account_screen.dart';
 import 'settings_screen.dart';
 import 'survival_meta.dart';
+import 'cat_tower_screen.dart';
 import 'fleet_activity_screen.dart';
 import 'content_hub.dart';
 import 'campaign_selector.dart';
@@ -77,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// v12.11: what a save change gave back (retired shield devices, drones),
   /// shown once.
   Future<void> _showUpdateNotices() async {
-    p.shipModules; // runs the fleet's one-time slot changes
+    p.kit; // turns equipment from old letters into parts
     if (!mounted || p.updateNotices.isEmpty) return;
     final lines = [...p.updateNotices];
     p.updateNotices.clear();
@@ -86,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialog) => GameDialog(
-        title: '슬롯 정리 안내',
+        title: '새 소식',
         actions: [
           GameActionButton(
             label: '확인',
@@ -102,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
             for (var i = 0; i < lines.length; i++) ...[
               if (i > 0) const SizedBox(height: 8),
               GameInfoBlock(
-                label: '환급 완료',
+                label: '돌려받음',
                 tone: GameTone.good,
                 children: [
                   const SizedBox(height: 4),
@@ -293,17 +294,33 @@ class _HomeScreenState extends State<HomeScreen> {
       initialPage: missionPage,
     ),
     7 => ContentHub(key: const ValueKey('nest'), profile: p, initialPage: 2),
-    _ => SurvivalMeta(
+    3 => CatTowerScreen(
+      key: const ValueKey('tower'),
       profile: p,
-      section: tab,
-      onDailyChallenge: _openDailyChallenge,
-      onSeason: _openSeason,
-      onChallenge: (i) {
-        p.selectStage(i);
-        _launch(challenge: true);
-      },
+      onChallenge: _openChallenges,
     ),
+    _ => SurvivalMeta(profile: p, section: tab, onChallenge: (_) {}),
   };
+
+  /// The harder flights, behind the cat tower's small key.
+  Future<void> _openChallenges() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (page) => ChallengePage(
+        profile: p,
+        onDailyChallenge: _openDailyChallenge,
+        onSeason: () {
+          Navigator.pop(page);
+          _openSeason();
+        },
+        onChallenge: (i) {
+          Navigator.pop(page);
+          p.selectStage(i);
+          _launch(challenge: true);
+        },
+      ),
+    ),
+  );
 
   List<Widget> _notices() => [
     if (p.online?.conflict != null)
@@ -352,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
           for (final (image, label, value, to) in [
             (CurrencyArt.churu, '츄르', p.credits, 5),
             (CurrencyArt.stardust, '별가루', p.blueprints, 2),
-            (CurrencyArt.gearTicket, '장비 보급권', p.gearKeys, 5),
+            (CurrencyArt.gearTicket, '상자 열쇠', p.gearKeys, 5),
           ]) ...[
             Expanded(
               child: ResourceCounter(

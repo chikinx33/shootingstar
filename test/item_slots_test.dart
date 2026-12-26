@@ -7,8 +7,6 @@ import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/evolution_codex.dart';
-import 'package:shootingstar/ui/hangar_presets.dart';
-import 'package:shootingstar/ui/game_ui.dart';
 
 void main() {
   for (final size in [
@@ -54,7 +52,6 @@ void main() {
         for (final (child, prepare) in <(Widget, Future<void> Function()?)>[
           (ShipHangar(profile: p), null),
           (const EvolutionCodex(), null),
-          (HangarPresets(profile: p), null),
         ]) {
           await mount(child);
           await prepare?.call();
@@ -69,26 +66,14 @@ void main() {
           expect(c.right, lessThanOrEqualTo(size.width));
           expect(tester.takeException(), isNull);
         }
-        // The first supply crate's details open the real weapon part supply.
+        // The shop opens on the box of parts.
         await mount(SupplyShop(profile: p));
-        // developer profiles remember the shop tab picked above
-        await tester.tap(find.text('보급'));
+        await tester.tap(find.text('상자'));
         await tester.pumpAndSettle();
-        final owned = p.shipModules.owned.length;
-        await tester.tap(find.bySemanticsLabel('무기 파츠 보급 상세'));
+        final owned = p.kit.owned;
+        await tester.tap(find.byKey(const Key('open-part-box')));
         await tester.pumpAndSettle();
-        final action = find.widgetWithText(GameActionButton, '무기 파츠 보급 열기');
-        for (
-          var i = 0;
-          i < 8 && !action.hitTestable().evaluate().isNotEmpty;
-          i++
-        ) {
-          await tester.tap(find.byKey(const Key('game-page-next')).last);
-          await tester.pumpAndSettle();
-        }
-        await tester.tap(action);
-        await tester.pumpAndSettle();
-        expect(p.shipModules.owned.length, owned + 1);
+        expect(p.kit.owned, owned + 3);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
         p.dispose();

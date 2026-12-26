@@ -7,6 +7,8 @@ import 'flight_record.dart';
 import 'package:flutter/foundation.dart';
 
 import 'cat_gear.dart';
+import 'cat_tower.dart';
+import 'part_kit.dart';
 import 'guardian_quests.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +18,6 @@ import 'run_rewards.dart';
 import 'cloud_sync.dart';
 import '../services/commerce_controller.dart';
 import 'content_systems.dart';
-import 'hangar_preset.dart';
 import 'daily_challenge.dart';
 import 'campaign_rewards.dart';
 import 'fleet_journal.dart';
@@ -221,12 +222,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     _verifiedAdCredits = total;
   }
 
-  List<HangarPreset?> hangarPresets = List.filled(6, null);
-  @override
-  Set<int> get presetProtectedGearIds => {
-    for (final preset in hangarPresets)
-      if (preset != null) ...preset.gearIds,
-  };
   static Map<String, dynamic> freshProgress() => Profile._(null)._snapshot();
   Map<String, dynamic> exportProgress() {
     final value = _snapshot();
@@ -263,7 +258,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
 
   int _credits = 150;
   int selectedShip = 0, selectedStage = 0, equipment = 0;
-  ModuleFleet? _moduleFleet;
 
   /// v11 story quests (Captain Momo) and endless achievements.
   GuardianQuestState quests = GuardianQuestState();
@@ -278,7 +272,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       (w) => List.generate(10, (s) => w * 10 + s).every(clearedStages.contains),
     ).where((cleared) => cleared).length,
     GuardianStat.gearUpgrades => quests.gearUpgrades,
-    GuardianStat.gearOwned => catGear.items.length,
+    GuardianStat.gearOwned => kit.found,
     GuardianStat.pilotLevel => pilotLevel,
     GuardianStat.chickLevel => petLevels.fold(0, (a, b) => a + b),
   };
@@ -295,27 +289,18 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   int get questAttention =>
       (storyReady ? 1 : 0) + GuardianStat.values.where(achievementReady).length;
 
-  /// Pays [reward]; a gear reward lands in the gear bag. Returns the line
+  /// Pays [reward]; a gear reward is a part for the box. Returns the line
   /// shown to the player.
   String _payQuest(QuestReward reward) {
     credits = (credits + reward.churu).clamp(0, 9999999);
     blueprints = (blueprints + reward.stardust).clamp(0, 999999);
     var line = reward.summary;
-    if (reward.gearRarity != null &&
-        catGear.items.length < CatGearState.capacity) {
-      final item = catGear.rollDrop(
+    if (reward.gearRarity case final grade?) {
+      final piece = kit.gift(
         math.Random(runs * 31 + quests.storyStep * 977 + totalKills),
-        stage: 0,
+        grade,
       );
-      final upgraded = CatGearItem(
-        id: item.id,
-        set: item.set,
-        slot: item.slot,
-        rarity: reward.gearRarity!,
-      );
-      catGear.items[catGear.items.indexOf(item)] = upgraded;
-      line =
-          '$line · ${upgraded.name} (${catGearRarityNames[upgraded.rarity]})';
+      line = '$line · ${piece.kind.name} (${piece.gradeName})';
     }
     return line;
   }
@@ -347,64 +332,37 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     _changed();
   }
 
-  /// v11 cat airframe equipment (nose, armour, wings, engines, shield).
-  CatGearState catGear = CatGearState.starter();
+  /// Parts and places (docs/REBUILD_DESIGN.md, 11.1); read through [kit].
+  PartKit _kit = PartKit.starter();
+
+  /// The parts and the places that hold them. Equipment handed out by older
+  /// rewards becomes parts the moment anybody looks.
+  @override
+  PartKit get kit {
+    final kit = _kit;
+    for (final gear in inventory) {
+      if (gear.id <= kit.seen) continue;
+      kit.seen = gear.id;
+      if (gear.spec >= legacyModulePartIds.length) continue;
+      kit.give(
+        KitKind.ofPart(legacyModulePartIds[gear.spec])!,
+        gear.rank.clamp(0, 3),
+      );
+    }
+    return kit;
+  }
 
   /// One-time messages about save changes (v12.11 slot rework), shown once
   /// in the lobby and then dropped; never saved.
   final List<String> updateNotices = [];
   void addUpdateNotice(String text) => updateNotices.add(text);
 
-  /// The gear piece the last won flight dropped (result screen), if any.
-  CatGearItem? lastGearDrop;
-
-  bool equipCatGear(int id) {
-    final item = catGear.item(id);
-    if (item == null || catGear.isEquipped(item)) return false;
-    catGear.equipped[item.slot] = id;
-    _changed();
-    return true;
-  }
-
-  bool canUpgradeCatGear(CatGearItem item) =>
-      !item.maxed &&
-      credits >= item.upgradeChuru &&
-      blueprints >= item.upgradeStardust;
-
-  bool upgradeCatGear(int id) {
-    final item = catGear.item(id);
-    if (item == null || !canUpgradeCatGear(item)) return false;
-    credits -= item.upgradeChuru;
-    blueprints -= item.upgradeStardust;
-    item.level++;
-    quests.gearUpgrades++;
-    _changed();
-    return true;
-  }
-
-  bool dismantleCatGear(int id) {
-    final item = catGear.item(id);
-    if (item == null || item.locked || catGear.isEquipped(item)) return false;
-    credits = (credits + item.dismantleChuru).clamp(0, 9999999);
-    blueprints = (blueprints + item.dismantleStardust).clamp(0, 999999);
-    catGear.items.remove(item);
-    _changed();
-    return true;
-  }
-
-  void toggleCatGearLock(int id) {
-    final item = catGear.item(id);
-    if (item == null) return;
-    item.locked = !item.locked;
-    _changed();
-  }
+  /// The parts the last flight brought home (result screen).
+  List<KitPiece> lastFinds = const [];
 
   AircraftAssembly _assembly = AircraftAssembly.initial(0);
   AircraftAssembly get aircraftAssembly {
-    return AircraftAssembly(
-      hull: selectedShip,
-      modules: shipModules.snapshot(selectedShip),
-    );
+    return AircraftAssembly(hull: selectedShip, modules: moduleLoadout);
   }
 
   Map<String, int> get aircraftSupportLevels => {
@@ -440,24 +398,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   bool setAircraftAssembly(AircraftAssembly value) {
     if (value.modules != null) {
       if (!unlockedShips.contains(value.hull)) return false;
-      final fleet = shipModules, parts = <String, OwnedModulePart>{};
-      for (final e in value.modules!.parts.entries) {
-        final owned = fleet.owned[e.value.instanceId];
-        if (owned == null || owned.partId != e.value.partId) return false;
-        parts[e.key] = owned;
-      }
-      try {
-        ModuleSnapshot(
-          value.hull,
-          fleet.airframeLevels[value.hull] ?? 1,
-          parts,
-        );
-      } catch (_) {
-        return false;
-      }
-      fleet.loadouts[value.hull] = parts.map(
-        (k, v) => MapEntry(k, v.instanceId),
-      );
       selectedShip = value.hull;
       _changed();
       return true;
@@ -491,8 +431,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
   BossGearBook bossGear = BossGearBook();
   Set<int> cycleClears = {};
   Set<int> get activeClears => campaignLoop == 0 ? clearedStages : cycleClears;
-  double get pilotDamage => pilotLevel * .015;
-  double get pilotHull => pilotLevel * .01;
   int get pilotXpNeeded => 120 + pilotLevel * 40;
 
   void selectPilot(int id) {
@@ -524,11 +462,11 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     0 => totalKills,
     1 => runs,
     2 => clearedStages.length,
-    3 => gearLevels.fold(0, (a, b) => a + b),
+    3 => quests.gearUpgrades,
     _ => 0,
   };
   static const missionTargets = [100, 3, 1, 5];
-  static const missionNames = ['군집 100기 처치', '출격 3회 완료', '첫 챕터 정복', '장비 강화 5회'];
+  static const missionNames = ['군집 100기 처치', '출격 3회 완료', '첫 챕터 정복', '부품 키우기 5회'];
   bool claimMission(int id) {
     if (id < 0 ||
         id >= 4 ||
@@ -565,11 +503,13 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
           throw const FormatException('Invalid profile');
         }
         profile._restore(decoded);
-        // Saves write 'legacyAircraft' + 'moduleFleet'; only a save with
-        // neither is from before the modular aircraft. One-time slot
+        // Saves write 'legacyAircraft'; only a save with neither that nor
+        // 'moduleFleet' is from before the modular aircraft. One-time slot
         // refunds (updateNotices) are written back too.
         if (profile.updateNotices.isNotEmpty) migrated = true;
-        if (decoded['aircraft'] == null && decoded['moduleFleet'] == null) {
+        if (decoded['aircraft'] == null &&
+            decoded['moduleFleet'] == null &&
+            decoded['kit'] == null) {
           final backupKey = '$storageKey.beforeModularAircraft';
           if (!prefs.containsKey(backupKey))
             await prefs.setString(backupKey, raw);
@@ -599,6 +539,13 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
           }
           migrated = true;
         }
+        if (decoded['kit'] == null) {
+          final backupKey = '$storageKey.beforePartKit';
+          if (!prefs.containsKey(backupKey)) {
+            await prefs.setString(backupKey, raw);
+          }
+          migrated = true;
+        }
         if (decoded['campaignVersion'] != 1) {
           final backupKey = '$storageKey.beforeCampaign';
           if (!prefs.containsKey(backupKey)) {
@@ -621,13 +568,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       : fallback;
   void _restore(Map<String, dynamic> data) {
     restoreContent(data);
-    final presets = data['hangarPresets'];
-    hangarPresets = List.generate(
-      6,
-      (i) => presets is List && i < presets.length
-          ? HangarPreset.restore(presets[i])
-          : null,
-    );
     totalKills = _integer(data['totalKills'], 0, 9999999);
     blueprints = _integer(data['blueprints'], 0, 999999);
     for (final id
@@ -750,25 +690,9 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
         ? savedMusic.toDouble().clamp(0, 1)
         : volume;
     controls = ControlPreferences.restore(data['controls']);
-    catGear = CatGearState.restore(data['catGear']);
-    if (catGear.retiredShields > 0) {
-      credits = (credits + catGear.retiredChuru).clamp(0, 9999999);
-      blueprints = (blueprints + catGear.retiredStardust).clamp(0, 999999);
-      addUpdateNotice(
-        '보호막 장치가 무기의 보조 장치로 옮겨져, 가지고 있던 보호막 장치 ${catGear.retiredShields}개를 전액 환급했습니다. 츄르 ${catGear.retiredChuru} · 별가루 ${catGear.retiredStardust}',
-      );
-    }
     prologueSeen = data['prologueSeen'] == true;
     quests = GuardianQuestState.restore(data['quests']);
-    _moduleFleet = null;
-    if (data['moduleFleet'] != null) {
-      try {
-        _moduleFleet = ModuleFleet.restore(data['moduleFleet']);
-      } catch (_) {
-        _moduleFleet = _migrateModules()
-          ..legacyArchive['invalidFleet'] = data['moduleFleet'];
-      }
-    }
+    _kit = PartKit.restore(data['kit']) ?? _kitFromOld(data);
   }
 
   Map<String, dynamic> _snapshot({bool includeLocal = false}) => {
@@ -788,7 +712,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'bossGear': bossGear.toJson(),
     'selectedPilot': selectedPilot,
     'content': contentSnapshot(),
-    'hangarPresets': hangarPresets.map((p) => p?.toJson()).toList(),
     'gearRanks': gearRanks,
     'gearLevels': gearLevels,
     'gearCopies': gearCopies,
@@ -800,11 +723,9 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     'verifiedAdCredits': _verifiedAdCredits,
     'selectedShip': selectedShip,
     'legacyAircraft': _assembly.toJson(),
-    'moduleFleet': shipModules.toJson(),
-    'catGearVersion': 1,
+    'kit': kit.toJson(),
     'prologueSeen': prologueSeen,
     'quests': quests.toJson(),
-    'catGear': catGear.toJson(),
     'selectedStage': selectedStage,
     'nightSortie': nightSortie,
     'equipment': equipment,
@@ -1021,6 +942,7 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     int? deployedPet,
   }) {
     lastCampaignReward = null;
+    lastFinds = const [];
     if (training ||
         !canStage(stageIndex) ||
         (challenge && !clearedStages.contains(stageIndex))) {
@@ -1095,10 +1017,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     if (payout.eligible) {
       lastCampaignReward = CampaignRewardReceipt(baseCredits, receiptEntries);
       bossGear.record(stageIndex ~/ 10, bosses);
-      if (bosses > 0 && bossGear.pending(stageIndex ~/ 10) > 0) {
-        lastLoot +=
-            ' · 보스 전용 장비 ${bossGear.pending(stageIndex ~/ 10)}개 회수 대기 · 성장 관리에서 확인';
-      }
     }
     if (challenge && victory && !clearedChallenges.contains(stageIndex)) {
       clearedChallenges.add(stageIndex);
@@ -1113,19 +1031,21 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       }
       if (pilotLevel == 200) pilotXp = 0;
     }
-    lastGearDrop = null;
-    if (payout.eligible) quests.bosses += bosses;
-    if (victory &&
-        !challenge &&
-        payout.eligible &&
-        catGear.items.length < CatGearState.capacity) {
-      final drop = catGear.rollDrop(
-        math.Random(runs * 7919 + stageIndex * 131 + totalKills),
-        stage: stageIndex,
-        finale: stageIndex % 10 == 9,
-      );
-      lastGearDrop = drop;
-      lastLoot += ' · ${drop.name} (${catGearRarityNames[drop.rarity]}) 획득';
+    if (payout.eligible) {
+      quests.bosses += bosses;
+      final rng = math.Random(runs * 7919 + stageIndex * 131 + totalKills);
+      final world = stageIndex ~/ 10;
+      final first = kit.fitted[KitPlace.tip];
+      lastFinds = [
+        if (victory && clearedStages.isEmpty && !challenge && first != null)
+          // the first win of all: enough for the first merge
+          for (var i = 0; i < 2; i++) kit.give(first.kind, first.grade)
+        else if (victory) ...[
+          kit.find(rng, world: world, boss: stageIndex % 10 == 9),
+          kit.find(rng, world: world),
+        ] else if (progressSeconds >= 120)
+          kit.find(rng, world: world),
+      ];
     }
     if (victory && !challenge) {
       clearedStages.add(stageIndex);
@@ -1166,7 +1086,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       plans: delta(blueprints, r.plans, 999999),
       food: delta(petFood, r.food, 999999),
       gearKeys: delta(gearKeys, r.gearKeys, 99999),
-      techKeys: delta(techKeys, r.techKeys, 99999),
       eggs: delta(petEggs, r.eggs, 99999),
       collectionKeys: delta(collections.keys, r.collectionKeys, 99999),
     );
@@ -1174,7 +1093,6 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
     blueprints += actual.plans;
     petFood += actual.food;
     gearKeys += actual.gearKeys;
-    techKeys += actual.techKeys;
     petEggs += actual.eggs;
     collections.keys += actual.collectionKeys;
     return actual;

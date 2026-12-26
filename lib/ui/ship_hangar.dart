@@ -4,7 +4,6 @@ import '../l10n/app_language.dart';
 
 import 'audio_feedback.dart';
 import 'flight_history_screen.dart';
-import 'hangar_presets.dart';
 import 'supporter_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -58,7 +57,6 @@ class _ShipHangarState extends State<ShipHangar> {
             onCanceled: audible(() {}, cue: 'back'),
             onSelected: audibleChange((value) {
               final page = switch (value) {
-                '편성' => HangarPresets(profile: p),
                 '출격 기록' => FlightHistoryScreen(profile: p),
                 _ => SupporterScreen(profile: p),
               };
@@ -68,7 +66,7 @@ class _ShipHangarState extends State<ShipHangar> {
               );
             }),
             itemBuilder: (_) => [
-              for (final item in ['편성', '출격 기록', '후원 외형'])
+              for (final item in ['출격 기록', '후원 외형'])
                 PopupMenuItem(
                   value: item,
                   child: Text(tr(item), textAlign: TextAlign.center),
@@ -136,7 +134,7 @@ class _ShipHangarState extends State<ShipHangar> {
         key: ValueKey('ship-craft-$i'),
         hull: i,
         loadout: i == p.selectedShip ? p.moduleLoadout : null,
-        assets: i == p.selectedShip ? p.shipLayerAssets : const {},
+        look: i == p.selectedShip ? p.craftLook : const {},
         semanticLabel: message('{0} 고유 기체', [tr(ships[i].name)]),
       ),
     ),

@@ -85,11 +85,9 @@ class _GameAudioHostState extends State<GameAudioHost>
     final loadout =
         '${p.selectedShip}/${p.selectedArmament}/${p.selectedPilot}/'
         '${p.equipment}/${p.activePet}/${p.equippedGear}/$tech/${p.assistingPets}/'
-        '${p.moduleLoadout.toJson()}/${p.catGear.equipped}/${p.aircraftAssembly.parts}';
+        '${p.craftLook}/${p.aircraftAssembly.parts}';
     final lobby = audio.scene == AudioScene.lobby;
-    final growth =
-        p.catGear.items.fold<int>(0, (sum, g) => sum + g.level) +
-        p.shipModules.owned.values.fold<int>(0, (sum, m) => sum + m.level);
+    final growth = p.quests.gearUpgrades;
     final wallet = lobby ? RewardSnapshot(p) : null;
     final recent =
         DateTime.now().difference(_touched) <

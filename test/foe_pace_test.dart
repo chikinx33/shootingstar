@@ -3,6 +3,8 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/data/cat_tower.dart';
+import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 
@@ -119,20 +121,62 @@ Offset? prey(GameEngine g) {
     if (e.job == FoeJob.thief && e.step == 1) look(e.position, 3);
     if (e.job == FoeJob.robot && g.robotGuards(e)) look(e.position, 1);
     if (e.worn != null) look(e.position, 1);
+    if (e.kind == 3) look(e.position, .5);
   }
   return best;
+}
+
+/// A profile that has really looked after [houses] houses, losing every third
+/// flight once, and has put everything it earned into the hangar and the
+/// tower the way the buttons suggest.
+Future<Profile> grown(int houses, {int seed = 1}) async {
+  SharedPreferences.setMockInitialValues({});
+  final p = await Profile.load();
+  final rng = math.Random(seed);
+  for (var h = 0; h < houses; h++) {
+    for (final won in [if (h % 3 == 2) false, true]) {
+      p.completeRun(
+        victory: won,
+        stageIndex: h,
+        kills: won ? 170 : 90,
+        level: won ? 14 : 8,
+        seconds: won ? 210 : 130,
+        bossesDefeated: won ? 1 : 0,
+        training: false,
+        runId: '$seed-$h-$won',
+      );
+    }
+    while (p.canOpenBox) {
+      p.openPartBox(rng);
+    }
+    p.mergeParts();
+    for (final (piece, _) in p.kit.pieces().reversed.toList()) {
+      if (piece.grade > p.kit.fitted[piece.place]!.grade) p.fitPart(piece);
+    }
+    p.mergeParts();
+    for (var i = 0; ; i++) {
+      final low = KitPlace.values.reduce(
+        (a, b) => p.kit.level(b) < p.kit.level(a) ? b : a,
+      );
+      if (!(i % 3 == 0
+          ? p.climbTower() || p.raisePlace(low)
+          : p.raisePlace(low) || p.climbTower())) {
+        break;
+      }
+    }
+  }
+  return p;
 }
 
 Future<Map<String, Object>> flight(
   int stage, {
   int seed = 1,
   bool night = false,
-  int power = 0,
+  int houses = 0,
   int ship = 0,
   List<ChickJob> chicks = const [],
 }) async {
-  SharedPreferences.setMockInitialValues({});
-  final p = await Profile.load()
+  final p = await grown(houses, seed: seed)
     ..unlockedShips.add(ship)
     ..selectShip(ship);
   final g =
@@ -141,8 +185,14 @@ Future<Map<String, Object>> flight(
           shipIndex: p.selectedShip,
           aircraft: p.aircraftAssembly,
           supportLevels: p.aircraftSupportLevels,
-          attackLevel: power,
-          hullLevel: power,
+          attackLevel: 0,
+          hullLevel: 0,
+          gearDamage: p.kit.attack + CatTower.attack(p.kit.tower),
+          gearHull: p.kit.hull + CatTower.hull(p.kit.tower),
+          growth: RunGrowth.of(p.kit),
+          hurtGuard: p.kit.guard,
+          bonusPickup: p.kit.pickup + .3 * (p.kit.perks[KitPerk.breeze] ?? 0),
+          damageReduction: .07 * (p.kit.perks[KitPerk.fur] ?? 0),
           magnetLevel: p.magnetLevel,
           equipmentIndex: -1,
           armament: p.moduleLoadout.signature,
@@ -265,16 +315,17 @@ void main() {
   const only = String.fromEnvironment('PACE');
   for (var ship = 0; ship < 3; ship++) {
     test('pace of every kind of house, ${CatWay.values[ship].name}', () async {
-      for (final (stage, night, power) in const [
+      // stage, night, houses looked after before it
+      for (final (stage, night, houses) in const [
         (0, false, 0),
-        (0, true, 2),
-        (2, false, 1),
-        (3, false, 1),
-        (4, false, 2),
-        (4, true, 4),
-        (9, false, 4),
-        (24, false, 8),
-        (24, true, 10),
+        (0, true, 3),
+        (2, false, 2),
+        (3, false, 3),
+        (4, false, 4),
+        (4, true, 8),
+        (9, false, 9),
+        (24, false, 24),
+        (24, true, 30),
       ]) {
         for (var seed = 1; seed <= (only.isEmpty ? 1 : 3); seed++) {
           // the cats' own guns and hulls were weighed long ago: a sample does
@@ -282,7 +333,7 @@ void main() {
           final r = await flight(
             stage,
             night: night,
-            power: power,
+            houses: houses,
             seed: seed,
             ship: ship,
           );
@@ -304,6 +355,30 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
 
+  // How far the money goes: printed with --dart-define=PACE=1.
+  test('what a player has after so many houses', () async {
+    var last = 0.0;
+    for (final houses in [0, 1, 2, 4, 9, 24, 49, 99]) {
+      final p = await grown(houses), kit = p.kit;
+      final strong =
+          (1 + kit.attack + CatTower.attack(kit.tower)) *
+          kit.value(kit.fitted[KitPlace.tip]!);
+      if (only.isNotEmpty) {
+        // ignore: avoid_print
+        print(
+          '$houses houses: x${strong.toStringAsFixed(2)} '
+          'grades ${[for (final f in kit.fitted.values) f.grade].join()} '
+          'levels ${[for (final l in KitPlace.values) kit.level(l)].join(' ')} '
+          'tower ${kit.tower} hull +${(kit.hull * 100).round()}% '
+          'churu ${p.credits} dust ${p.blueprints}',
+        );
+      }
+      expect(strong, greaterThanOrEqualTo(last), reason: '$houses houses');
+      last = strong;
+    }
+    expect(last, inInclusiveRange(2, 4.5));
+  });
+
   // Every chick finds work in a real sortie, and none of them decides it.
   for (final night in const [false, true]) {
     test('pace with the chicks along, ${night ? 'night' : 'day'}', () async {
@@ -312,7 +387,7 @@ void main() {
           final r = await flight(
             night ? 4 : 2,
             night: night,
-            power: night ? 4 : 1,
+            houses: night ? 8 : 2,
             seed: seed,
             chicks: [job],
           );

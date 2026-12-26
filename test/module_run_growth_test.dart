@@ -36,19 +36,19 @@ void main() {
       (data['state'] as Map)[key] = 10000.0;
     }
     g = BattleCheckpoint.restore(data);
-    g.moduleShield = 50;
+    g.moduleShield = 20;
     g.shots.add(Shot(g.position, Offset.zero, 5, 4));
     g.update(.025);
-    expect(g.moduleShield, closeTo(45, .001));
+    expect(g.moduleShield, closeTo(15, .001));
     expect(g.hp, g.maxHp);
     final copy = BattleCheckpoint.restore(
       jsonDecode(jsonEncode(g.checkpoint())),
     );
     for (final game in [g, copy]) {
       for (var i = 0; i < 118; i++) game.update(.05);
-      expect(game.moduleShield, lessThanOrEqualTo(45));
+      expect(game.moduleShield, lessThanOrEqualTo(15));
       for (var i = 0; i < 4; i++) game.update(.05);
-      expect(game.moduleShield, greaterThan(45));
+      expect(game.moduleShield, greaterThan(15));
     }
     expect(copy.moduleShield, closeTo(g.moduleShield, .001));
   });
@@ -64,12 +64,12 @@ void main() {
         defense: true,
         support: 'repair',
       )..legacyArena = true;
+      g.maxHp = g.hp = g.ship.health * 3;
       g.hp -= 100;
       final before = g.hp;
       g.update(.001);
       final power = g.moduleLoadout!.supportPower('repair');
       expect(g.hp - before, closeTo(g.ship.health * .018 * power, .001));
-      expect(g.maxHp, greaterThan(g.ship.health * 2));
       final s = run.campaignGame(0, 30, 'guns', 11, defense: true)
         ..legacyArena = true;
       s.update(.001);

@@ -93,7 +93,7 @@ class _PresentationReplayScreenState extends State<PresentationReplayScreen> {
     setState(() => busy = true);
     await claimWithRewardPopup(context, rehearsal, () {
       if (widget.kind == PresentationReplay.purchase) {
-        return rehearsal.openGearSupply();
+        return rehearsal.openPartBox().isNotEmpty;
       }
       rehearsal.credits += 120;
       rehearsal.gearKeys += 2;
@@ -153,7 +153,7 @@ class _PresentationReplayScreenState extends State<PresentationReplayScreen> {
                       Expanded(
                         child: ResourceCounter(
                           image: CurrencyArt.gearTicket,
-                          label: '장비 보급권',
+                          label: '상자 열쇠',
                           value: rehearsal.gearKeys,
                           onTap: audible(() {})!,
                         ),

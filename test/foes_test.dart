@@ -3,6 +3,7 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 
@@ -14,12 +15,14 @@ Future<GameEngine> house(
   bool night = false,
   int ship = 0,
   List<ChickLoadout> chicks = const [],
+  void Function(PartKit kit)? kit,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final p = await Profile.load();
   p
     ..unlockedShips.add(ship)
     ..selectShip(ship);
+  kit?.call(p.kit);
   return GameEngine(
       stageIndex: stage,
       shipIndex: p.selectedShip,
@@ -33,6 +36,7 @@ Future<GameEngine> house(
       armamentLevel: p.moduleLoadout.airframeLevel - 1,
       challenge: night,
       chickRoster: chicks,
+      growth: RunGrowth.of(p.kit),
       seed: seed,
     )
     ..viewportHeight = 760

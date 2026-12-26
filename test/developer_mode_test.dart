@@ -34,8 +34,8 @@ void main() {
       expect(dev.techStock.every((s) => s.any((v) => v > 0)), isTrue);
       final cash = dev.credits, plans = dev.blueprints;
       for (var i = 0; i < 10; i++) {
-        expect(dev.buyMaterial('tech'), isTrue);
-        expect(dev.openTechSupply(), isTrue);
+        expect(dev.buyMaterial('gear'), isTrue);
+        expect(dev.openPartBox(), hasLength(3));
       }
       expect(dev.credits, cash);
       expect(dev.blueprints, plans);

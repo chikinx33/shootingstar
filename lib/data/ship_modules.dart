@@ -127,9 +127,14 @@ String supportOrbAsset(String partId) =>
 
 /// Which parts each slot takes: only the kind of device drawn there.
 bool mountAccepts(String mount, ModulePart part) => switch (mount) {
-  'W1' => part.id == 'gun_vulcan',
-  'W2' => part.category == PartCategory.missile,
-  'W3' => part.id == 'mortar_cat' || part.id == 'gun_vulcan',
+  'W1' => const ['gun_vulcan', 'laser_cat', 'zap_cat'].contains(part.id),
+  'W2' => const ['missile_hawk', 'yarn_cat', 'ball_cat'].contains(part.id),
+  'W3' => const [
+    'mortar_cat',
+    'paw_cat',
+    'crescent_cat',
+    'gun_vulcan',
+  ].contains(part.id),
   'S1' =>
     part.category == PartCategory.support &&
         !retiredSupportIds.contains(part.id),
@@ -173,7 +178,7 @@ class ModulePart {
 const moduleParts = <ModulePart>[
   ModulePart(
     'gun_vulcan',
-    '발칸 건',
+    '발칸',
     PartCategory.gun,
     11,
     2.2,
@@ -190,7 +195,7 @@ const moduleParts = <ModulePart>[
   ),
   ModulePart(
     'missile_hawk',
-    '호크 미사일',
+    '고등어',
     PartCategory.missile,
     22,
     .65,
@@ -222,10 +227,48 @@ const moduleParts = <ModulePart>[
     },
     droneBaseHealth: 42,
   ),
+  // v15.10: the other six weapons that hang on the craft; how they fly is
+  // in run_bolts.dart, the numbers here only matter outside a real sortie
+  ModulePart('laser_cat', '레이저', PartCategory.gun, 11, 2.2, 0, 320, '', {
+    ModuleKind.wing: 'twin_outward',
+    ModuleKind.belly: 'twin_outward',
+    ModuleKind.tail: 'twin_outward',
+    ModuleKind.top: 'twin_outward',
+  }),
+  ModulePart('zap_cat', '번개', PartCategory.gun, 11, 2.2, 0, 320, '', {
+    ModuleKind.wing: 'twin_outward',
+    ModuleKind.belly: 'twin_outward',
+    ModuleKind.tail: 'twin_outward',
+    ModuleKind.top: 'twin_outward',
+  }),
+  ModulePart('yarn_cat', '털실', PartCategory.gun, 14, 1.2, 0, 320, '', {
+    ModuleKind.wing: 'twin_outward',
+    ModuleKind.belly: 'twin_outward',
+    ModuleKind.tail: 'twin_outward',
+    ModuleKind.top: 'twin_outward',
+  }),
+  ModulePart('ball_cat', '통통공', PartCategory.gun, 14, 1.2, 0, 320, '', {
+    ModuleKind.wing: 'twin_outward',
+    ModuleKind.belly: 'twin_outward',
+    ModuleKind.tail: 'twin_outward',
+    ModuleKind.top: 'twin_outward',
+  }),
+  ModulePart('paw_cat', '냥펀치', PartCategory.gun, 14, 1.1, 0, 320, '', {
+    ModuleKind.wing: 'rear_fan',
+    ModuleKind.belly: 'rear_fan',
+    ModuleKind.tail: 'rear_fan',
+    ModuleKind.top: 'rear_fan',
+  }),
+  ModulePart('crescent_cat', '반달 발톱', PartCategory.gun, 14, 1.1, 0, 320, '', {
+    ModuleKind.wing: 'rear_fan',
+    ModuleKind.belly: 'rear_fan',
+    ModuleKind.tail: 'rear_fan',
+    ModuleKind.top: 'rear_fan',
+  }),
   // v12 rear self-propelled gun: lobs shells over the cat onto the crowd
   ModulePart(
     'mortar_cat',
-    '후방 자주포',
+    '자주포',
     PartCategory.gun,
     26,
     .55,
@@ -457,214 +500,51 @@ class ModuleSnapshot {
   }
 }
 
+/// The weapon parts of a save from before the kit; only read, to turn them
+/// into [PartKit] parts.
 class ModuleFleet {
+  ModuleFleet();
   final Map<String, OwnedModulePart> owned = {};
   final Map<int, Map<String, String>> loadouts = {};
   final Map<int, int> airframeLevels = {};
   final Set<int> convertedGear = {};
-  final Map<String, dynamic> legacyArchive = {};
-  int serial = 1;
 
-  /// v12: every fleet receives one rear self-propelled gun, and a rear bay
-  /// still holding the old backward Vulcan switches to it (the Vulcan stays
-  /// owned). Runs once per fleet.
-  bool mortarGranted = false;
-  void grantMortar() {
-    if (mortarGranted) return;
-    mortarGranted = true;
-    final mortar =
-        owned.values.where((p) => p.partId == 'mortar_cat').firstOrNull ??
-        add('mortar_cat');
-    if (loadouts.values.any((l) => l.containsValue(mortar.instanceId))) return;
-    for (final loadout in loadouts.values) {
-      if (owned[loadout['W3']]?.partId == 'gun_vulcan') {
-        loadout['W3'] = mortar.instanceId;
-        break;
-      }
-    }
-  }
-
-  /// v12.11: the support device slot (S1) starts filled. A fleet from
-  /// before it gets one reinforced armor (an idle one it owns, else new).
-  bool supportGranted = false;
-  void grantSupport() {
-    if (supportGranted) return;
-    supportGranted = true;
-    for (final loadout in loadouts.values) {
-      if (loadout.containsKey('S1')) continue;
-      final idle = owned.values
-          .where(
-            (p) =>
-                p.partId == 'armor' &&
-                !loadouts.values.any((l) => l.containsValue(p.instanceId)),
-          )
-          .firstOrNull;
-      loadout['S1'] = (idle ?? add('armor')).instanceId;
-    }
-  }
-
-  /// v12.11: drones are not devices on the airframe, so they leave the
-  /// fleet. Returns the retired parts (the caller refunds them) once.
-  bool dronesRetired = false;
-  List<OwnedModulePart> retireDrones() {
-    if (dronesRetired) return const [];
-    dronesRetired = true;
-    final drones = [
-      for (final p in owned.values)
-        if (p.definition.category == PartCategory.drone) p,
-    ];
-    for (final d in drones) {
-      owned.remove(d.instanceId);
-      for (final l in loadouts.values) {
-        l.removeWhere((_, id) => id == d.instanceId);
-      }
-    }
-    return drones;
-  }
-
-  /// v12.17: takes the retired support devices off every loadout and out
-  /// of the fleet; the caller refunds them like a salvage.
-  List<OwnedModulePart> retireSupports() {
-    final retired = [
-      for (final p in owned.values)
-        if (retiredSupportIds.contains(p.partId)) p,
-    ];
-    for (final r in retired) {
-      owned.remove(r.instanceId);
-      for (final l in loadouts.values) {
-        l.removeWhere((_, id) => id == r.instanceId);
-      }
-    }
-    return retired;
-  }
-
-  OwnedModulePart add(String definition, {int level = 1, String? id}) {
-    final item = OwnedModulePart(
-      id ?? 'p${serial++}',
-      definition,
-      level.clamp(1, 40),
-    );
-    owned[item.instanceId] = item;
-    return item;
-  }
-
-  void seed(int hull) {
-    if (loadouts.containsKey(hull)) return;
-    loadouts[hull] = {
-      'W1': add('gun_vulcan').instanceId,
-      'W2': add('missile_hawk').instanceId,
-      'W3': add('mortar_cat').instanceId,
-      'S1': add('armor').instanceId,
-    };
-    airframeLevels.putIfAbsent(hull, () => 1);
-  }
-
-  ModuleSnapshot preview(int hull) =>
-      loadouts.containsKey(hull) ? snapshot(hull) : ModuleSnapshot(hull, 1, {});
-  ModuleSnapshot snapshot(int hull) {
-    seed(hull);
-    return ModuleSnapshot(hull, airframeLevels[hull] ?? 1, {
-      for (final e in loadouts[hull]!.entries)
-        if (owned[e.value] != null) e.key: owned[e.value]!,
-    });
-  }
-
-  bool equip(int hull, String mount, String? instance) {
-    seed(hull);
-    if (!moduleProfiles.any((m) => m.id == mount)) return false;
-    final next = Map<String, String>.of(loadouts[hull]!);
-    if (instance == null) {
-      next.remove(mount);
-    } else {
-      final item = owned[instance];
-      if (item == null || !mountAccepts(mount, item.definition)) return false;
-      // Same instance moves; independent copies may occupy other weapon mounts.
-      next.removeWhere((k, v) => v == instance);
-      if (!item.definition.weapon &&
-          next.values.any((id) => owned[id]?.partId == item.partId))
-        return false;
-      next[mount] = instance;
-    }
-    loadouts[hull] = next;
-    return true;
-  }
-
-  Map<String, dynamic> toJson() => {
-    'version': 1,
-    'serial': serial,
-    'owned': owned.values.map((p) => p.toJson()).toList(),
-    'loadouts': loadouts.map((k, v) => MapEntry('$k', v)),
-    'airframeLevels': airframeLevels.map((k, v) => MapEntry('$k', v)),
-    'convertedGear': convertedGear.toList()..sort(),
-    'legacyArchive': legacyArchive,
-    'mortarGranted': mortarGranted,
-    'supportGranted': supportGranted,
-    'dronesRetired': dronesRetired,
-  };
   factory ModuleFleet.restore(dynamic raw) {
-    if (raw is! Map ||
-        raw['version'] != 1 ||
-        raw['owned'] is! List ||
-        (raw['owned'] as List).length > 4096)
+    if (raw is! Map || raw['owned'] is! List) {
       throw const FormatException('Invalid fleet');
+    }
     final f = ModuleFleet();
-    for (final value in raw['owned']) {
-      final p = OwnedModulePart.restore(value);
-      if (f.owned.containsKey(p.instanceId))
-        throw const FormatException('Duplicate part');
-      f.owned[p.instanceId] = p;
+    for (final value in (raw['owned'] as List).take(4096)) {
+      try {
+        final p = OwnedModulePart.restore(value);
+        f.owned.putIfAbsent(p.instanceId, () => p);
+      } on FormatException {
+        continue;
+      }
     }
-    f.serial = (raw['serial'] is int ? raw['serial'] as int : 1).clamp(
-      1,
-      9999999,
-    );
-    while (f.owned.containsKey('p${f.serial}')) {
-      f.serial++;
-    }
-    if (raw['airframeLevels'] is Map)
+    if (raw['airframeLevels'] is Map) {
       for (final e in (raw['airframeLevels'] as Map).entries) {
         final h = int.tryParse('${e.key}');
-        if (h != null && h >= 0 && h < 3 && e.value is int)
+        if (h != null && h >= 0 && h < 3 && e.value is int) {
           f.airframeLevels[h] = (e.value as int).clamp(1, 40);
+        }
       }
-    if (raw['loadouts'] is Map)
+    }
+    if (raw['loadouts'] is Map) {
       for (final e in (raw['loadouts'] as Map).entries) {
         final h = int.tryParse('${e.key}');
-        if (h == null || h < 0 || h > 2 || e.value is! Map)
-          throw const FormatException('Invalid hull loadout');
-        final parts = <String, OwnedModulePart>{};
-        final spareSupports = <OwnedModulePart>[];
-        for (final entry in (e.value as Map).entries) {
-          final p = f.owned[entry.value];
-          if (p == null) throw const FormatException('Missing part');
-          final mount = entry.key as String;
-          // v12.11: retired bays (W4 turret, S2, S3) and parts a slot no
-          // longer takes come off; a support from S2/S3 may move to S1.
-          if (moduleProfiles.any((m) => m.id == mount) &&
-              mountAccepts(mount, p.definition)) {
-            parts[mount] = p;
-          } else if (p.definition.category == PartCategory.support) {
-            spareSupports.add(p);
-          }
-        }
-        if (!parts.containsKey('S1') && spareSupports.isNotEmpty) {
-          parts['S1'] = spareSupports.first;
-        }
-        ModuleSnapshot(h, f.airframeLevels[h] ?? 1, parts);
-        f.loadouts[h] = parts.map((k, v) => MapEntry(k, v.instanceId));
+        if (h == null || e.value is! Map) continue;
+        f.loadouts[h] = {
+          for (final m in (e.value as Map).entries)
+            if (f.owned.containsKey(m.value)) '${m.key}': m.value as String,
+        };
       }
-    if (raw['convertedGear'] is List)
+    }
+    if (raw['convertedGear'] is List) {
       f.convertedGear.addAll((raw['convertedGear'] as List).whereType<int>());
-    if (raw['legacyArchive'] is Map)
-      f.legacyArchive.addAll(Map<String, dynamic>.from(raw['legacyArchive']));
-    f.mortarGranted = raw['mortarGranted'] == true;
-    f.supportGranted = raw['supportGranted'] == true;
-    f.dronesRetired = raw['dronesRetired'] == true;
-    f.grantMortar();
-    f.grantSupport();
+    }
     return f;
   }
-  ModuleFleet();
 }
 
 // Canonical top-view socket geometry. Support slots have no airframe position.

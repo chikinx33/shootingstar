@@ -7,10 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/art/dot_screen.dart';
-import 'package:shootingstar/data/cat_gear.dart';
 import 'package:shootingstar/data/content.dart';
+import 'package:shootingstar/data/part_kit.dart';
 import 'package:shootingstar/data/profile.dart';
-import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/catalog_screens.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
@@ -51,22 +50,12 @@ void main() {
     if (full) {
       p.credits = 5230;
       p.blueprints = 86;
-      const all = CatGearSlot.values;
-      for (var i = 0; i < 11; i++) {
-        p.catGear.add(catGearSets[i % 3].id, all[(i * 3 + i ~/ 4) % 4], i % 5);
-      }
-      for (final (i, part) in [
-        'gun_vulcan',
-        'missile_hawk',
-        'mortar_cat',
-        'repair',
-        'sensor',
+      for (final (i, id) in const [
+        'nose:night', 'armor:bloom', 'wings:bloom', 'engines:night', //
+        'nose:bloom', 'wings:night', 'laser', 'zap', 'yarn', 'paw',
+        'repair', 'sensor', 'armor:night', 'vulcan',
       ].indexed) {
-        p.shipModules.owned['spare-$i'] = OwnedModulePart(
-          'spare-$i',
-          part,
-          3 + i,
-        );
+        p.kit.add(KitPiece(KitKind.of(id)!, i % 5), 1 + i % 2);
       }
     }
     set?.call(p);
@@ -123,7 +112,7 @@ void main() {
       final h = size.height.round();
       await shot(t, 'hangar-$h');
       final box = t.getRect(find.byKey(const Key('hangar-shelf')));
-      for (final id in [for (final s in HangarSlot.all) s.id]) {
+      for (final id in [for (final s in KitPlace.values) s.id]) {
         final r = t.getRect(slot(id));
         expect(r.size.shortestSide, greaterThanOrEqualTo(48), reason: id);
         expect(r.bottom, lessThan(box.top), reason: id);
@@ -143,71 +132,51 @@ void main() {
     });
   }
 
-  testWidgets('a spare goes on, grows, and the old one goes in the box', (
-    t,
-  ) async {
-    late CatGearItem night;
+  Finder piece(String id) => find.byKey(ValueKey('hangar-piece-$id'));
+
+  testWidgets('a spare goes on and the place keeps its level', (t) async {
     final p = await mount(
       t,
       const Size(360, 639),
       set: (p) {
         p.credits = 5000;
-        p.blueprints = 100;
-        night = p.catGear.add('night', CatGearSlot.nose, 2);
+        p.kit
+          ..add(KitPiece.of('nose:night@2')!)
+          ..levels[KitPlace.nose] = 3;
       },
     );
-    final old = p.catGear.equippedIn(CatGearSlot.nose)!;
     await tap(t, slot('nose'));
     expect(spares(), findsOneWidget);
-    await tap(t, find.byKey(ValueKey('hangar-piece-g${night.id}')));
+    await tap(t, piece('nose:night@2'));
     await tap(t, main);
-    expect(p.catGear.equippedIn(CatGearSlot.nose), night);
-    expect(find.byKey(ValueKey('hangar-piece-g${old.id}')), findsOneWidget);
-    // the button now grows what was just put on
-    final cost = night.upgradeChuru;
+    expect(p.kit.fitted[KitPlace.nose]!.id, 'nose:night@2');
+    expect(p.kit.level(KitPlace.nose), 3);
+    expect(piece('nose:sunshine@0'), findsOneWidget);
+    // the button now grows the place
     await tap(t, main);
-    expect([night.level, p.credits], [2, 5000 - cost]);
-
-    // the worn piece can only be locked; the spare can be taken apart
+    expect(p.kit.level(KitPlace.nose), 4);
+    expect(p.credits, 5000 - PartKit.price(3));
+    // no further than the houses looked after allow
+    await tap(t, main);
+    await tap(t, main);
+    expect(p.kit.level(KitPlace.nose), p.placeCap);
+    expect(find.text('집을 더 지켜라냥!'), findsOneWidget);
+    // the sheet tells what every grade brings
     await tap(t, side);
-    expect(find.byKey(const Key('hangar-apart')), findsNothing);
+    expect(find.byType(PartSheet), findsOneWidget);
     await tap(t, find.byTooltip('닫기').last);
-    await tap(t, spares());
-    await tap(t, side);
-    final apart = find.byKey(const Key('hangar-apart'));
-    await tap(t, find.byKey(const Key('hangar-lock')));
-    await t.tap(apart);
-    await tap(t, apart);
-    expect(p.catGear.item(old.id), isNotNull, reason: 'locked');
-    await tap(t, find.byKey(const Key('hangar-lock')));
-    final credits = p.credits, refund = old.dismantleChuru;
-    await tap(t, apart);
-    expect(p.catGear.item(old.id), isNotNull, reason: 'asks once more');
-    await tap(t, apart);
-    expect(p.catGear.item(old.id), isNull);
-    expect(p.credits, credits + refund);
-    expect(find.byType(Dialog), findsNothing);
-    expect(find.text('남는 게 없다냥!'), findsOneWidget);
+    expect(find.byType(PartSheet), findsNothing);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('weapons come off, go back by hand and give their refund', (
-    t,
-  ) async {
-    late OwnedModulePart spare;
+  testWidgets('a part is held by the paw and dropped on the craft', (t) async {
     final p = await mount(
       t,
       const Size(360, 779),
-      set: (p) => spare = p.shipModules.add('gun_vulcan', level: 3),
+      set: (p) => p.kit.add(KitPiece.of('laser@1')!),
     );
-    final first = p.moduleLoadout.parts['W1']!.instanceId;
     await tap(t, slot('W1'));
-    await tap(t, side);
-    await tap(t, find.byKey(const Key('hangar-off')));
-    expect(p.moduleLoadout.parts['W1'], isNull);
-    // held by the paw and dropped on the craft
-    final piece = find.byKey(ValueKey('hangar-piece-p$first'));
-    final hand = await t.startGesture(t.getCenter(piece));
+    final hand = await t.startGesture(t.getCenter(piece('laser@1')));
     await hand.moveBy(const Offset(0, -30));
     await t.pump();
     await hand.moveTo(t.getCenter(find.byKey(const Key('hangar-craft'))));
@@ -215,54 +184,54 @@ void main() {
     await shot(t, 'drag');
     await hand.up();
     await t.pump(const Duration(milliseconds: 700));
-    expect(p.moduleLoadout.parts['W1']!.instanceId, first);
-
-    await tap(t, find.byKey(ValueKey('hangar-piece-p${spare.instanceId}')));
-    await tap(t, side);
-    final credits = p.credits, dust = p.blueprints;
-    final apart = find.byKey(const Key('hangar-apart'));
-    await tap(t, apart);
-    await tap(t, apart);
-    expect(p.shipModules.owned.containsKey(spare.instanceId), isFalse);
-    expect([p.credits, p.blueprints], [credits + 35, dust + 2]);
+    expect(p.kit.fitted[KitPlace.tip]!.id, 'laser@1');
+    expect(piece('vulcan@0'), findsOneWidget);
+    // three alike merge out of the box, picked or all at once
+    p.kit.add(KitPiece.of('yarn@0')!, 3);
+    p.contentChanged();
+    await t.pump();
+    await tap(t, slot('W2'));
+    await tap(t, piece('yarn@0'));
+    await tap(t, main);
+    expect(p.kit.count(KitPiece.of('yarn@1')!), 1);
+    expect(p.kit.count(KitPiece.of('yarn@0')!), 0);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('no money, an empty place, and a piece gone elsewhere', (
-    t,
-  ) async {
-    final p = await mount(t, const Size(360, 639), set: (p) => p.credits = 0);
-    final level = p.moduleLoadout.airframeLevel;
-    await tap(t, main);
-    expect(p.moduleLoadout.airframeLevel, level);
-    // another device's save takes the shown piece away
+  testWidgets('no money, and a piece gone elsewhere', (t) async {
+    final p = await mount(
+      t,
+      const Size(360, 639),
+      set: (p) => p
+        ..credits = 0
+        ..kit.add(KitPiece.of('nose:night@1')!),
+    );
     await tap(t, slot('nose'));
-    await tap(t, side);
-    p.catGear.items.removeWhere((i) => i.slot == CatGearSlot.nose);
-    p.catGear.equipped.remove(CatGearSlot.nose);
+    await tap(t, main);
+    expect(p.kit.level(KitPlace.nose), 1);
+    // another device's save takes the picked piece away
+    await tap(t, piece('nose:night@1'));
+    p.kit.bag.clear();
     p.contentChanged();
     await t.pump();
+    expect(find.text('강화'), findsOneWidget);
     expect(t.takeException(), isNull);
-    await tap(t, find.byTooltip('닫기').last);
-    expect(side, findsNothing);
+    // with an empty box the button leads to the shop
+    await tap(t, slot('nose'));
+    await tap(t, find.byKey(const Key('hangar-craft')));
     await tap(t, main);
     expect(find.byType(HangarScreen), findsNothing);
     expect(find.byType(SupplyShop), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the craft grows, is changed, and springs back when pushed', (
-    t,
-  ) async {
+  testWidgets('the craft is changed, and springs back when pushed', (t) async {
     final p = await mount(
       t,
       const Size(360, 800),
       full: true,
       set: (p) => p.unlockedShips.add(1),
     );
-    final level = p.moduleLoadout.airframeLevel;
-    await tap(t, main);
-    expect(p.moduleLoadout.airframeLevel, level + 1);
     final before = p.exportProgress().toString();
     await t.drag(find.byKey(const Key('hangar-craft')), const Offset(60, 40));
     await t.pump(const Duration(milliseconds: 600));

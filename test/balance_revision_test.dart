@@ -42,8 +42,8 @@ void main() {
         training: false,
         runId: 'clear',
       );
-      expect(short.inventory.length - 6, 1);
-      expect(long.inventory.length - 6, 3);
+      expect(short.lastFinds, isEmpty);
+      expect(long.lastFinds, hasLength(2));
       expect(long.credits, greaterThan(short.credits));
       expect(long.blueprints, greaterThan(short.blueprints));
       expect(long.petFood, greaterThan(short.petFood));
@@ -61,7 +61,7 @@ void main() {
       expect(jsonEncode(long.exportProgress()), before);
     },
   );
-  test('legacy progress is preserved and rare-tech reward cannot repeat after reload', () async {
+  test('legacy progress is preserved', () async {
     final original = await Profile.load();
     original.credits = 9999;
     original.blueprints = 55;
@@ -88,13 +88,6 @@ void main() {
     expect(migrated.gearAt(0).toJson(), original.gearAt(0).toJson());
     expect(migrated.techStock[4][3], 2);
     expect(migrated.petLevels[0], 9);
-    expect(migrated.starterTechUnlocked, true);
-    expect(migrated.claimStarterTech(0), true);
-    expect(migrated.techStock[0][2], 1);
-    await migrated.save();
-    final reloaded = await Profile.load();
-    expect(reloaded.claimStarterTech(1), false);
-    expect(reloaded.techStock[0][2], 1);
   });
   test(
     'salvage remainder survives reload and training does not grant progression',
@@ -112,7 +105,6 @@ void main() {
       await p.save();
       p = await Profile.load();
       expect(p.salvageSeconds, 90);
-      expect(p.inventory.length, 6);
       p.completeRun(
         victory: true,
         stageIndex: 0,
@@ -124,7 +116,6 @@ void main() {
         runId: 'train',
       );
       expect(p.salvageSeconds, 90);
-      expect(p.starterTechUnlocked, false);
       p.completeRun(
         victory: false,
         stageIndex: 0,
@@ -135,7 +126,6 @@ void main() {
         runId: 'part2',
       );
       expect(p.salvageSeconds, 0);
-      expect(p.inventory.length, 7);
     },
   );
   test('rerolls are limited and preserve level, XP, slots and pause', () {

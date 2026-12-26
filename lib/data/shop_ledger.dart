@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import 'cat_gear.dart';
 import 'content_systems.dart';
 import 'fleet_journal.dart';
+import 'part_kit.dart';
 
 /// Rewarded-ad offers (v12.13.0). Every offer is optional and capped per KST
 /// day; the base reward never depends on watching.
@@ -41,12 +41,12 @@ const shopProducts = {
   ShopItem.starter: ShopProduct(
     'purr_starter_pack',
     '첫 출격 꾸러미',
-    '츄르 1,000 · 별가루 20 · 장비권 2 · 구조권 1 · 한 번만 구매',
+    '츄르 1,000 · 별가루 20 · 상자 열쇠 2 · 구조권 1 · 한 번만 구매',
   ),
   ShopItem.growthFund: ShopProduct(
     'purr_growth_fund',
     '수호 성장 기금',
-    '월드를 지킬 때마다 별가루 15 · 장비권 1 · 월드 5·10 영웅 장비',
+    '월드를 지킬 때마다 별가루 15 · 상자 열쇠 1 · 월드 5·10 영웅 부품',
   ),
   ShopItem.monthly: ShopProduct(
     'purr_monthly_snacks',
@@ -186,7 +186,7 @@ class ShopLedger {
 /// Grants for ads and purchases. The ledger decides; this only pays.
 mixin ShopSystems on ContentSystems {
   ShopLedger shop = ShopLedger();
-  CatGearState get catGear;
+  PartKit get kit;
   Set<int> get clearedStages;
 
   @override
@@ -236,7 +236,6 @@ mixin ShopSystems on ContentSystems {
     blueprints = (blueprints + r.plans).clamp(0, 999999);
     petFood = (petFood + r.food).clamp(0, 999999);
     gearKeys = (gearKeys + r.gearKeys).clamp(0, 99999);
-    techKeys = (techKeys + r.techKeys).clamp(0, 99999);
     petEggs = (petEggs + r.eggs).clamp(0, 99999);
     collections.keys = (collections.keys + r.collectionKeys).clamp(0, 99999);
     lastLoot = r.summary;
@@ -332,25 +331,15 @@ mixin ShopSystems on ContentSystems {
 
   int get fundAttention => List.generate(10, (w) => w).where(fundReady).length;
 
-  /// World 5 and 10 (index 4, 9) add an epic gear piece; a full bag gets
-  /// 별가루 10 instead so nothing is lost.
+  /// World 5 and 10 (index 4, 9) add a part of the fourth grade.
   bool claimFund(int world) {
     if (!fundReady(world)) return false;
     shop.fundClaims.add(world);
     _pay(fundReward);
     if (world == 4 || world == 9) {
-      if (catGear.items.length < CatGearState.capacity) {
-        final rng = math.Random(world * 7919 + catGear.items.length);
-        final piece = catGear.add(
-          catGearSets[rng.nextInt(catGearSets.length)].id,
-          CatGearSlot.values[rng.nextInt(CatGearSlot.values.length)],
-          3,
-        );
-        lastLoot = '${fundReward.summary} · ${piece.name} (영웅)';
-      } else {
-        blueprints = (blueprints + 10).clamp(0, 999999);
-        lastLoot = '${fundReward.summary} · 별가루 10 (장비 가방이 가득 참)';
-      }
+      final piece = kit.gift(math.Random(world * 7919 + kit.found), 3);
+      lastLoot =
+          '${fundReward.summary} · ${piece.kind.name} (${piece.gradeName})';
     }
     contentChanged();
     return true;

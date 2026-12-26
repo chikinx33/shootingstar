@@ -7,6 +7,8 @@ export 'experience_crystals.dart';
 import '../data/aircraft_assembly.dart';
 import '../data/aircraft_geometry.dart';
 import '../data/ship_modules.dart';
+import '../data/cat_tower.dart';
+import '../data/part_kit.dart';
 import 'world_fields.dart';
 export 'world_fields.dart';
 
@@ -58,6 +60,7 @@ part 'cat_ways.dart';
 part 'pounce.dart';
 part 'run_deck.dart';
 part 'run_bolts.dart';
+part 'run_growth.dart';
 part 'forks.dart';
 part 'in_flight_assembly.dart';
 part 'chick_squad.dart';
@@ -270,6 +273,14 @@ class GameEngine {
         : const [],
   );
   final List<ChickLoadout> chickRoster;
+
+  /// From the hangar and the cat tower.
+  final RunGrowth growth;
+
+  /// Seconds the cat still races after a pounce, and whether it has already
+  /// stood up again in this flight.
+  double _dashTime = 0;
+  bool _stoodUp = false;
   double _regenClock = 30;
   bool techSpecial(String id) => (techRanks[id] ?? -1) >= 2;
   double techDamage(String id) => 1 + ((techRanks[id] ?? -1) + 1) * .05;
@@ -783,6 +794,7 @@ class GameEngine {
     this.petLevel = 0,
     this.petRank = 0,
     this.chickRoster = const [],
+    this.growth = const RunGrowth(),
   }) : aircraft = aircraft?.withHull(shipIndex),
        bossSetWorld = bossSetWorld >= 0 && bossSetWorld < 10
            ? bossSetWorld
@@ -796,14 +808,13 @@ class GameEngine {
     maxHp =
         ship.health *
         (1 + gearHull) *
+        (1 + growth.hearts / 5) *
         (1 + hullLevel * .12) *
         (equipmentIndex == 0
             ? 1.2
             : equipmentIndex == 1
             ? .9
             : 1);
-    if (moduleLoadout != null)
-      maxHp *= 1 + (moduleLoadout!.airframeLevel - 1) * .06;
     hp = maxHp;
     upgrades.clear();
     upgrades['gun'] = 1;
@@ -830,7 +841,7 @@ class GameEngine {
   double get damageFactor =>
       habitPower *
       cheerPower *
-      (1 + ((moduleLoadout?.airframeLevel ?? 1) - 1) * .04) *
+      perkPower *
       (1 + attackLevel * .08 + gearDamage * gearShare) *
       (pilot == 'common' ? 1 + pilotSkillLevel * .03 : 1) *
       (pilotBuff > 0 && pilot == 'venato' ? 1 + pilotSkillLevel * .06 : 1) *
@@ -1756,7 +1767,7 @@ class GameEngine {
     if (hp > 0 && hp <= maxHp * .25 && beforeHp > maxHp * .25) {
       onEvent?.call('warning');
     }
-    if (hp <= 0) {
+    if (hp <= 0 && !_standUp()) {
       finished = true;
       victory = false;
       _event('defeat');

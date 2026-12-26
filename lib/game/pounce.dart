@@ -18,7 +18,7 @@ extension CatPounce on GameEngine {
   static const crouchSeconds = .8, longCrouch = 2.0, crouchRest = 3.6;
 
   /// Cats are stronger at night.
-  int get pounceMax => nightStage ? 3 : 2;
+  int get pounceMax => (nightStage ? 3 : 2) + growth.paws;
   double get pounces => pounceMax - _pounceSpent;
   bool get pouncing => _pounceGoal != null || longPaw != null;
 
@@ -49,7 +49,11 @@ extension CatPounce on GameEngine {
     _crouched = true;
     crouch = math.max(
       0,
-      crouch - real / ((long ? longCrouch : crouchSeconds) * _drowsing),
+      crouch -
+          real /
+              ((long ? longCrouch : crouchSeconds) *
+                  _drowsing *
+                  (1 + .3 * growth.perk(KitPerk.hush))),
     );
     return crouchPace;
   }
@@ -113,7 +117,9 @@ extension CatPounce on GameEngine {
   }
 
   void _restPounce(double dt) {
-    _pounceSpent = math.max(0, _pounceSpent - dt / refill * _copying);
+    final light = 1 + .15 * growth.perk(KitPerk.light);
+    _pounceSpent = math.max(0, _pounceSpent - dt / refill * _copying * light);
+    _dashTime = math.max(0, _dashTime - dt);
     pounceGrace = math.max(0, pounceGrace - dt);
     for (final m in pounceMarks) {
       m.age += dt;
@@ -146,6 +152,9 @@ extension CatPounce on GameEngine {
   /// The habits that go with a pounce that has arrived [at].
   void _afterPounce(Offset at) {
     _chicksPounce(at);
+    if (growth.perk(KitPerk.dash) > 0) _dashTime = 2;
+    final sneak = growth.perk(KitPerk.sneak) * .35;
+    if (sneak > 0) _hurt = math.max(_hurt, .3 + sneak);
     final d = deck;
     if (d == null) return;
     if (d.has(CatHabit.liquid)) d.slim = 1.5;
@@ -188,7 +197,11 @@ extension CatPounce on GameEngine {
       pounceMarks.add(PounceTrace(PounceMark.claw, e.position));
       shake = math.max(shake, .12);
       onEvent?.call('bite');
-      final blow = 110 * waveToughness * damageFactor;
+      final blow =
+          110 *
+          waveToughness *
+          damageFactor *
+          (1 + .25 * growth.perk(KitPerk.fang));
       final small = switch (e.job) {
         FoeJob.dust || FoeJob.thief || FoeJob.laundry => true,
         _ => false,

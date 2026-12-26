@@ -106,7 +106,7 @@ extension DeveloperProfile on Profile {
   }
 
   void _refillDeveloperResources() {
-    gearKeys = techKeys = petEggs = 1000;
+    gearKeys = petEggs = 1000;
     petFood = 100000;
     petShards.fillRange(0, petShards.length, 1000);
     collections.keys = collections.dust = 100000;

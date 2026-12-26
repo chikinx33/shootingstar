@@ -169,7 +169,7 @@ void main() {
           hull: 0,
           hidden: const {},
           shed: InFlightAssembly.allLayers,
-          assets: const {},
+          look: const {},
           target: const Offset(210, 640),
           onDone: () {},
           stage: 0,

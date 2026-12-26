@@ -25,8 +25,8 @@ const guardianStatNames = {
   GuardianStat.bosses: '함대 사령관 격파',
   GuardianStat.stagesCleared: '항로 완주',
   GuardianStat.worldsCleared: '세계 해방',
-  GuardianStat.gearUpgrades: '장비 강화',
-  GuardianStat.gearOwned: '장비 수집',
+  GuardianStat.gearUpgrades: '부품 키우기',
+  GuardianStat.gearOwned: '부품 모으기',
   GuardianStat.pilotLevel: '수호묘 레벨',
   GuardianStat.chickLevel: '병아리 레벨 합계',
 };
@@ -35,13 +35,13 @@ class QuestReward {
   const QuestReward({this.churu = 0, this.stardust = 0, this.gearRarity});
   final int churu, stardust;
 
-  /// A guaranteed gear piece of this rarity (story milestones).
+  /// A guaranteed part of this rarity (story milestones).
   final int? gearRarity;
   String get summary => [
     if (churu > 0) '츄르 $churu',
     if (stardust > 0) '별가루 $stardust',
     if (gearRarity != null)
-      '${const ['일반', '고급', '희귀', '영웅', '전설'][gearRarity!]} 장비 1',
+      '${const ['일반', '고급', '희귀', '영웅', '전설', '신화'][gearRarity!]} 부품 1',
   ].join(' · ');
 }
 
@@ -80,8 +80,8 @@ const storyQuests = [
     QuestReward(churu: 200, stardust: 4),
   ),
   StoryQuest(
-    '장비 손질',
-    '장비는 아끼면 녹슨다. 성장 → 장비에서 한 번 강화해 봐.',
+    '부품 손질',
+    '부품은 아끼면 녹슨다. 격납고에서 한 번 키워 봐.',
     GuardianStat.gearUpgrades,
     1,
     QuestReward(churu: 180, stardust: 3),
@@ -108,8 +108,8 @@ const storyQuests = [
     QuestReward(churu: 400, stardust: 10),
   ),
   StoryQuest(
-    '장비 수집가',
-    '세트를 맞추면 힘이 난다. 장비를 12개 모아 봐.',
+    '부품 수집가',
+    '똑같은 부품 셋이면 더 좋은 하나가 된다. 부품을 12개 모아 봐.',
     GuardianStat.gearOwned,
     12,
     QuestReward(churu: 300, gearRarity: 2),

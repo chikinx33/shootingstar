@@ -28,7 +28,7 @@ class SortieIntro extends StatefulWidget {
     required this.hull,
     required this.hidden,
     this.shed = const {},
-    required this.assets,
+    required this.look,
     required this.target,
     required this.onDone,
     this.stage,
@@ -41,7 +41,7 @@ class SortieIntro extends StatefulWidget {
 
   /// Layers that break away above the clouds (empty: the whole craft stays).
   final Set<String> shed;
-  final Map<String, String> assets;
+  final Map<String, String> look;
 
   /// The craft's battle spot in 420-wide view units (cat position minus
   /// camera); its combat size is [shipCombatSide] view units per canvas unit.
@@ -149,7 +149,7 @@ class _SortieIntroState extends State<SortieIntro>
                   hull: widget.hull,
                   hidden: widget.hidden,
                   shed: widget.shed,
-                  assets: widget.assets,
+                  look: widget.look,
                   target: widget.target,
                   night: widget.night,
                   stage: widget.stage ?? 0,
@@ -210,7 +210,7 @@ class _SortiePainter extends CustomPainter {
     required this.hull,
     required this.hidden,
     required this.shed,
-    required this.assets,
+    required this.look,
     required this.target,
     required this.night,
     required this.stage,
@@ -218,7 +218,7 @@ class _SortiePainter extends CustomPainter {
   final double s;
   final int hull;
   final Set<String> hidden, shed;
-  final Map<String, String> assets;
+  final Map<String, String> look;
   final Offset target;
   final bool night;
   final int stage;
@@ -333,7 +333,7 @@ class _SortiePainter extends CustomPainter {
         center + Offset(lift * .4, lift + park * .05) - b.center * side,
         side * (1 - .25 * climb),
         hidden: hidden,
-        assets: assets,
+        look: look,
         attach: attach,
       );
       canvas.restore();
@@ -345,7 +345,7 @@ class _SortiePainter extends CustomPainter {
       side,
       time: s,
       hidden: hidden,
-      assets: assets,
+      look: look,
       opacity: fade,
       attach: attach,
       flash: flash,

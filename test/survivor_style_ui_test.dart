@@ -8,7 +8,6 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/home.dart';
-import 'package:shootingstar/ui/game_ui.dart';
 
 void main() {
   for (final size in [const Size(360, 639), const Size(360, 800)]) {
@@ -95,20 +94,17 @@ void main() {
       await settleScreen(tester);
       await tester.tap(find.text('상점'));
       await settleScreen(tester);
-      // v12.4+: the gear ticket opens the weapon part supply (a module).
-      final owned = p.shipModules.owned.keys.toSet();
-      await tapUi(tester, find.bySemanticsLabel('무기 파츠 보급 상세'));
-      final open = find.widgetWithText(GameActionButton, '무기 파츠 보급 열기');
-      await revealUi(tester, open);
+      final owned = p.kit.owned;
+      await tester.tap(find.byKey(const Key('open-part-box')));
       await settleScreen(tester);
-      await tester.tap(open);
+      expect(p.gearKeys, 1);
+      expect(p.kit.owned, owned + 3);
+      await tester.tap(find.byKey(const Key('part-box-done')));
       await settleScreen(tester);
-      expect(p.gearKeys, 0);
-      final earned = p.shipModules.owned.keys.toSet().difference(owned);
-      expect(earned, hasLength(1));
+      await p.save();
       final restored = await Profile.load();
-      expect(restored.gearKeys, 0);
-      expect(restored.shipModules.owned.keys, containsAll(earned));
+      expect(restored.gearKeys, 1);
+      expect(restored.kit.bag, p.kit.bag);
       expect(restored.credits, p.credits);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

@@ -1,3 +1,4 @@
+import '../data/cat_tower.dart';
 import '../data/profile.dart';
 import '../data/content.dart';
 import 'engine.dart';
@@ -126,14 +127,16 @@ class DeveloperBattleConfig {
       armament: armaments[p.selectedShip.clamp(0, armaments.length - 1)].id,
       pilot: pilots[p.selectedPilot].id,
       traitLevel: catTraitLevel(p.pilotLevel),
-      gearDamage: p.gearDamage + p.pilotDamage,
-      gearHull: p.gearHull + p.pilotHull,
+      gearDamage:
+          p.gearDamage + p.kit.attack + CatTower.attack(p.kit.tower),
+      gearHull: p.gearHull + p.kit.hull + CatTower.hull(p.kit.tower),
+      growth: RunGrowth.of(p.kit),
       startingWeapon: p.startingWeapon,
       mainPrecisionLink: p.mainPrecisionLink,
       mainCycleLink: p.mainCycleLink,
       bossSetWorld: p.activeBossSetWorld,
-      hurtGuard: p.catGear.bonuses.guard,
-      bonusPickup: p.gearPickup,
+      hurtGuard: p.kit.guard,
+      bonusPickup: p.gearPickup + p.kit.pickup,
       bonusCooldown: p.gearCooldown,
       damageReduction: p.gearReduction,
       regeneration: p.gearRegeneration,

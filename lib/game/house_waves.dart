@@ -324,6 +324,8 @@ extension HouseWaves on GameEngine {
     );
     if (rest) return false;
     _leakedWaves.add(e.waveId);
+    final purr = growth.perk(KitPerk.purr);
+    if (purr > 0 && hp > 0) hp = math.min(maxHp, hp + maxHp * .025 * purr);
     pickupNotice = '싹 치웠다냥!';
     noticeTime = 1.2;
     _chicksSawItClean();

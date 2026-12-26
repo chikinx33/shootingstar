@@ -13,6 +13,7 @@ import 'reward_popup.dart';
 
 import '../data/content.dart';
 import '../data/profile.dart';
+import '../art/game_backdrop.dart';
 import '../art/game_icons.dart';
 import 'evolution_codex.dart';
 import 'components.dart';
@@ -23,6 +24,64 @@ import 'guild_screen.dart';
 import '../data/houses.dart';
 import 'game_layout.dart';
 import 'game_theme.dart';
+
+/// The challenges, opened from the cat tower.
+class ChallengePage extends StatelessWidget {
+  const ChallengePage({
+    super.key,
+    required this.profile,
+    required this.onChallenge,
+    this.onDailyChallenge,
+    this.onSeason,
+  });
+  final Profile profile;
+  final VoidCallback? onDailyChallenge, onSeason;
+  final void Function(int) onChallenge;
+
+  @override
+  Widget build(BuildContext context) {
+    AppLanguage.watch(context);
+    return Scaffold(
+      appBar: GameAppBar(
+        title: Text(tr('도전'), textAlign: TextAlign.center),
+        actions: [
+          IconButton(
+            tooltip: tr('도전 규칙'),
+            onPressed: audible(
+              () => showInfoDialog(
+                context,
+                title: '도전 규칙',
+                children: const [
+                  InfoText('지킨 집에서 군집 돌파 도전이 열립니다.'),
+                  gap8,
+                  InfoText('적 무리가 더 많이 몰려오고 보스 체력이 40% 늘어납니다.'),
+                  gap8,
+                  InfoText('집마다 첫 승리에서 별가루 5를 받습니다.'),
+                ],
+              ),
+            ),
+            icon: const RasterIcon(Icons.help, size: 28),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: GameBackdrop(
+          child: AnimatedBuilder(
+            animation: profile,
+            builder: (_, _) => SurvivalMeta(
+              profile: profile,
+              section: 3,
+              onDailyChallenge: onDailyChallenge,
+              onSeason: onSeason,
+              onChallenge: onChallenge,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class SurvivalMeta extends StatelessWidget {
   const SurvivalMeta({
@@ -48,23 +107,11 @@ class SurvivalMeta extends StatelessWidget {
         // v12.21 lobby template: header row, then the scrolling list
         : Column(
             children: [
-              LobbyPageHeader(
-                title: ['', '', '장비 공방', '캣타워', '진화 도감'][section],
-                mascot: Mascot.victory,
-                help: section != 3
-                    ? null
-                    : () => showInfoDialog(
-                        context,
-                        title: '도전 규칙',
-                        children: const [
-                          InfoText('지킨 집에서 군집 돌파 도전이 열립니다.'),
-                          gap8,
-                          InfoText('적 무리가 더 많이 몰려오고 보스 체력이 40% 늘어납니다.'),
-                          gap8,
-                          InfoText('집마다 첫 승리에서 별가루 5를 받습니다.'),
-                        ],
-                      ),
-              ),
+              if (section != 3)
+                LobbyPageHeader(
+                  title: ['', '', '장비 공방', '', '진화 도감'][section],
+                  mascot: Mascot.victory,
+                ),
               Expanded(
                 child: GameItemList(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),

@@ -1,16 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/ship_modules.dart';
 import 'package:shootingstar/data/aircraft_assembly.dart';
-import 'package:shootingstar/data/profile.dart';
-import 'package:shootingstar/data/hangar_preset.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/experience_crystals.dart';
-import 'package:shootingstar/ui/reward_popup.dart';
 import 'package:shootingstar/ui/card_box.dart';
 import 'package:shootingstar/ui/battle_statistics.dart';
 
@@ -35,39 +31,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   // v12.11: each slot takes only the device drawn there
-  test(
-    'a vulcan moves between the wing gun and tail slots; other slots refuse it',
-    () {
-      final fleet = ModuleFleet()..seed(0);
-      final part = fleet.add('gun_vulcan', level: 3);
-      for (final mount in ['W1', 'W3']) {
-        expect(fleet.equip(0, mount, part.instanceId), isTrue);
-        final snap = fleet.snapshot(0);
-        expect(
-          snap.parts.values.where((p) => p.instanceId == part.instanceId),
-          hasLength(1),
-        );
-        expect(snap.parts[mount]!.level, 3);
-      }
-      expect(fleet.equip(0, 'W2', part.instanceId), isFalse);
-      expect(fleet.equip(0, 'S1', part.instanceId), isFalse);
-      expect(resolvePartStats(part, mountProfile('W1')).count, 2);
-      expect(resolvePartStats(part, mountProfile('W3')).count, 3);
-      for (final m in ['W1', 'W3']) {
-        final a = resolvePartStats(part, mountProfile(m)),
-            b = resolvePartStats(part.leveled(), mountProfile(m));
-        expect(b.damage / a.damage, closeTo(1.24 / 1.16, 1e-9));
-      }
-      final missile = fleet.add('missile_hawk');
-      expect(fleet.equip(0, 'W2', missile.instanceId), isTrue);
-      expect(fleet.equip(0, 'W1', missile.instanceId), isFalse);
-      final shield = fleet.add('shield');
-      expect(fleet.equip(0, 'S1', shield.instanceId), isTrue);
-      expect(fleet.equip(0, 'W1', shield.instanceId), isFalse);
-      expect(fleet.equip(0, 'S2', shield.instanceId), isFalse);
-      expect(fleet.snapshot(0).parts['S1']!.partId, 'shield');
-    },
-  );
   test('same gun produces actual outward and rear fan projectiles', () {
     for (final mount in ['W1', 'W3']) {
       final g = arena(mount);
@@ -157,86 +120,7 @@ void main() {
     expect(empty.shots.any((s) => s.weapon == 'module-main'), isTrue);
     expect(empty.shots.any((s) => s.weapon.startsWith('part:')), isFalse);
   });
-  test('legacy inventory migrates once and preserves per-ship loadouts and upgrade ownership', () async {
-    final p = await Profile.load();
-    final legacyCount = p.inventory.length;
-    final id = p.moduleLoadout.parts['W1']!.instanceId;
-    p.credits = 10000;
-    p.blueprints = 100;
-    expect(p.upgradeModule(id), isTrue);
-    final level = p.shipModules.owned[id]!.level;
-    expect(p.equipModule('W3', id), isTrue);
-    expect(p.moduleLoadout.parts.containsKey('W1'), isFalse);
-    p.unlockedShips.add(1);
-    p.selectShip(1);
-    expect(p.moduleLoadout.hull, 1);
-    p.selectShip(0);
-    expect(p.moduleLoadout.parts['W3']!.instanceId, id);
-    await p.save();
-    final data = jsonEncode(p.shipModules.toJson());
-    final copy = await Profile.load();
-    expect(copy.moduleLoadout.parts['W3']!.level, level);
-    expect(copy.inventory.length, legacyCount);
-    expect(jsonEncode(copy.shipModules.toJson()), data);
-    Directory('.local/module-v66').createSync(recursive: true);
-    File('.local/module-v66/fixture.json')
-        .writeAsStringSync(jsonEncode(copy.exportProgress()));
-    p.dispose();
-    copy.dispose();
-  });
-  test('preview never grants parts, presets retain upgrades, salvage protects every hull', () async {
-    final p = await Profile.load();
-    p.credits = 10000;
-    p.blueprints = 100;
-    final fleet = p.shipModules, count = fleet.owned.length;
-    fleet.preview(2);
-    expect(fleet.owned.length, count);
-    expect(fleet.loadouts.containsKey(2), isFalse);
-    final preset = HangarPreset.capture(p, 'new modules');
-    final id = p.moduleLoadout.parts['W1']!.instanceId;
-    expect(p.upgradeModule(id), isTrue);
-    final level = fleet.owned[id]!.level;
-    p.equipModule('W3', id);
-    expect(preset.apply(p), isTrue);
-    expect(p.moduleLoadout.parts['W1']!.level, level);
-    expect(p.canSalvageModule(id), isFalse);
-    final spare = fleet.add('gun_vulcan');
-    expect(p.salvageModule(spare.instanceId), isTrue);
-    expect(fleet.owned.containsKey(spare.instanceId), isFalse);
-    p.dispose();
-  });
-  test('new supply consumes keys, grants independent parts and shows actual receipt', () async {
-    final p = await Profile.load();
-    p.gearKeys = 3;
-    p.petEggs = 7;
-    final before = RewardSnapshot(p), start = p.shipModules.owned.length;
-    final credits = p.credits, dust = p.blueprints;
-    for (var i = 0; i < 3; i++) expect(p.openModuleSupply(), isTrue);
-    final supports = <String>[];
-    for (var i = 0; i < 7; i++) {
-      expect(p.openModuleSupply(support: true), isTrue);
-      // what the receipt says was granted, before any later cleanup
-      supports.add(moduleParts.firstWhere((m) => m.name == p.lastLoot).id);
-    }
-    // v12.17: the support supply cycles the five live devices only; a
-    // retired magnet/thruster is never handed out (and then refunded).
-    expect(supports, everyElement(isIn(supportPartIds)));
-    expect(supports.toSet(), supportPartIds.toSet());
-    expect(p.shipModules.owned.length, start + 10);
-    expect(p.credits, credits);
-    expect(p.blueprints, dust);
-    expect(p.updateNotices, isEmpty);
-    expect(
-      before.earned(p).where((e) => e.modulePartId != null),
-      hasLength(10),
-    );
-    expect(p.gearKeys, 0);
-    expect(p.petEggs, 0);
-    expect(p.openModuleSupply(), isFalse);
-    expect(p.openModuleSupply(support: true), isFalse);
-    p.dispose();
-  });
-  test('airframe level affects its primary, not detachable part power', () {
+  test('the craft itself has no level any more: the hangar does it all', () {
     GameEngine make(int level) => GameEngine(
       stageIndex: 0,
       shipIndex: 0,
@@ -251,7 +135,8 @@ void main() {
       equipmentIndex: -1,
     );
     final a = make(1), b = make(10);
-    expect(b.damageFactor, greaterThan(a.damageFactor));
+    expect(b.damageFactor, a.damageFactor);
+    expect(b.maxHp, a.maxHp);
     expect(b.partStats('W1').damage, closeTo(a.partStats('W1').damage, 1e-9));
   });
   test('wing missiles keep homing and hit the ground', () {
@@ -301,7 +186,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 2100));
       expect(g.enh('part:W3'), 1);
-      expect(g.combatSkill('part:W3').name, contains('발칸 건'));
+      expect(g.combatSkill('part:W3').name, contains('발칸'));
       expect(g.evolutionHint('part:W3'), contains('장착 파츠'));
       expect(g.synergyDetails.join(), contains('W3'));
       expect(tester.takeException(), isNull);
@@ -311,7 +196,7 @@ void main() {
       g.update(.01);
       expect(g.pickupNotice, contains('무기 성장'));
       final report = BattleStatisticsSnapshot.fromGame(g);
-      expect(report.weapons.any((w) => w.name.contains('발칸 건')), isTrue);
+      expect(report.weapons.any((w) => w.name.contains('발칸')), isTrue);
     },
   );
 }

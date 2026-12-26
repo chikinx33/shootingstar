@@ -32,9 +32,9 @@ for hull, kit in ((0, 'sunshine'), (1, 'night'), (2, 'bloom')):
     L = ship_layers(hull)
     for k, f in FILES.items():
         ART[f'ship_parts/{kit}/{f}'] = scale2x(crop(L[f'{k}@{kit}']))
-    ART[f'ship_parts/{kit}/missile'] = scale2x(crop(L['missile_l']))
-    ART[f'ship_parts/{kit}/reargun'] = scale2x(crop(L['rear_gun']))
-    ART[f'ship_parts/{kit}/winggun'] = scale2x(crop(L['gun_l']))
+    ART[f'ship_parts/{kit}/missile'] = scale2x(crop(L['missile_l@fish']))
+    ART[f'ship_parts/{kit}/reargun'] = scale2x(crop(L['rear_gun@mortar']))
+    ART[f'ship_parts/{kit}/winggun'] = scale2x(crop(L['gun_l@vulcan']))
     body = ('sunshine', 'cloud', 'nightfall')[hull]
     ART[f'ship_parts/{body}/base'] = crop(L['base'])
     ART[f'ship_parts/{body}/canopy'] = crop(L['canopy'])
@@ -46,7 +46,7 @@ for hull, kit in ((0, 'sunshine'), (1, 'night'), (2, 'bloom')):
     ART[f'ship_parts/{body}/maingun'] = m.a
 E_ = everything()
 ART['ship_parts/sunshine/drone'] = E_['drone#0'][0]
-ART['ship_parts/sunshine/shield'] = scale2x(crop(E_['ship0-shield'][0]))
+ART['ship_parts/sunshine/shield'] = scale2x(crop(E_['ship0-shield@shield'][0]))
 for i in range(4):
     ART[f'ship_parts/sunshine/flame_{i + 1}'] = crop(E_[f'ship0-flame_l#{i}'][0])
 

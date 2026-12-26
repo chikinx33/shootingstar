@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/daily_challenge.dart';
-import 'package:shootingstar/data/hangar_preset.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 
@@ -75,7 +74,6 @@ void main() {
       p.blueprints = 30;
       p.item(1)!.rank = 2;
       p.item(1)!.locked = true;
-      p.hangarPresets[0] = HangarPreset.capture(p, '기존 구성');
       p.collections.levels[0] = 2;
       final damage = p.gearDamage, hull = p.gearHull, pickup = p.gearPickup;
       final saved = p.exportProgress();
@@ -90,7 +88,6 @@ void main() {
       }
       await p.replaceProgress(saved);
       expect(p.inventory.map((g) => g.toJson()).toList(), content['inventory']);
-      expect(p.hangarPresets.first!.name, '기존 구성');
       expect(p.gearDamage, damage);
       expect(p.gearHull, hull);
       expect(p.gearPickup, pickup);
@@ -133,7 +130,7 @@ void main() {
     expect(q.dailyUpgrades, 0);
   });
 
-  test('presets and advanced materials stay protected from ordinary and advanced fusion', () async {
+  test('advanced materials stay protected from ordinary and advanced fusion', () async {
     final p = await Profile.load();
     p.credits = 10000;
     p.blueprints = 100;
@@ -142,27 +139,17 @@ void main() {
       p.refineEquipment(1, 0);
     }
     final material = p.grantItem(0, rank: 1)!;
-    final other = p.grantItem(0, rank: 1)!;
     p.equipItem(material.id);
-    p.hangarPresets[0] = HangarPreset.capture(p, '지킬 구성');
-    p.equipItem(1);
     expect(
       p.advancedMaterialCandidates(1).map((g) => g.id),
       isNot(contains(material.id)),
     );
-    final before = jsonEncode(p.exportProgress()['content']);
-    expect(p.ascendEquipment(1, [material.id, other.id]), false);
-    // The clock may advance; inventory and wallet are unchanged on rejection.
-    expect(p.item(material.id), isNotNull);
-    expect(p.item(other.id), isNotNull);
-    p.hangarPresets[0] = null;
     expect(p.refineEquipment(material.id, 0), true);
     final baseTarget = p.grantItem(0, rank: 1)!;
     expect(
       p.mergeMaterials(baseTarget).map((g) => g.id),
       isNot(contains(material.id)),
     );
-    expect(before, isNotEmpty);
   });
 
   test('equipped advanced modes change the real loadout and refund capacity rejects atomically', () async {

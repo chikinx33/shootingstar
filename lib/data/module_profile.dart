@@ -1,227 +1,170 @@
 part of 'profile.dart';
 
+/// What the player does with the parts, and where an old save's went.
 extension ModuleProfile on Profile {
-  ModuleFleet get shipModules {
-    final fleet = _moduleFleet ??= _migrateModules();
-    _convertModuleRewards(fleet);
-    fleet.seed(selectedShip);
-    fleet.grantMortar();
-    fleet.grantSupport();
-    final drones = fleet.retireDrones();
-    if (drones.isNotEmpty) {
-      // refunded like a salvage
-      var churu = 0, dust = 0;
-      for (final d in drones) {
-        churu += 20 + d.level * 5;
-        dust += 1 + d.level ~/ 3;
-      }
-      credits = (credits + churu).clamp(0, 9999999);
-      blueprints = (blueprints + dust).clamp(0, 999999);
-      addUpdateNotice(
-        '와스프 드론 ${drones.length}개는 기체에 붙는 장치가 아니어서 정리했습니다. 츄르 $churu · 별가루 $dust',
-      );
-    }
-    final supports = fleet.retireSupports();
-    if (supports.isNotEmpty) {
-      var churu = 0, dust = 0;
-      for (final d in supports) {
-        churu += 20 + d.level * 5;
-        dust += 1 + d.level ~/ 3;
-      }
-      credits = (credits + churu).clamp(0, 9999999);
-      blueprints = (blueprints + dust).clamp(0, 999999);
-      addUpdateNotice(
-        '자석·추진기 보조 장치 ${supports.length}개는 효과가 날개·자석 스킬로 옮겨져 정리했습니다. 츄르 $churu · 별가루 $dust',
-      );
-    }
-    return fleet;
+  ModuleSnapshot get moduleLoadout =>
+      ModuleSnapshot(selectedShip.clamp(0, 2), 1, kit.mounts);
+
+  /// Every part on the craft as its layers know it: place → kind.
+  Map<String, String> get craftLook => {
+    for (final p in kit.fitted.values) p.place.id: p.kind.set,
+  };
+
+  /// How far a place may be raised right now.
+  int get placeCap => PartKit.cap(clearedStages.length);
+  bool canRaise(KitPlace place) =>
+      kit.level(place) < placeCap && credits >= PartKit.price(kit.level(place));
+
+  bool raisePlace(KitPlace place) {
+    if (!canRaise(place)) return false;
+    credits -= PartKit.price(kit.level(place));
+    kit.levels[place] = kit.level(place) + 1;
+    _grew();
+    return true;
   }
 
-  ModuleSnapshot get moduleLoadout => shipModules.snapshot(selectedShip);
-
-  /// Sprite swaps on the cat airframe: equipped gear, the rear mortar and
-  /// the support device's own core in the middle.
-  Map<String, String> get shipLayerAssets {
-    final parts = moduleLoadout.parts;
-    return {
-      ...catGear.layerAssets,
-      if (parts['W3']?.partId == 'mortar_cat') 'rear_gun': mortarMountAsset,
-      if (parts['S1'] case final support?)
-        'shield': supportOrbAsset(support.partId),
-    };
+  bool fitPart(KitPiece piece) {
+    if (!kit.fit(piece)) return false;
+    _changed();
+    return true;
   }
 
-  void _convertModuleRewards(ModuleFleet fleet) {
-    for (final gear in inventory) {
-      if (!fleet.convertedGear.add(gear.id)) continue;
-      if (gear.spec >= 12)
-        continue; // Archived world sets are explicitly on hold.
-      fleet.add(
-        legacyModulePartIds[gear.spec],
-        level: (1 + gear.level + gear.rank * 2).clamp(1, 40),
-        id: 'legacy-gear-${gear.id}',
-      );
-    }
-    for (var pet = 0; pet < 3; pet++) {
-      final id = 'legacy-support-$pet';
-      if (petLevels[pet] > 0 && !fleet.owned.containsKey(id))
-        fleet.add(
-          const ['capacitor', 'repair', 'shield'][pet],
-          level: petLevels[pet].clamp(1, 40),
-          id: id,
-        );
-    }
-  }
-
-  ModuleFleet _migrateModules() {
-    final fleet = ModuleFleet();
-    _convertModuleRewards(fleet);
-    fleet.legacyArchive.addAll({
-      'aircraft': _assembly.toJson(),
-      'heldWorldSetIds': inventory
-          .where((g) => g.spec >= 12)
-          .map((g) => g.id)
-          .toList(),
-    });
-    for (final hull in unlockedShips) {
-      fleet.seed(hull);
-      fleet.airframeLevels[hull] = (1 + attackLevel + hullLevel).clamp(1, 40);
-    }
-    final active = fleet.loadouts[selectedShip]!;
-    for (final pair in const [
-      (AircraftMount.wings, 'W1'),
-      (AircraftMount.ground, 'W2'),
-      (AircraftMount.rear, 'W3'),
-    ]) {
-      final old = _assembly.parts[pair.$1];
-      if (old == null || old == 'auxShield') {
-        active.remove(pair.$2);
-        continue;
-      }
-      final kind = old == 'bomb' ? 'missile_hawk' : 'gun_vulcan';
-      active[pair.$2] = fleet.add(kind).instanceId;
-    }
-    final desired = <String>[
-      for (final id in _assembly.parts.values)
-        if ([
-          'repair',
-          'capacitor',
-          'ward',
-          'auxShield',
-          'armor',
-          'reinforce',
-        ].contains(id))
-          id == 'ward' || id == 'auxShield'
-              ? 'shield'
-              : id == 'reinforce'
-              ? 'armor'
-              : id,
-      'sensor',
-      'capacitor',
-    ];
-    final used = <String>{};
-    var index = 1;
-    for (final kind in desired) {
-      if (index > 1) break;
-      if (!used.add(kind)) continue;
-      final candidates = fleet.owned.values
-          .where((p) => p.partId == kind)
-          .toList();
-      final part = candidates.isEmpty ? fleet.add(kind) : candidates.first;
-      active['S${index++}'] = part.instanceId;
-    }
-    return fleet;
-  }
-
-  bool equipModule(String mount, String? instance) {
-    final done = shipModules.equip(selectedShip, mount, instance);
-    if (done) _changed();
+  KitMerge? mergePart(KitPiece piece) {
+    final done = kit.merge(piece);
+    if (done != null) _grew();
     return done;
   }
 
-  int moduleUpgradeCredits(int level) => 60 + level * 15;
-  int moduleUpgradePlans(int level) => 1 + level ~/ 5;
-  bool openModuleSupply({bool support = false}) {
-    final fleet = shipModules;
-    if (fleet.owned.length >= 240 || (support ? petEggs : gearKeys) <= 0)
-      return false;
-    final key = support ? 'supportSupplyCount' : 'weaponSupplyCount';
-    final raw = fleet.legacyArchive[key];
-    final count = raw is int && raw >= 0 ? raw : 0;
-    // v12.11: only devices that fit a slot (no drones)
-    final catalog = moduleParts
-        .where(
-          (p) =>
-              p.weapon != support &&
-              moduleProfiles.any((m) => mountAccepts(m.id, p)),
-        )
-        .toList();
-    if (support) {
-      petEggs--;
-    } else {
+  List<KitMerge> mergeParts() {
+    final done = kit.mergeAll();
+    if (done.isNotEmpty) _grew(done.length);
+    return done;
+  }
+
+  bool get canClimb =>
+      kit.tower < CatTower.top && credits >= CatTower.price(kit.tower + 1);
+
+  bool climbTower() {
+    if (!canClimb) return false;
+    credits -= CatTower.price(kit.tower + 1);
+    kit.tower++;
+    _grew();
+    return true;
+  }
+
+  void _grew([int times = 1]) {
+    quests.gearUpgrades += times;
+    dailyUpgrades += times;
+    _changed();
+  }
+
+  /// A box takes a key, or stardust when there is none.
+  bool get canOpenBox => gearKeys > 0 || blueprints >= PartKit.boxStardust;
+  List<KitPiece> openPartBox([math.Random? rng]) {
+    if (!canOpenBox) return const [];
+    if (gearKeys > 0) {
       gearKeys--;
+    } else {
+      blueprints -= PartKit.boxStardust;
     }
-    final part = fleet.add(catalog[count % catalog.length].id);
-    fleet.legacyArchive[key] = count + 1;
-    lastLoot = part.definition.name;
+    final out = kit.open(rng ?? math.Random());
+    lastLoot = '';
     _changed();
-    return true;
+    return out;
   }
 
-  bool upgradeModule(String instance) {
-    final fleet = shipModules, part = fleet.owned[instance];
-    if (part == null ||
-        part.level >= 40 ||
-        credits < moduleUpgradeCredits(part.level) ||
-        blueprints < moduleUpgradePlans(part.level))
-      return false;
-    credits -= moduleUpgradeCredits(part.level);
-    blueprints -= moduleUpgradePlans(part.level);
-    fleet.owned[instance] = part.leveled();
-    _changed();
-    return true;
-  }
+  // ----------------------------------------------------------- an old save
+  /// Reads the equipment, weapon parts and craft levels of a save from
+  /// before the kit: every part keeps its kind and grade, what was worn
+  /// stays on, its level goes to the place, and the rest is paid back.
+  PartKit _kitFromOld(Map<String, dynamic> data) {
+    final kit = PartKit.starter();
+    var churu = 0, dust = 0;
+    final gear = CatGearState.restore(data['catGear']);
+    for (final item in gear.items) {
+      final piece = KitPiece(
+        KitKind.of('${item.slot.name}:${item.set}')!,
+        item.rarity,
+      );
+      if (gear.isEquipped(item)) {
+        kit.fitted[piece.place] = piece;
+        kit.levels[piece.place] = item.level.clamp(1, PartKit.maxLevel);
+      } else {
+        kit.give(piece.kind, piece.grade);
+        churu += item.spentChuru;
+        dust += item.spentStardust;
+      }
+    }
+    churu += gear.retiredChuru;
+    dust += gear.retiredStardust;
+    int cost(int level) => 30 * (level - 1) + 15 * level * (level - 1) ~/ 2;
+    int plans(int level) {
+      var sum = 0;
+      for (var l = 1; l < level; l++) {
+        sum += 1 + l ~/ 5;
+      }
+      return sum;
+    }
 
-  bool canSalvageModule(String id) {
-    final f = shipModules;
-    if (id.startsWith('legacy-support-') ||
-        !f.owned.containsKey(id) ||
-        f.loadouts.values.any((l) => l.values.contains(id)))
-      return false;
-    final oldId = id.startsWith('legacy-gear-')
-        ? int.tryParse(id.substring(12))
-        : null;
-    if (oldId != null &&
-        (equippedGear.contains(oldId) ||
-            protectedGearIds.contains(oldId) ||
-            item(oldId)?.locked == true))
-      return false;
-    return true;
-  }
-
-  bool salvageModule(String id) {
-    if (!canSalvageModule(id)) return false;
-    final part = shipModules.owned.remove(id)!;
-    final oldId = id.startsWith('legacy-gear-')
-        ? int.tryParse(id.substring(12))
-        : null;
-    if (oldId != null) inventory.removeWhere((g) => g.id == oldId);
-    credits = (credits + 20 + part.level * 5).clamp(0, 9999999);
-    blueprints = (blueprints + 1 + part.level ~/ 3).clamp(0, 999999);
-    _changed();
-    return true;
-  }
-
-  bool upgradeAirframe() {
-    final fleet = shipModules, level = fleet.airframeLevels[selectedShip] ?? 1;
-    if (level >= 40 ||
-        credits < moduleUpgradeCredits(level) ||
-        blueprints < moduleUpgradePlans(level))
-      return false;
-    credits -= moduleUpgradeCredits(level);
-    blueprints -= moduleUpgradePlans(level);
-    fleet.airframeLevels[selectedShip] = level + 1;
-    _changed();
-    return true;
+    ModuleFleet? fleet;
+    try {
+      fleet = ModuleFleet.restore(data['moduleFleet']);
+    } catch (_) {
+      // nothing to read: the plain parts of a new craft stay on
+    }
+    if (fleet != null) {
+      final on = fleet.loadouts[selectedShip] ?? const <String, String>{};
+      final worn = <String>{};
+      for (final e in on.entries) {
+        final part = fleet.owned[e.value], place = KitPlace.of(e.key);
+        final kind = part == null ? null : KitKind.ofPart(part.partId);
+        if (kind == null || kind.place != place) continue;
+        worn.add(e.value);
+        kit.fitted[place!] = KitPiece(kind, KitKind.gradeOf(part!.level));
+        kit.levels[place] = part.level.clamp(1, PartKit.maxLevel);
+      }
+      for (final part in fleet.owned.values) {
+        if (worn.contains(part.instanceId)) continue;
+        final kind = KitKind.ofPart(part.partId);
+        if (kind == null) {
+          churu += 20 + part.level * 5;
+          dust += 1 + part.level ~/ 3;
+          continue;
+        }
+        kit.give(kind, KitKind.gradeOf(part.level));
+        if (part.instanceId.startsWith('legacy-')) continue;
+        churu += cost(part.level);
+        dust += plans(part.level);
+      }
+      for (final level in fleet.airframeLevels.values) {
+        churu += cost(level);
+        dust += plans(level);
+      }
+      kit.seen = fleet.convertedGear.fold(0, math.max);
+    } else if (data['content'] case {'petLevels': final List<dynamic> pets}) {
+      // from before the craft had parts: a chick worked as a support device
+      for (final (i, id) in const ['capacitor', 'repair', 'shield'].indexed) {
+        if (i < pets.length && pets[i] is int && pets[i] > 0) {
+          kit.give(KitKind.ofPart(id)!, 0);
+        }
+      }
+    }
+    for (final ranks in techStock) {
+      for (final n in ranks) {
+        dust += n;
+      }
+    }
+    for (final ranks in techStock) {
+      ranks.fillRange(0, ranks.length, 0);
+    }
+    equippedTech.clear();
+    if (churu + dust > 0 && !developerMode) {
+      credits = (credits + churu).clamp(0, 9999999);
+      blueprints = (blueprints + dust).clamp(0, 999999);
+      addUpdateNotice(
+        '부품이 새로 바뀌었다냥! 셋을 합치면 등급이 오른다. 쓴 재화는 돌려준다냥. 츄르 $churu, 별가루 $dust',
+      );
+    }
+    return kit;
   }
 }

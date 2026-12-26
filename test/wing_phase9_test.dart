@@ -69,7 +69,7 @@ void main() {
     final p = await Profile.load();
     p.clearedStages.add(19);
     p.blueprints = 0;
-    final keys = p.techKeys;
+    final keys = p.gearKeys;
     final first = finish(
       p,
       'boss-loss',
@@ -81,7 +81,7 @@ void main() {
     );
     expect(first, 51);
     expect(p.blueprints, 3);
-    expect(p.techKeys, keys + 1);
+    expect(p.gearKeys, keys + 1);
     expect(p.campaignRewards.bossWorlds, {2});
     expect(p.campaignRewards.routes, isEmpty);
     finish(
@@ -94,7 +94,7 @@ void main() {
       kills: 10,
     );
     expect(p.blueprints, 6);
-    expect(p.techKeys, keys + 1);
+    expect(p.gearKeys, keys + 1);
     expect(p.lastCampaignReward!.entries.length, 1);
     await p.save();
     p.dispose();

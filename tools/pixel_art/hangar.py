@@ -83,6 +83,15 @@ def box_front():
     return s.a
 
 
+def box_lid():
+    """닫힌 상자의 윗면과 테이프. 상점 상자를 열 때 날아간다."""
+    s = S(92, 16, 46, 0)
+    s.part(s.poly((-37, 1), (37, 1), (44, 14), (-44, 14)), 'Y', (s.Y > 10, 'G'))
+    s.part(s.box(-44, 7, 44, 8), 'g', ink=False)
+    s.part(s.box(-8, 1, 8, 15), 'W', (s.X > 5, 'e'), ink=False)
+    return s.a
+
+
 def toolbox():
     s = S(30, 26, 15, 13)
     for x, k in ((-6, 0), (3, 2)):                               # 꽂아 둔 스패너
@@ -152,7 +161,8 @@ def fit(w, h, *names, hull=0, gap=1, turn=False):
 
 def pictures():
     import parts
-    out = {'box-back': box_back(), 'box-front': box_front(), 'toolbox': toolbox()}
+    import tower
+    out = {**tower.pictures(), 'box-back': box_back(), 'box-front': box_front(), 'box-lid': box_lid(), 'toolbox': toolbox()}
     for h, who in enumerate(WHO):
         out[f'cat-{h}'] = mechanic(who); out[f'paw-{h}'] = paw(who)
     for size, w, h, gap in (('big', 27, 20, 3), ('small', 18, 13, 2)):
@@ -161,9 +171,12 @@ def pictures():
             out[f'{size}-armor-{kit}'] = fit(w, h, f'armor@{kit}')
             out[f'{size}-wings-{kit}'] = fit(w, h, f'wing_l@{kit}', f'wing_r@{kit}', gap=gap)
             out[f'{size}-engines-{kit}'] = fit(w, h, f'engine_l@{kit}', f'engine_r@{kit}', gap=gap)
-        out[f'{size}-gun'] = fit(w, h, 'gun_l', 'gun_r', gap=gap)
-        out[f'{size}-missile'] = fit(w, h, 'missile_l', 'missile_r', gap=gap)
-        out[f'{size}-mortar'] = fit(w, h, 'rear_gun', turn=True)
+        for k in ('vulcan', 'laser', 'zap'):
+            out[f'{size}-{k}'] = fit(w, h, f'gun_l@{k}', f'gun_r@{k}', gap=gap)
+        for k in ('fish', 'yarn', 'ball'):
+            out[f'{size}-{k}'] = fit(w, h, f'missile_l@{k}', f'missile_r@{k}', gap=gap)
+        for k in ('mortar', 'paw', 'crescent'):
+            out[f'{size}-{k}'] = fit(w, h, f'rear_gun@{k}', turn=k != 'crescent')
         for k in ('armor', 'capacitor', 'repair', 'sensor', 'shield'):
             a = parts.ART['ship_parts/orbs/' + k]
             out[f'{size}-{k}'] = a if size == 'big' else a[4:16, 4:16]
@@ -197,7 +210,8 @@ def assembled(hull, kit=None):
     kit = kit or KITS[hull]
     L, out = craft(hull), np.full((SHIP_H * 2, SHIP_W * 2), '.', '<U1')
     for n in SHIP_ORDER:
-        a = L.get(n, L.get(f'{n}@{kit}', L.get(f'{n}#0')))
+        plain = dict(gun_l='vulcan', gun_r='vulcan', missile_l='fish', missile_r='fish', rear_gun='mortar', shield='shield').get(n, kit)
+        a = L.get(n, L.get(f'{n}@{plain}', L.get(f'{n}#0')))
         out[a != '.'] = a[a != '.']
     return out
 
@@ -213,7 +227,7 @@ def look(path):
         over(im, sprite(P['box-front']), 24, shelf - 17)
         over(im, sprite(P[f'cat-{hull}']), 20 if rows < 230 else 6, shelf - (24 if rows < 230 else 38)); over(im, sprite(P['toolbox']), 92, shelf - (15 if rows < 230 else 22))
         im[shelf:shelf + 71, 3:132] = (232, 188, 128, 255)
-        for i, k in enumerate([f'{n}-{KITS[hull]}' for n in ('nose', 'armor', 'wings', 'engines')] + ['gun', 'missile', 'mortar', 'shield']):
+        for i, k in enumerate([f'{n}-{KITS[hull]}' for n in ('nose', 'armor', 'wings', 'engines')] + ['vulcan', 'fish', 'mortar', 'shield']):
             x, y = 3 + (i > 3) * 109, 21 + (i % 4) * 22
             im[y:y + 20, x:x + 20] = (184, 124, 72, 255); a = P['small-' + k]; over(im, sprite(a), x + 10 - a.shape[1] // 2, y + 7 - a.shape[0] // 2)
             x, y = 6 + (i % 4) * 31, shelf + 19 + (i // 4) * 24
@@ -226,6 +240,7 @@ def look(path):
 
 
 def bake():
+    import tower
     OUT.mkdir(parents=True, exist_ok=True)
 
     def save(name, im):
@@ -237,6 +252,7 @@ def bake():
         (OUT / f'{name}.json').write_text(json.dumps(book, separators=(',', ':')), encoding='utf-8')
     for tag, night in (('day', False), ('night', True)):
         save(f'roof_{tag}', roof(night))
+        save(f'room_{tag}', tower.room(night)); save(f'floor_{tag}', tower.floor(night))
     print(f'{sum(f.stat().st_size for f in OUT.iterdir()) / 1024:.0f} KB')
 
 

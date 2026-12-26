@@ -777,7 +777,7 @@ class _CraftPainter extends CustomPainter {
       _sample(c, now.kind, craft, ((t - .4) / .6).clamp(0.0, 1.0));
     }
 
-    final coming = now is JoinCard ? now.kind.bay : null;
+    final coming = now is JoinCard ? game.bayOf(now.kind) : null;
     final hidden = {
       ...ShipSpriteArt.hiddenFor(game.moduleLoadout),
       ...game.detachedLayers,

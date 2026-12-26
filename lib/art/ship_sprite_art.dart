@@ -7,9 +7,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../data/cat_gear.dart';
+import '../data/part_kit.dart';
 import '../data/ship_layout_store.dart';
 import '../data/ship_part_layout.dart';
 import '../data/ship_modules.dart';
+import 'hangar_art.dart';
 import 'pixel_stage.dart';
 
 /// Draws a guardian cat's airframe from its authored part layout
@@ -22,44 +24,34 @@ import 'pixel_stage.dart';
 const shipCombatSide = 78.0;
 
 abstract final class ShipSpriteArt {
-  /// A module part drawn with the very sprite it shows on the airframe
-  /// (v12.11, user 2026-10-26): wing gun, wing missile, tail gun or mortar,
-  /// the drone, or the support device core. The only part picture.
-  static Widget partSprite(ModulePart part, double size, {String? mount}) {
-    const root = 'assets/art/ship_parts/sunshine/';
-    final asset = switch (part.category) {
-      PartCategory.missile => '${root}missile.webp',
-      PartCategory.support => supportOrbAsset(part.id),
-      PartCategory.drone => droneAsset,
-      PartCategory.gun when part.id == 'mortar_cat' => mortarMountAsset,
-      PartCategory.gun when mount == 'W3' => '${root}reargun.webp',
-      PartCategory.gun => '${root}winggun.webp',
-    };
-    final image = Image.asset(
-      asset,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-    );
-    // the mortar's sprite is stored upside down for the tail layer
-    return part.id == 'mortar_cat'
-        ? RotatedBox(quarterTurns: 2, child: image)
-        : image;
-  }
+  /// The picture of a weapon or a device, as the hangar shows it.
+  static Widget partSprite(ModulePart part, double size) => SizedBox.square(
+    dimension: size,
+    child: HangarPicture(KitKind.ofPart(part.id)!.picture(small: size < 60)),
+  );
 
   /// Idle loops (flames, the lobby cat's breathing) only run in the real
   /// app: widget tests settle frames and must not wait on endless motion,
   /// and players who switch on reduced motion get a still ship.
   static bool liveMotion(BuildContext context) =>
-      !MediaQuery.of(context).disableAnimations &&
-      !WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      moving ??
+      (!MediaQuery.of(context).disableAnimations &&
+          !WidgetsBinding.instance.runtimeType.toString().contains('Test'));
+
+  /// Set by a test that wants to see the motion itself.
+  @visibleForTesting
+  static bool? moving;
 
   static ShipLayoutBook? book;
   static final images = <String, ui.Image>{};
 
-  /// Equipped gear sprites for the battle in progress (layer id → asset).
-  static Map<String, String> battleAssets = const {};
+  /// What is on the craft of the battle in progress (Profile.craftLook).
+  static Map<String, String> look = const {};
+
+  /// The picture of the equipment on [place] of the craft in battle.
+  static String gearAsset(String place, int hull) =>
+      catGearSet(look[place] ?? PixelStage.stock(hull, place))
+          .asset(CatGearSlot.values.byName(place));
   static Future<void>? _loading;
   static bool get ready => book != null;
 
@@ -85,8 +77,6 @@ abstract final class ShipSpriteArt {
         for (final set in catGearSets)
           for (final slot in CatGearSlot.values) set.asset(slot),
         droneAsset,
-        mortarMountAsset,
-        for (final id in supportPartIds) supportOrbAsset(id),
       };
       await Future.wait([
         for (final asset in assets)
@@ -192,7 +182,7 @@ abstract final class ShipSpriteArt {
     double side, {
     double time = 0,
     Set<String> hidden = const {},
-    Map<String, String> assets = const {},
+    Map<String, String> look = const {},
     double opacity = 1,
 
     /// Assembly animation: 0..1 progress for the n-th drawn layer (null =
@@ -274,7 +264,7 @@ abstract final class ShipSpriteArt {
       side,
       time: time,
       flash: flash,
-      gear: assets,
+      look: look,
     );
     return true;
   }
@@ -304,7 +294,7 @@ class ShipSprite extends StatefulWidget {
     super.key,
     required this.hull,
     this.loadout,
-    this.assets = const {},
+    this.look = const {},
     this.semanticLabel,
     this.bank = 0,
     this.flameScale = 1,
@@ -316,8 +306,8 @@ class ShipSprite extends StatefulWidget {
   /// Layered roll and flame length, as in flight (ShipSpriteArt.paint).
   final double bank, flameScale;
 
-  /// Equipped gear sprites (CatGearState.layerAssets).
-  final Map<String, String> assets;
+  /// What is on it (Profile.craftLook).
+  final Map<String, String> look;
   final String? semanticLabel;
 
   @override
@@ -368,7 +358,7 @@ class _ShipSpriteState extends State<ShipSprite>
       painter: _ShipSpritePainter(
         ShipSpriteArt.shipFor(widget.hull),
         ShipSpriteArt.hiddenFor(widget.loadout),
-        widget.assets,
+        widget.look,
         _time,
         widget.bank,
         widget.flameScale,
@@ -381,14 +371,14 @@ class _ShipSpritePainter extends CustomPainter {
   _ShipSpritePainter(
     this.shipId,
     this.hidden,
-    this.assets,
+    this.look,
     this.time,
     this.bank,
     this.flameScale,
   );
   final String shipId;
   final Set<String> hidden;
-  final Map<String, String> assets;
+  final Map<String, String> look;
   final double time, bank, flameScale;
 
   @override
@@ -404,7 +394,7 @@ class _ShipSpritePainter extends CustomPainter {
       side,
       time: time,
       hidden: hidden,
-      assets: assets,
+      look: look,
       bank: bank,
       flameScale: flameScale,
     );

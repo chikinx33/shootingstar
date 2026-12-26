@@ -256,7 +256,7 @@ class ShopProductList extends StatelessWidget {
         AdOfferButton(
           profile: profile,
           offer: AdOffer.supplyBox,
-          reward: '장비권 1',
+          reward: '상자 열쇠 1',
           onDone: () => Navigator.of(dialog).pop(),
         ),
       ],
@@ -327,7 +327,7 @@ class _ProductDialog extends StatelessWidget {
       const GameInfoBlock(
         label: '특별 보상',
         tone: GameTone.gold,
-        lead: '동네 5·10을 지키면 영웅 장비',
+        lead: '동네 5·10을 지키면 영웅 부품',
       ),
     ],
     ShopItem.monthly => [

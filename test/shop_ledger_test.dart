@@ -115,10 +115,10 @@ void main() {
       expect(p.fundAttention, 0);
       p.clearedStages.addAll(List.generate(10, (s) => 40 + s));
       expect(p.fundReady(4), isTrue);
-      final gear = p.catGear.items.length;
+      final gear = p.kit.owned;
       expect(p.claimFund(4), isTrue);
-      expect(p.catGear.items.length, gear + 1);
-      expect(p.catGear.items.last.rarity, 3);
+      expect(p.kit.owned, gear + 1);
+      expect(p.kit.bag.keys.where((id) => id.endsWith('@3')), hasLength(1));
       expect(p.claimFund(4), isFalse);
     },
   );

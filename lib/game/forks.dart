@@ -286,7 +286,7 @@ extension RoadForks on GameEngine {
         onEvent?.call('warning');
       case Road.scrap:
         _chiefDue = true;
-        _show([for (final k in joinable..shuffle(random)) JoinCard(k)]);
+        _show([for (final k in joinable..shuffle(random)) joinCard(k)]);
     }
     d.unhurt = 0;
   }
@@ -302,19 +302,19 @@ extension RoadForks on GameEngine {
   /// already on the craft.
   List<RareCard> _rareCards() {
     final d = deck!;
-    RareCard full(RunKind k, List<RunMod> has) {
+    RareCard full(RunKind k, List<RunMod> has, [int on = 0]) {
       final fits = [
         for (final m in RunMod.fits(k))
           if (!has.contains(m)) m,
       ]..shuffle(random);
-      return RareCard(k, fits.take(RunPart.slots - has.length).toList());
+      return RareCard(k, fits.take(RunPart.slots - on).toList());
     }
 
     return [
       if (d.parts.length < RunDeck.seats)
-        for (final k in joinable) full(k, const []),
+        for (final k in joinable) full(k, growth.gifts(k)),
       for (final p in d.parts)
-        if (!p.full) full(p.travel, p.mods),
+        if (!p.full) full(p.travel, [...p.gifts, ...p.mods], p.mods.length),
     ];
   }
 
@@ -331,7 +331,7 @@ extension RoadForks on GameEngine {
             if (!p.has(m)) ModCard(p.travel, m),
     ]..shuffle(random);
     return [
-      if (joins.isNotEmpty) ShopGood(JoinCard(joins.first), d.priced(40)),
+      if (joins.isNotEmpty) ShopGood(joinCard(joins.first), d.priced(40)),
       for (final m in mods.take(joins.isEmpty ? 2 : 1))
         ShopGood(m, d.priced(30)),
       ShopGood(const SnackCard(), d.priced(20)),

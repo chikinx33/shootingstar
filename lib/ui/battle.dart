@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 
 import '../data/content.dart';
 import '../data/profile.dart';
+import '../data/cat_tower.dart';
+import '../data/part_kit.dart';
 import '../data/shop_ledger.dart';
 import 'ad_offer.dart';
 import '../data/daily_challenge.dart';
@@ -34,7 +36,6 @@ import '../art/ui_kit.dart';
 import 'game_motion.dart';
 import 'game_decor.dart';
 import 'card_box.dart';
-import 'hangar_scene.dart';
 import 'battle_statistics.dart';
 import '../art/game_art.dart';
 import '../data/campaign_rewards.dart';
@@ -197,8 +198,8 @@ class _BattleScreenState extends State<BattleScreen>
         !widget.presentationAutoplay &&
         widget.engineFactory == null;
     // Equipped cat gear: stats for this run and its sprites on the ship.
-    final gear = p.catGear.bonuses;
-    ShipSpriteArt.battleAssets = p.shipLayerAssets;
+    final kit = p.kit;
+    ShipSpriteArt.look = p.craftLook;
     game =
         widget.engineFactory?.call() ??
         GameEngine(
@@ -212,25 +213,25 @@ class _BattleScreenState extends State<BattleScreen>
           equipmentIndex: -1,
           training: widget.training,
           challenge: widget.challenge,
-          gearDamage: p.pilotDamage + gear.damage,
-          gearHull: p.pilotHull + gear.hull,
+          gearDamage: kit.attack + CatTower.attack(kit.tower),
+          gearHull: kit.hull + CatTower.hull(kit.tower),
           startingWeapon: 'gun',
           campaignLoop: widget.dailyEntry == null ? p.campaignLoop : 0,
           dailyEntry: widget.dailyEntry,
           armament: p.moduleLoadout.signature,
-          armamentLevel: p.moduleLoadout.airframeLevel - 1,
+          armamentLevel: 0,
+          growth: RunGrowth.of(kit),
           mainPrecisionLink: false,
           mainCycleLink: false,
           bossSetWorld: -1,
           // the cat is the pilot: its fixed trait grows with its level
           pilot: catTraitFor(p.selectedShip).id,
           traitLevel: catTraitLevel(p.pilotLevel),
-          hurtGuard: gear.guard,
-          bonusPickup: gear.pickup,
+          hurtGuard: kit.guard,
+          bonusPickup: kit.pickup + .3 * (kit.perks[KitPerk.breeze] ?? 0),
           bonusCooldown: 0,
-          damageReduction: gear.reduction,
+          damageReduction: .07 * (kit.perks[KitPerk.fur] ?? 0),
           regeneration: false,
-          techRanks: p.battleTech,
           petKind: p.activePet,
           petLevel: p.equippedPetLevel,
           petRank: p.equippedPetRank,
@@ -785,7 +786,7 @@ class _BattleScreenState extends State<BattleScreen>
                                   shed: game.assembleInFlight
                                       ? InFlightAssembly.allLayers
                                       : const {},
-                                  assets: ShipSpriteArt.battleAssets,
+                                  look: ShipSpriteArt.look,
                                   target: game.position - game.camera,
                                   stage: widget.dailyEntry == null
                                       ? game.stageIndex
@@ -1064,7 +1065,7 @@ class _BattleScreenState extends State<BattleScreen>
 
   Widget _upgrades() => CardBox(
     game: game,
-    sets: HangarPainter.setsOf(widget.profile),
+    sets: ShipSpriteArt.look,
     onChoose: _chooseUpgrade,
     onReroll: () => setState(game.rerollChoices),
     onLeave: () => setState(() {
@@ -1230,13 +1231,12 @@ class _BattleScreenState extends State<BattleScreen>
     if (widget.dailyEntry != null) {
       return [GameReward(GameIcons.token, reward, '도전 토큰', rarity: 3)];
     }
-    var plans = 0, food = 0, gear = 0, tech = 0, eggs = 0, collect = 0;
+    var plans = 0, food = 0, gear = 0, eggs = 0, collect = 0;
     for (final (_, r)
         in _campaignReceipt?.entries ?? const <(String, FleetReward)>[]) {
       plans += r.plans;
       food += r.food;
       gear += r.gearKeys;
-      tech += r.techKeys;
       eggs += r.eggs;
       collect += r.collectionKeys;
     }
@@ -1246,12 +1246,14 @@ class _BattleScreenState extends State<BattleScreen>
         plans: plans,
         food: food,
         gearKeys: gear,
-        techKeys: tech,
         eggs: eggs,
         collectionKeys: collect,
       ),
     );
-    return items.isEmpty ? [GameReward(GameIcons.churu, 0, '츄르')] : items;
+    if (items.isEmpty) items.add(GameReward(GameIcons.churu, 0, '츄르'));
+    return widget.training || widget.dailyEntry != null
+        ? items
+        : [...items, ...GameReward.parts(widget.profile.lastFinds)];
   }
 
   /// v12.15 (user 2026-10-26, mobile shooter results): the cat, big
@@ -1603,15 +1605,6 @@ class _BattleScreenState extends State<BattleScreen>
                       ),
                     ),
                 ],
-              ),
-            ],
-            if (p.starterTechUnlocked && !p.starterTechClaimed) ...[
-              const SizedBox(height: 8),
-              const GameInfoBlock(
-                label: '해금',
-                tone: GameTone.good,
-                lead: '희귀 테크 선택',
-                detail: '성장 → 테크',
               ),
             ],
             if (!game.victory && game.lastDamageSource.isNotEmpty) ...[

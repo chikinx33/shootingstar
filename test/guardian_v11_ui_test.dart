@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shootingstar/data/cat_gear.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/ui/guardian_quest_screen.dart';
 import 'package:shootingstar/ui/hangar_screen.dart';
@@ -54,9 +53,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 400));
         await tester.tap(find.byKey(const Key('hangar-side')));
         await tester.pump(const Duration(milliseconds: 400));
-        await tester.tap(find.byKey(const Key('hangar-lock')));
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(p.catGear.equippedIn(CatGearSlot.nose)!.locked, isTrue);
+        expect(find.byType(PartSheet), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

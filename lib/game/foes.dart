@@ -32,7 +32,8 @@ extension FoeWork on GameEngine {
       : (enemies.any((e) => e.habit == NightHabit.dimmer && e.hp > 0)
                 ? 105
                 : 170) *
-            _lighting;
+            _lighting *
+            (1 + .15 * growth.perk(KitPerk.eyes));
 
   Foe hire(FoeJob job, double x, {Drift drift = Drift.straight}) {
     final hp = job.health * waveToughness;

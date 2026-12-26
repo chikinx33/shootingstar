@@ -325,7 +325,7 @@ class KraftPriceButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: !off,
-      label: [tr(label), '$price'].join(' '),
+      label: [tr(label), price == 0 ? tr('공짜') : '$price'].join(' '),
       excludeSemantics: true,
       onTap: onPressed,
       child: GestureDetector(
@@ -348,16 +348,20 @@ class KraftPriceButton extends StatelessWidget {
                       children: [
                         word(tr(label), off ? Kraft.soft : Kraft.ink),
                         const SizedBox(width: 8),
-                        Image.asset(
-                          image,
-                          width: 36,
-                          height: 28,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.none,
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                        const SizedBox(width: 8),
-                        word('$price', off ? Kraft.lack : Kraft.ink),
+                        if (price == 0)
+                          word(tr('공짜'), Kraft.cheeseLip)
+                        else ...[
+                          Image.asset(
+                            image,
+                            width: 36,
+                            height: 28,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.none,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                          const SizedBox(width: 8),
+                          word('$price', off ? Kraft.lack : Kraft.ink),
+                        ],
                       ],
                     ),
                   ),

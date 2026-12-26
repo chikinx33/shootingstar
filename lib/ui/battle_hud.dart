@@ -112,6 +112,7 @@ class _BattleHudState extends State<BattleHud> {
                           bossIn: _bossIn,
                           shielded: !g.bossExposed,
                           time: widget.time,
+                          hearts: 5 + g.growth.hearts,
                         ),
                       ),
                     ),
@@ -129,7 +130,7 @@ class _BattleHudState extends State<BattleHud> {
                       '체력',
                       'HP ${g.hp.ceil()}/${g.maxHp.ceil()}',
                     ]),
-                    const Rect.fromLTWH(3, 8, 60, 10),
+                    Rect.fromLTWH(3, 8, 60.0 + 12 * g.growth.hearts, 10),
                     const Key('combat-hp'),
                   ),
                   if (g.boss != null)
@@ -172,13 +173,18 @@ class _HudPainter extends CustomPainter {
     required this.bossIn,
     required this.shielded,
     required this.time,
+    this.hearts = 5,
   });
+
+  /// Five, and one more for each the cat tower has given.
+  final int hearts;
   final double life, lost, hurt, card, bossLost, bossIn, time;
   final double? boss;
   final bool shielded;
 
   /// Quarters of a heart, so that being alive never shows none.
-  static int _quarters(double v) => (v * 20 - .001).ceil().clamp(0, 20);
+  int _quarters(double v) =>
+      (v * hearts * 4 - .001).ceil().clamp(0, hearts * 4);
 
   /// How much of a heart's 11 columns its quarters cover.
   static const _reach = [0.0, 4.0, 6.0, 8.0, 11.0];
@@ -211,7 +217,7 @@ class _HudPainter extends CustomPainter {
     final now = _quarters(life), was = _quarters(lost);
     final shake = hurt > .4 ? ((hurt * 40).floor().isEven ? 1.0 : -1.0) : 0.0;
     final beat = now <= 4 && (time * 3).floor().isEven ? -1.0 : 0.0;
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < hearts; i++) {
       final x = 3.0 + i * 12 + shake, y = 8.0 + (i == 0 ? beat : 0);
       void part(String name, int quarters) {
         final n = (quarters - i * 4).clamp(0, 4);
@@ -222,7 +228,7 @@ class _HudPainter extends CustomPainter {
         c.restore();
       }
 
-      part('hud-hollow', 20);
+      part('hud-hollow', hearts * 4);
       if (was > now) part('hud-white', was);
       part('hud-heart', now);
     }

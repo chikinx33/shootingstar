@@ -239,12 +239,6 @@ class BattleStatisticsSnapshot {
   }
 
   /// Gear pieces use their equipped sprite (or the shared default one).
-  static const _gearFiles = {
-    'nose': 'nose',
-    'armor': 'armor',
-    'wings': 'wing_left',
-    'engines': 'engine_left',
-  };
 
   static List<BattlePartEntry> _parts(GameEngine game) {
     final loadout = game.moduleLoadout;
@@ -256,11 +250,7 @@ class BattleStatisticsSnapshot {
             id: id,
             name: InFlightAssembly.names[id]!,
             attached: game.partAttached(id),
-            asset:
-                ShipSpriteArt.battleAssets[InFlightAssembly
-                    .layers[id]!
-                    .first] ??
-                'assets/art/ship_parts/sunshine/${_gearFiles[id]}.webp',
+            asset: ShipSpriteArt.gearAsset(id, game.shipIndex),
           )
         else if (loadout.parts[id] case final owned?)
           BattlePartEntry(
@@ -697,7 +687,7 @@ class BattleStatisticsDialog extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.all(side * .14),
                     child: e.part != null
-                        ? ShipSpriteArt.partSprite(e.part!, side, mount: e.id)
+                        ? ShipSpriteArt.partSprite(e.part!, side)
                         : GameIconImage(e.asset!, size: side),
                   ),
                 ),
@@ -866,7 +856,6 @@ class BattleStatisticsDialog extends StatelessWidget {
                                     final bay? => ShipSpriteArt.partSprite(
                                       bay.part!,
                                       46,
-                                      mount: bay.id,
                                     ),
                                     _ when e.id.startsWith('run:') =>
                                       Image.asset(

@@ -1,4 +1,5 @@
 import '../l10n/app_language.dart';
+import 'part_box.dart';
 
 import 'audio_feedback.dart';
 
@@ -11,7 +12,6 @@ import 'game_decor.dart';
 
 import '../data/profile.dart';
 import 'shop_screen.dart';
-import '../art/menu_art.dart';
 import '../data/content_catalog.dart';
 import '../data/fleet_journal.dart';
 import '../art/game_icons.dart';
@@ -243,9 +243,8 @@ class _SupplyShopState extends State<SupplyShop> {
   Profile get p => widget.profile;
   static const offers = [
     ('plans', '별가루', 3, 100, GameIcons.stardust),
-    ('gear', '장비 보급권', 1, 180, GameIcons.gearTicket),
-    ('tech', '테크 보급권', 1, 180, GameIcons.techTicket),
-    ('egg', '보조 보급권', 1, 200, GameIcons.petTicket),
+    ('gear', '상자 열쇠', 1, 180, GameIcons.gearTicket),
+    ('egg', '펫 구조권', 1, 200, GameIcons.petTicket),
   ];
   @override
   void initState() {
@@ -265,7 +264,7 @@ class _SupplyShopState extends State<SupplyShop> {
           // v12.21 lobby template (the lobby bar already shows the churu)
           const LobbyPageHeader(title: '고양이 상점', mascot: Mascot.supply),
           CatalogTabs(
-            labels: const ['보급', '교환', '상점'],
+            labels: const ['상자', '교환', '상점'],
             selected: tab,
             onSelected: audibleChange((v) {
               setState(() => tab = v);
@@ -279,63 +278,7 @@ class _SupplyShopState extends State<SupplyShop> {
             child: tab == 2
                 ? ShopProductList(profile: p)
                 : tab == 0
-                ? GameItemList(
-                    key: const ValueKey('supply-items-0'),
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
-                    child: Column(
-                      children: [
-                        for (final (i, card) in <Widget>[
-                          supply(
-                            '무기 파츠 보급',
-                            'gear-cargo',
-                            () => p.gearKeys,
-                            '윙건·미사일·자주포를 차례로 하나씩 · Lv.1 파츠',
-                            '무기 파츠 보급 열기',
-                            const [
-                              'assets/art/ship_parts/sunshine/winggun.webp',
-                              'assets/art/ship_parts/sunshine/missile.webp',
-                              'assets/art/ship_parts/sunshine/reargun.webp',
-                            ],
-                            () =>
-                                p.gearKeys > 0 &&
-                                p.shipModules.owned.length < 240,
-                            p.openModuleSupply,
-                          ),
-                          supply(
-                            '테크 보급',
-                            'tech-cargo',
-                            () => p.techKeys,
-                            '테크 부품 8종을 순서대로 획득합니다.',
-                            '테크 보급 열기',
-                            const [
-                              GameIcons.bolt,
-                              GameIcons.gem,
-                              GameIcons.crosshair,
-                            ],
-                            () => p.techKeys > 0,
-                            p.openTechSupply,
-                          ),
-                          supply(
-                            '보조 파츠 보급',
-                            'pet-cargo',
-                            () => p.petEggs,
-                            '방어·공격 보조·유틸 5종을 차례로 하나씩',
-                            '보조 파츠 보급 열기',
-                            const [
-                              'assets/art/ship_parts/orbs/shield.webp',
-                              'assets/art/ship_parts/orbs/capacitor.webp',
-                              'assets/art/ship_parts/orbs/repair.webp',
-                            ],
-                            () =>
-                                p.petEggs > 0 &&
-                                p.shipModules.owned.length < 240,
-                            () => p.openModuleSupply(support: true),
-                          ),
-                        ].indexed)
-                          StaggerIn(index: i, child: card),
-                      ],
-                    ),
-                  )
+                ? PartBoxShelf(profile: p)
                 : GameItemList(
                     key: ValueKey('supply-items-$tab'),
                     padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
@@ -363,10 +306,7 @@ class _SupplyShopState extends State<SupplyShop> {
 
   Widget _exchange((String, String, int, int, String) offer) {
     final left = 3 - (p.shopCounts[offer.$1] ?? 0);
-    final can =
-        p.credits >= offer.$4 &&
-        left > 0 &&
-        (offer.$1 != 'gear' || p.inventory.length < 240);
+    final can = p.credits >= offer.$4 && left > 0;
     return UiKitFrame(
       'slot',
       corner: 18,
@@ -413,69 +353,6 @@ class _SupplyShopState extends State<SupplyShop> {
       ),
     );
   }
-
-  Widget supply(
-    String title,
-    String asset,
-    int Function() keys,
-    String description,
-    String action,
-    List<String> contents,
-    bool Function() enabled,
-    bool Function() claim,
-  ) => SupplyShelfCard(
-    title: title,
-    description: description,
-    contents: contents,
-    image: MenuImage(asset, size: 84),
-    count: keys(),
-    canOpen: enabled(),
-    openLabel: action,
-    onOpen: () => claimWithRewardPopup(context, p, claim),
-    onDetails: audible(
-      () => showDialog<void>(
-        context: context,
-        builder: (_) => AnimatedBuilder(
-          animation: p,
-          builder: (_, _) => GameDialog(
-            title: title,
-            actions: [
-              GameActionButton(
-                label: action,
-                primary: true,
-                icon: Icons.inventory_2,
-                onPressed: audible(
-                  enabled()
-                      ? () => claimWithRewardPopup(context, p, claim)
-                      : null,
-                ),
-              ),
-            ],
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(child: MenuImage(asset, size: 72)),
-                gap(8),
-                GameFactRow([
-                  GameFact(
-                    '보유 보급권',
-                    message('{0}장', [keys()]),
-                    tone: GameTone.gold,
-                  ),
-                ]),
-                gap(8),
-                const Center(child: GameTag('나오는 것', tone: GameTone.good)),
-                gap(6),
-                _ContentStrip(contents, size: 48),
-                gap(4),
-                GameHint(description),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class SeasonMailbox extends StatefulWidget {
@@ -748,7 +625,6 @@ class RewardPreview extends StatelessWidget {
     plans: reward.plans,
     food: reward.food,
     gearKeys: reward.gearKeys,
-    techKeys: reward.techKeys,
     eggs: reward.eggs,
     size: size,
   );
@@ -816,174 +692,6 @@ class GameTab extends StatelessWidget {
   }
 }
 
-/// v12.8.1: one supply on the shop shelf - a big bobbing crate (glowing when
-/// there is something to open), its name, what it gives, the count and an
-/// open button. Tapping the card shows its details.
-class SupplyShelfCard extends StatelessWidget {
-  const SupplyShelfCard({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.image,
-    required this.count,
-    required this.canOpen,
-    required this.openLabel,
-    required this.onOpen,
-    required this.onDetails,
-    this.contents = const [],
-  });
-  final String title, description, openLabel;
-
-  /// Pictures of what comes out, shown instead of the description line.
-  final List<String> contents;
-  final Widget image;
-  final int count;
-  final bool canOpen;
-  final VoidCallback onOpen;
-  final VoidCallback? onDetails;
-
-  @override
-  Widget build(BuildContext context) {
-    AppLanguage.watch(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Semantics(
-        button: true,
-        label: tr('$title 상세'),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: onDetails,
-          child: UiKitFrame(
-            'slot',
-            corner: 18,
-            padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
-            child: Row(
-              children: [
-                SizedBox.square(
-                  dimension: 96,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (count > 0) const GlowRays(size: 120, opacity: .55),
-                      Bob(height: 4, child: image),
-                      Positioned(
-                        right: 0,
-                        bottom: 0,
-                        child: UiKitFrame(
-                          'plate',
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            '×$count',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: GameType.body,
-                              color: GameColors.goldSoft,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        tr(title),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: GameType.label),
-                      ),
-                      const SizedBox(height: 4),
-                      if (contents.isEmpty)
-                        Text(
-                          tr(description),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: GameType.caption,
-                            height: GameType.line,
-                            color: GameColors.muted,
-                          ),
-                        )
-                      else
-                        _ContentStrip(contents, size: 34),
-                      const SizedBox(height: 10),
-                      Semantics(
-                        button: true,
-                        enabled: canOpen,
-                        label: tr(openLabel),
-                        excludeSemantics: true,
-                        child: GestureDetector(
-                          onTap: canOpen ? audible(onOpen, cue: 'chest') : null,
-                          child: Opacity(
-                            opacity: canOpen ? 1 : .45,
-                            child: UiKitFrame(
-                              canOpen ? 'btn_yellow' : 'tab_off',
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 26,
-                                vertical: 11,
-                              ),
-                              child: Text(
-                                tr(canOpen ? '열기' : '보급권 없음'),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: GameType.body,
-                                  color: canOpen
-                                      ? GameColors.onAction
-                                      : GameColors.text,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What a supply box can give: its pictures in a dark strip.
-class _ContentStrip extends StatelessWidget {
-  const _ContentStrip(this.assets, {this.size = 34});
-  final List<String> assets;
-  final double size;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: GameColors.night,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        // a narrow shelf card shrinks the strip instead of overflowing
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < assets.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                GameIconImage(assets[i], size: size),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// v12.15 (user 2026-10-26): a reward is a row of picture slots with ×N
 /// badges, never a sentence or name chips. Shared by the supply, season,
 /// activity and quest screens; inside a claimed [RewardGroup] every slot
@@ -995,7 +703,6 @@ class RewardChips extends StatelessWidget {
     this.plans = 0,
     this.food = 0,
     this.gearKeys = 0,
-    this.techKeys = 0,
     this.eggs = 0,
     this.collectionKeys = 0,
     this.seasonXp = 0,
@@ -1009,13 +716,12 @@ class RewardChips extends StatelessWidget {
         plans: r.plans,
         food: r.food,
         gearKeys: r.gearKeys,
-        techKeys: r.techKeys,
         eggs: r.eggs,
         collectionKeys: r.collectionKeys,
         seasonXp: seasonXp,
         size: size,
       );
-  final int credits, plans, food, gearKeys, techKeys, eggs, collectionKeys;
+  final int credits, plans, food, gearKeys, eggs, collectionKeys;
   final int seasonXp;
   final double size;
 
@@ -1028,7 +734,6 @@ class RewardChips extends StatelessWidget {
       plans: plans,
       food: food,
       gearKeys: gearKeys,
-      techKeys: techKeys,
       eggs: eggs,
       collectionKeys: collectionKeys,
     ),

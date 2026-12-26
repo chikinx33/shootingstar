@@ -517,7 +517,30 @@ abstract final class PixelStage {
     'shield',
     'rear_gun',
   ];
-  static const _stockGear = ['sunshine', 'night', 'bloom'];
+  /// The place on the craft (KitPlace.id) that decides how a layer looks.
+  static const placeOf = {
+    'nose': 'nose',
+    'armor': 'armor',
+    'wing_l': 'wings',
+    'wing_r': 'wings',
+    'engine_l': 'engines',
+    'engine_r': 'engines',
+    'gun_l': 'W1',
+    'gun_r': 'W1',
+    'missile_l': 'W2',
+    'missile_r': 'W2',
+    'rear_gun': 'W3',
+    'shield': 'S1',
+  };
+
+  /// What a craft wears when nobody says otherwise.
+  static String stock(int hull, String place) => switch (place) {
+    'W1' => 'vulcan',
+    'W2' => 'fish',
+    'W3' => 'mortar',
+    'S1' => 'shield',
+    _ => const ['sunshine', 'night', 'bloom'][hull.clamp(0, 2)],
+  };
 
   /// Draws the cat's craft from [layers] (part id → where its ship centre is
   /// and how solid it is) at [side] local units per ship canvas.
@@ -528,7 +551,7 @@ abstract final class PixelStage {
     double side, {
     double time = 0,
     double flash = 0,
-    Map<String, String> gear = const {},
+    Map<String, String> look = const {},
   }) {
     final m = c.getTransform();
     final wide = side * math.sqrt(m[0] * m[0] + m[1] * m[1]) / unit;
@@ -542,15 +565,10 @@ abstract final class PixelStage {
       final layer = layers[id];
       if (layer == null) continue;
       var name = 'ship$hull-$id';
-      if (!_book.containsKey(name)) {
-        final asset = gear[id] ?? gear[id.replaceFirst('_r', '_l')];
-        final set = asset == null
-            ? _stockGear[hull]
-            : _stockGear.firstWhere(
-                (s) => asset.contains('/$s/'),
-                orElse: () => _stockGear[hull],
-              );
-        name = '$name@$set';
+      final place = placeOf[id];
+      if (place != null) {
+        final was = '$name@${look[place]}';
+        name = _book.containsKey(was) ? was : '$name@${stock(hull, place)}';
       }
       sprite(
         c,

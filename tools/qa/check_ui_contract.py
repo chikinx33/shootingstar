@@ -117,7 +117,7 @@ for filename, marker in [('fixed_lobby.dart', "key: const Key('launch')")]:
 # These detail flows have been brought onto the full dialog/action contract.
 for filename in ['pet_bond_screen.dart', 'daily_challenge_screen.dart',
                  'catalog_screens.dart', 'collection_screen.dart', 'guild_screen.dart',
-                 'hangar_presets.dart', 'campaign_selector.dart',
+                 'campaign_selector.dart',
                  'account_screen.dart', 'settings_screen.dart', 'evolution_codex.dart']:
     source = (ROOT / 'lib/ui' / filename).read_text(encoding='utf-8')
     # v12.15: compact row buttons (GameUi.compactButton) are the shared

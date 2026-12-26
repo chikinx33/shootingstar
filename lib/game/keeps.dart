@@ -140,7 +140,7 @@ extension HouseKeeps on GameEngine {
       if (!near) continue;
       keepsCaught++;
       deck?.thanked++;
-      hp = math.min(maxHp, hp + maxHp * .1);
+      hp = math.min(maxHp, hp + maxHp * (growth.thanks ? .15 : .1));
       pickupNotice = k.keep.saved;
       noticeTime = 1.4;
       visuals.emit(CombatCueKind.heal, position, source: 'keep', radius: 34);

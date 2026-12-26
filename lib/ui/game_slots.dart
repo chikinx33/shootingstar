@@ -8,10 +8,13 @@ import 'package:flutter/material.dart';
 
 import '../art/game_icons.dart';
 import '../art/toon_assets.dart';
+import '../art/hangar_art.dart';
 import '../data/fleet_journal.dart';
+import '../data/part_kit.dart';
 import 'game_info.dart';
 import 'game_ui.dart';
 import 'game_theme.dart';
+import 'part_tile.dart';
 
 /// v12.15 mobile-game reward language (user 2026-10-26, compared with a
 /// typical mobile attendance popup): a reward is a picture slot with a
@@ -19,7 +22,22 @@ import 'game_theme.dart';
 /// 잠김 lock); days have a coloured header band; cumulative goals are a
 /// milestone track. Names stay available to screen readers.
 class GameReward {
-  const GameReward(this.asset, this.amount, this.name, {this.rarity = -1});
+  const GameReward(this.asset, this.amount, this.name, {this.rarity = -1})
+    : part = null;
+
+  /// Parts for the craft, on the colour of their grade.
+  GameReward.part(KitPiece piece, this.amount)
+    : asset = '',
+      name = piece.kind.name,
+      rarity = piece.grade,
+      part = piece;
+
+  /// Alike ones on one slot.
+  static List<GameReward> parts(List<KitPiece> found) => [
+    for (final piece in found.toSet())
+      GameReward.part(piece, found.where((p) => p == piece).length),
+  ];
+  final KitPiece? part;
   final String asset, name;
   final int amount;
 
@@ -31,9 +49,7 @@ class GameReward {
     if (r.credits > 0) GameReward(GameIcons.churu, r.credits, '츄르'),
     if (r.plans > 0) GameReward(GameIcons.stardust, r.plans, '별가루'),
     if (r.gearKeys > 0)
-      GameReward(GameIcons.gearTicket, r.gearKeys, '장비 보급권', rarity: 2),
-    if (r.techKeys > 0)
-      GameReward(GameIcons.techTicket, r.techKeys, '테크 보급권', rarity: 2),
+      GameReward(GameIcons.gearTicket, r.gearKeys, '상자 열쇠', rarity: 2),
     if (r.eggs > 0) GameReward(GameIcons.petTicket, r.eggs, '펫 구조권', rarity: 3),
     if (r.collectionKeys > 0)
       GameReward(
@@ -76,14 +92,23 @@ class GameRewardSlot extends StatelessWidget {
             Positioned.fill(
               child: Opacity(
                 opacity: dim ? .5 : 1,
-                child: ToonRarityFrame(
-                  rank: reward.rarity < 0 ? 0 : reward.rarity,
-                  // the number lies over the foot of the slot
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(4, 4, 4, size * .24),
-                    child: GameIconImage(reward.asset, size: size),
-                  ),
-                ),
+                child: reward.part != null
+                    ? CustomPaint(
+                        painter: PartTilePainter(
+                          face: Kraft.rarity[reward.rarity],
+                        ),
+                        child: HangarPicture(
+                          reward.part!.kind.picture(small: true),
+                        ),
+                      )
+                    : ToonRarityFrame(
+                        rank: reward.rarity < 0 ? 0 : reward.rarity,
+                        // the number lies over the foot of the slot
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(4, 4, 4, size * .24),
+                          child: GameIconImage(reward.asset, size: size),
+                        ),
+                      ),
               ),
             ),
             Positioned(

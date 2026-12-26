@@ -14,12 +14,10 @@ import 'package:shootingstar/main.dart';
 import 'package:shootingstar/ui/house_tree.dart';
 import 'package:shootingstar/ui/components.dart';
 import 'package:shootingstar/ui/guild_screen.dart';
-import 'package:shootingstar/ui/hangar_presets.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
 
 import 'ui_actions.dart';
 
-import 'package:shootingstar/ui/item_slots.dart';
 
 class GuildApi extends OnlineApi {
   bool joined = false, fail = false;
@@ -114,55 +112,6 @@ void main() {
           final inventory = jsonEncode(
             p.inventory.map((g) => g.toJson()).toList(),
           );
-          await mount(HangarPresets(profile: p));
-          final header = tester.getRect(find.text('출격 구성'));
-          await tester.drag(find.byType(ListView), const Offset(0, -180));
-          await tester.pumpAndSettle();
-          expect(tester.getRect(find.text('출격 구성')), header);
-          await tapUi(tester, find.byType(GameItemSlot).first);
-          await tapUi(tester, find.byKey(const Key('preset-save-0')));
-          tester.view.viewInsets = const FakeViewPadding(bottom: 220);
-          addTearDown(tester.view.resetViewInsets);
-          await tester.pumpAndSettle();
-          expect(find.byType(GamePages), findsWidgets);
-          expect(
-            find.descendant(
-              of: find.byType(GameDialog).evaluate().isNotEmpty
-                  ? find.byType(GameDialog)
-                  : find.byType(Scaffold).last,
-              matching: find.byType(ListView),
-            ),
-            findsNothing,
-          );
-          await revealUi(tester, find.byType(TextField));
-          await tester.enterText(find.byType(TextField), '보존 편성');
-          await tapUi(tester, action('저장'));
-          expect(p.hangarPresets[0]?.name, '보존 편성');
-          tester.view.resetViewInsets();
-          await tester.pumpAndSettle();
-          await tapUi(tester, find.byKey(const Key('preset-load-0')));
-          expect(find.byType(GamePages), findsWidgets);
-          expect(
-            find.descendant(
-              of: find.byType(GameDialog).evaluate().isNotEmpty
-                  ? find.byType(GameDialog)
-                  : find.byType(Scaffold).last,
-              matching: find.byType(ListView),
-            ),
-            findsNothing,
-          );
-          await tapUi(tester, action('적용 취소'));
-          expect(p.selectedShip, 0);
-          await tapUi(tester, find.byKey(const Key('preset-load-0')));
-          await tapUi(tester, action('이 구성 적용'));
-          await tapUi(tester, action('이름 변경'));
-          await revealUi(tester, find.byType(TextField));
-          await tester.enterText(find.byType(TextField), '새 편성');
-          await tapUi(tester, action('저장'));
-          expect(p.hangarPresets[0]?.name, '새 편성');
-          await tapUi(tester, action('삭제'));
-          await tapUi(tester, action('취소'));
-          expect(p.hangarPresets[0], isNotNull);
           // v12.4.3: the research tab (TalentScreen) is the module workshop;
           // the old per-branch research slot purchases no longer exist.
           p.clearedStages.add(0);
@@ -295,7 +244,6 @@ void main() {
           );
           await p.save();
           final q = await Profile.load();
-          expect(q.hangarPresets[0]?.name, '새 편성');
           expect(q.selectedStage, 1);
           expect(q.mail.where((m) => m.id == 'qa-raid').length, 1);
           expect(

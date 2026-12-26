@@ -17,7 +17,7 @@ extension RunBolts on GameEngine {
   };
 
   /// Damage of one hit before the changes. A part from the hangar is as good
-  /// as it is there; the rest grow with the craft.
+  /// as it is there; the rest are plain ones.
   double _runDamage(RunKind k) {
     final base = switch (k) {
       RunKind.vulcan => 5.0,
@@ -30,25 +30,13 @@ extension RunBolts on GameEngine {
       RunKind.ball => 10.0,
       RunKind.zap => 14.0,
     };
-    var v = base * damageFactor;
-    final part = k.bay == null ? null : moduleLoadout?.parts[k.bay];
-    if (part != null) {
-      // what its level and rank in the hangar add to a plain one
-      final now = resolvePartStats(part, mountProfile(k.bay!));
-      final plain = resolvePartStats(
-        OwnedModulePart('plain', part.partId, 1),
-        mountProfile(k.bay!),
-      );
-      if (plain.damage > 0 && plain.fireRate > 0) {
-        v *= now.damage * now.fireRate / (plain.damage * plain.fireRate);
-      }
-    }
-    return v;
+    return base * damageFactor * (growth.might[k] ?? 1);
   }
 
   double _runPower(RunPart p, {bool strong = false}) =>
       _runDamage(p.travel) *
       (p.merged ? 1.9 : 1) *
+      (p.twin ? .65 : 1) *
       math.pow(1.3, p.count(RunMod.big)) *
       (strong ? 3 : 1);
 
@@ -77,6 +65,8 @@ extension RunBolts on GameEngine {
       p.wait -= dt;
       if (p.wait <= 0) {
         final fired = _fireRun(p);
+        // a mythic pair flies both ways at once
+        if (fired && p.twin) p.other(() => _fireRun(p));
         p.wait = fired
             ? _runEvery(p.travel) *
                   cooldownFactor /
@@ -659,10 +649,20 @@ extension RunBolts on GameEngine {
     switch (p.legend!) {
       case RunLegend.tuna:
         every(3.4, () {
-          final part = moduleLoadout?.parts['W2'];
-          if (part != null) {
-            fireTuna(mountProfile('W2'), part, partStats('W2'));
-          }
+          const tuna = OwnedModulePart('tuna', 'missile_hawk', 1);
+          final mount = mountProfile('W2');
+          fireTuna(
+            mount,
+            tuna,
+            resolvePartStats(
+              tuna,
+              mount,
+              damageBonus:
+                  damageFactor * (growth.might[RunKind.fish] ?? 1) - 1,
+              rateBonus: 1 / cooldownFactor - 1,
+              aoeBonus: areaFactor - 1,
+            ),
+          );
         });
       case RunLegend.storm:
         every(6, _yarnStorm);

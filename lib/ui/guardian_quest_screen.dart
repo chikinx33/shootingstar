@@ -63,7 +63,7 @@ class GuardianQuestScreen extends StatelessWidget {
       GameReward(
         'assets/art/ship_parts/sunshine/armor.webp',
         1,
-        '${const ['일반', '고급', '희귀', '영웅', '전설'][r.gearRarity!]} 장비',
+        '${const ['일반', '고급', '희귀', '영웅', '전설', '신화'][r.gearRarity!]} 부품',
         rarity: r.gearRarity! + 1,
       ),
   ];

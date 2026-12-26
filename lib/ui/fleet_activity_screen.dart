@@ -291,8 +291,7 @@ class _FleetActivityScreenState extends State<FleetActivityScreen> {
                   FleetReward(
                     credits: 50,
                     food: 10,
-                    gearKeys: i == 0 ? 1 : 0,
-                    techKeys: i == 1 ? 1 : 0,
+                    gearKeys: i < 2 ? 1 : 0,
                     eggs: i == 2 ? 1 : 0,
                   ),
                   seasonXp: 50,

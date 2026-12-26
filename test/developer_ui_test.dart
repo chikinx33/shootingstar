@@ -40,7 +40,7 @@ void main() {
     await tester.pumpAndSettle();
     final top = tester.getRect(find.text('테스트 메뉴'));
     for (var group = 0; group < 3; group++) {
-      for (var menu = 0; menu < [6, 5, 5][group]; menu++) {
+      for (var menu = 0; menu < [6, 4, 5][group]; menu++) {
         final field = find.byWidgetPredicate(
           (w) =>
               w is DropdownButtonFormField<int> &&

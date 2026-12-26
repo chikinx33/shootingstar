@@ -45,21 +45,6 @@ abstract final class SkillCardArt {
   };
 }
 
-/// A mounted part's picture: the skill-card illustration for the weapons
-/// that have one (vulcan, rear mortar), its module icon otherwise.
-Widget partIllustration(ModulePart part, {double size = 72}) {
-  final name = part.name;
-  final art = name.contains('발칸')
-      ? 'vulcan'
-      : name.contains('자주포')
-      ? 'mortar'
-      : null;
-  return art == null
-      ? ShipSpriteArt.partSprite(part, size)
-      : Image.asset(
-          '${SkillCardArt.root}$art.webp',
-          width: size,
-          height: size,
-          fit: BoxFit.contain,
-        );
-}
+/// A mounted part's picture.
+Widget partIllustration(ModulePart part, {double size = 72}) =>
+    ShipSpriteArt.partSprite(part, size);

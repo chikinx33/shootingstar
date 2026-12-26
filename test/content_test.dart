@@ -113,27 +113,6 @@ void main() {
     },
   );
   test(
-    'tech has three attack and three defense slots and merges preserve effects',
-    () async {
-      final p = await Profile.load();
-      for (int i = 0; i < 8; i++) {
-        p.techStock[i][0] = 9;
-      }
-      for (final i in [0, 1, 2, 4, 5, 6]) {
-        expect(p.equipTech(i), true);
-      }
-      expect(p.equipTech(3), false);
-      expect(p.equipTech(7), false);
-      for (int i = 0; i < 3; i++) {
-        expect(p.mergeTech(0, 0), true);
-      }
-      expect(p.mergeTech(0, 1), true);
-      expect(p.battleTech['gun'], 2);
-      expect(p.techStock[0][0], 0);
-      expect(p.mergeTech(0, 0), false);
-    },
-  );
-  test(
     'pet feeding, rescue, assistants and promotion consume correct resources',
     () async {
       final p = await Profile.load();

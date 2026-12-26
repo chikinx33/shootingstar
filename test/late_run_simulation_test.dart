@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shootingstar/data/cat_tower.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/game/survival_skills.dart';
@@ -34,8 +35,8 @@ void main() {
               hullLevel: developed ? 5 : 3,
               magnetLevel: developed ? 5 : 2,
               equipmentIndex: 0,
-              gearDamage: developed ? p.gearDamage + p.pilotDamage : .65,
-              gearHull: developed ? p.gearHull + p.pilotHull : .8,
+              gearDamage: developed ? p.gearDamage + CatTower.attack(30) : .65,
+              gearHull: developed ? p.gearHull + CatTower.hull(30) : .8,
               bonusCooldown: developed ? p.gearCooldown : 0,
               damageReduction: developed ? p.gearReduction : 0,
               armamentLevel: developed ? 5 : 0,

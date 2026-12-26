@@ -5,11 +5,11 @@ import 'audio_feedback.dart';
 import 'package:flutter/material.dart';
 
 import 'game_motion.dart';
-import 'skill_cards.dart';
 import 'game_decor.dart';
 
 import '../art/toon_assets.dart';
 import '../art/menu_art.dart';
+import '../art/hangar_art.dart';
 import '../art/ship_sprite_art.dart';
 import '../data/profile.dart';
 import '../data/shop_ledger.dart';
@@ -30,7 +30,7 @@ class RewardEntry {
     this.name,
     this.amount,
     this.icon, {
-    this.modulePartId,
+    this.part,
     this.atlas,
     this.index,
     this.rarity = 3,
@@ -39,7 +39,9 @@ class RewardEntry {
 
   /// The current-art picture of a currency or ticket (v12.15).
   final String? asset;
-  final String? modulePartId;
+
+  /// Picture of a part, of the hangar's sheet.
+  final String? part;
   final String name;
   final int amount, rarity;
   final IconData icon;
@@ -53,7 +55,6 @@ const balancePictures = [
   GameIcons.stardust,
   GameIcons.food,
   GameIcons.gearTicket,
-  GameIcons.techTicket,
   GameIcons.petTicket,
   GameIcons.collectTicket,
   GameIcons.season,
@@ -68,26 +69,23 @@ class RewardSnapshot {
         p.blueprints,
         p.petFood,
         p.gearKeys,
-        p.techKeys,
         p.petEggs,
         p.collections.keys,
         p.seasonXp,
       ],
       gearIds = p.inventory.map((g) => g.id).toSet(),
-      tech = [
-        for (final ranks in p.techStock) [...ranks],
-      ],
       pets = [...p.petLevels],
       shards = [...p.petShards],
       relicShards = [...p.collections.shards],
       relicLevels = [...p.collections.levels],
       gearLevels = {for (final g in p.inventory) g.id: (g.level, g.rank)},
       research = [p.attackLevel, p.hullLevel, p.magnetLevel],
-      moduleIds = p.shipModules.owned.keys.toSet();
+      parts = {...p.kit.bag};
   final List<int> balances;
   final Set<int> gearIds;
-  final Set<String> moduleIds;
-  final List<List<int>> tech;
+
+  /// Spare parts by KitPiece.id.
+  final Map<String, int> parts;
   final List<int> pets, shards, relicShards;
   final List<int> relicLevels;
   final Map<int, (int, int)> gearLevels;
@@ -99,8 +97,7 @@ class RewardSnapshot {
       '츄르',
       '별가루',
       '펫 먹이',
-      '장비 보급권',
-      '테크 보급권',
+      '상자 열쇠',
       '펫 구조권',
       '수집품 보급권',
       '시즌 XP',
@@ -110,7 +107,6 @@ class RewardSnapshot {
       Icons.description,
       Icons.pets,
       Icons.vpn_key,
-      Icons.precision_manufacturing,
       Icons.favorite,
       Icons.auto_awesome,
       Icons.school,
@@ -167,8 +163,7 @@ class RewardSnapshot {
       '츄르',
       '별가루',
       '펫 먹이',
-      '장비 보급권',
-      '테크 보급권',
+      '상자 열쇠',
       '펫 구조권',
       '수집품 보급권',
       '시즌 XP',
@@ -178,21 +173,20 @@ class RewardSnapshot {
       Icons.description,
       Icons.pets,
       Icons.vpn_key,
-      Icons.precision_manufacturing,
       Icons.favorite,
       Icons.auto_awesome,
       Icons.school,
     ];
     const pictures = balancePictures;
     return [
-      for (final part in p.shipModules.owned.values)
-        if (!moduleIds.contains(part.instanceId) &&
-            !part.instanceId.startsWith('legacy-'))
+      for (final (piece, n) in p.kit.pieces())
+        if (n > (parts[piece.id] ?? 0))
           RewardEntry(
-            part.definition.name,
-            1,
+            piece.kind.name,
+            n - (parts[piece.id] ?? 0),
             Icons.build,
-            modulePartId: part.partId,
+            part: piece.kind.picture(),
+            rarity: piece.grade,
           ),
       for (var i = 0; i < balances.length; i++)
         if (after.balances[i] > balances[i])
@@ -212,31 +206,17 @@ class RewardSnapshot {
             index: [60, 42, 29, 54, 37, 30, 48, 0, 4, 33, 5, 22][id],
           ),
       for (final gear in p.inventory)
-        if (!gearIds.contains(gear.id))
+        // the first twelve kinds are parts now (Profile.kit)
+        if (!gearIds.contains(gear.id) &&
+            gear.spec >= legacyModulePartIds.length)
           RewardEntry(
-            gear.spec < 12
-                ? modulePart(legacyModulePartIds[gear.spec]).name
-                : '${gear.definition.name} · 보류 보관',
+            '${gear.definition.name} · 보류 보관',
             1,
             Icons.inventory_2,
-            modulePartId: gear.spec < 12
-                ? legacyModulePartIds[gear.spec]
-                : null,
             atlas: 'equipment',
             index: gear.spec,
             rarity: gear.rank,
           ),
-      for (var id = 0; id < p.techStock.length; id++)
-        for (var rank = 0; rank < p.techStock[id].length; rank++)
-          if (p.techStock[id][rank] > tech[id][rank])
-            RewardEntry(
-              '${techNames[id]} · ${qualityNames[rank]}',
-              p.techStock[id][rank] - tech[id][rank],
-              Icons.precision_manufacturing,
-              atlas: 'icons',
-              index: [18, 25, 15, 22, 28, 32, 30, 31][id],
-              rarity: rank,
-            ),
       for (var id = 0; id < pets.length; id++) ...[
         if (pets[id] == 0 && p.petLevels[id] > 0)
           RewardEntry(
@@ -505,8 +485,8 @@ class RewardIcon extends StatelessWidget {
         children: [
           if (entry.asset != null)
             GameIconImage(entry.asset!, size: size)
-          else if (entry.modulePartId != null)
-            partIllustration(modulePart(entry.modulePartId!), size: size)
+          else if (entry.part != null)
+            HangarPicture(entry.part!)
           else if (entry.atlas == 'hero')
             SizedBox.square(
               dimension: size,

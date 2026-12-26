@@ -258,7 +258,8 @@ def ship(hull=0):
     kit = None
     for name, a in ship_layers(hull).items():
         kit = kit or (name.split('@')[1] if '@' in name else None)
-        if ('@' in name and not name.endswith('@' + kit)) or ('#' in name and not name.endswith('#0')):
+        plain = ('@vulcan', '@fish', '@mortar', '@shield')
+        if ('@' in name and not name.endswith(('@' + kit, *plain))) or ('#' in name and not name.endswith('#0')):
             continue
         a = a[0] if isinstance(a, tuple) else a
         out = a.copy() if out is None else out
