@@ -539,6 +539,8 @@ def everything():
         add(f'drone#{t}', drone(t))
         for k in ('bullet', 'missile', 'elite', 'heal', 'magnet', 'bomb', 'plus'):
             add(f'item-{k}#{t}', item(k, t))
+    from foes import register
+    register(add)
     for t in range(3):
         add(f'chick-feathers#{t}', feathers(t)); add(f'cloud#{t}', cloud(t))
     for h in range(3):

@@ -10,7 +10,7 @@
 - 게임 방향·현재 규칙: [docs/GAME_DIRECTION.md](docs/GAME_DIRECTION.md)
 - UI·그림 규격(현재 그림 폴더 목록 포함): [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md)
 - 세계관·고양이·적: [docs/CONCEPT_GUARDIAN_CATS.md](docs/CONCEPT_GUARDIAN_CATS.md)
-- 무기 성장: [docs/WEAPON_EVOLUTION_DESIGN.md](docs/WEAPON_EVOLUTION_DESIGN.md) · 적 탄막 근거: [docs/WING_FIGHTER_ENEMY_PATTERNS.md](docs/WING_FIGHTER_ENEMY_PATTERNS.md)
+- 무기 성장: [docs/WEAPON_EVOLUTION_DESIGN.md](docs/WEAPON_EVOLUTION_DESIGN.md) · 적과 파도: [docs/GAME_DIRECTION.md](docs/GAME_DIRECTION.md) '전투' · 참고 앱 탄막 분석(지금 게임에는 쓰지 않음): [docs/WING_FIGHTER_ENEMY_PATTERNS.md](docs/WING_FIGHTER_ENEMY_PATTERNS.md)
 - 빠른 테스트·배포: [docs/FAST_WEB_TESTING.md](docs/FAST_WEB_TESTING.md)
 - 계정·클라우드 저장·길드: [docs/ONLINE.md](docs/ONLINE.md) · 언어: [docs/LOCALIZATION.md](docs/LOCALIZATION.md)
 - 출시·수익: [docs/STORE_RELEASE_CHECKLIST.md](docs/STORE_RELEASE_CHECKLIST.md), [docs/GOOGLE_PLAY_MONETIZATION_PLAN.md](docs/GOOGLE_PLAY_MONETIZATION_PLAN.md)

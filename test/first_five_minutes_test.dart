@@ -64,7 +64,7 @@ void main() {
     final (_, usualFirst) = fly(usual, 150);
     expect(easyMost, 1);
     // the first mid-boss comes clearly later on 1-1
-    expect(easyFirst! - usualFirst!, greaterThanOrEqualTo(6));
+    expect(easyFirst! - usualFirst!, greaterThanOrEqualTo(5));
   });
 
   test(

@@ -21,6 +21,7 @@ import 'engine.dart';
 import 'world_art.dart';
 import 'chick_squad_painter.dart';
 import 'combat_vfx.dart';
+import 'field_painter.dart';
 import 'resolution_vfx.dart';
 
 class BattlePainter extends CustomPainter {
@@ -684,7 +685,9 @@ class BattlePainter extends CustomPainter {
         opacity: .85,
       );
     }
-    if (e.role == content.EnemyRole.bulwark && e.phase % 6 < 4) {
+    if (e.job == null &&
+        e.role == content.EnemyRole.bulwark &&
+        e.phase % 6 < 4) {
       PixelInk.disc(
         canvas,
         e.position,
@@ -779,8 +782,17 @@ class BattlePainter extends CustomPainter {
         : shot.position;
     switch (shot.kind) {
       case 4:
-        // v12.9.7 (user 2026-10-25): spreading volleys are round orbs,
-        // aimed shots stay long bars
+        // every danger of a house flight is one red diamond with a white
+        // heart (docs/REBUILD_DESIGN.md, chapter 4)
+        if (game.screenMode && PixelStage.active) {
+          PixelStage.sprite(
+            canvas,
+            shot.weapon == 'enemy-big' ? 'shot-big' : 'shot',
+            at,
+            time: reducedEffects ? 0 : shot.age,
+          );
+          return true;
+        }
         if (shot.weapon == 'enemy-orb' ||
             shot.weapon == 'boss-volley' ||
             shot.weapon == 'enemy-big') {
@@ -1376,6 +1388,7 @@ class BattlePainter extends CustomPainter {
         }
       }
     }
+    FieldPainter.under(canvas, game, reducedEffects);
     _dangerLines(canvas);
     if (!game.resolvingBoss) CombatVfx.under(canvas, game, reducedEffects);
     for (final supply in game.supplies) {
@@ -1610,6 +1623,8 @@ class BattlePainter extends CustomPainter {
       // bullets are the warning). Only lasers show a thin pre-fire line and
       // shells mark where they land with a soft, filling ring.
       if (e.kind != 3 &&
+          e.job == null &&
+          e.anchor == null &&
           e.tell > 0 &&
           e.formationPattern != FlightFormation.assault) {
         final weapon = content.enemyDoctrines[e.role]!.weapon;
@@ -1937,6 +1952,7 @@ class BattlePainter extends CustomPainter {
         }
       }
     }
+    FieldPainter.over(canvas, game, reducedEffects);
     if (!reducedEffects) {
       int drawn = 0;
       for (final p in game.sparks) {
@@ -1963,13 +1979,28 @@ class BattlePainter extends CustomPainter {
   /// v14: an enemy on the pixel stage — always upright and facing the cat's
   /// side of the screen, two frames, white-out when hit, shadow below.
   void _dotFoe(Canvas canvas, Foe e) {
-    final name = e.partKind > 0
+    if (FieldPainter.hidden(game, e))
+      return FieldPainter.shade(canvas, game, e);
+    final name = e.worn != null
+        ? 'keep-${e.worn!.name}'
+        : e.partKind > 0
         ? 'part-${e.partKind}'
         : e.kind == 3
         ? 'boss-${game.worldIndex.clamp(0, 9)}'
+        : e.job != null
+        ? FieldPainter.foe(game, e)
         : e.elite
         ? 'enemy-mid'
         : 'enemy-${e.role.index.clamp(0, 10)}';
+    if (e.worn != null) {
+      PixelStage.sprite(
+        canvas,
+        'clamp',
+        e.position,
+        time: reducedEffects ? 0 : game.combatTime,
+        white: e.tell > 0 && (e.tell * 12).floor().isEven ? .8 : 0,
+      );
+    }
     final time = reducedEffects ? 0.0 : game.combatTime + e.phase;
     final reach = e.kind == 3 ? 16.0 : 9.0;
     PixelStage.sprite(
@@ -1999,6 +2030,7 @@ class BattlePainter extends CustomPainter {
     }
     if (e.kind == 3) return;
     _status(canvas, e);
+    if (e.job != null) FieldPainter.dress(canvas, game, e, reducedEffects);
     if (e.elite) {
       final top = e.position - Offset(0, e.radius + 34);
       _gauge(
@@ -2034,6 +2066,7 @@ class BattlePainter extends CustomPainter {
     var any = false;
     for (final s in game.shots) {
       if (!s.hostile || s.kind == 23 || s.kind == 24) continue;
+      if (game.screenMode && PixelStage.active && s.kind == 4) continue;
       if (!onScreen(s.position, s.radius)) continue;
       final big = s.weapon == 'enemy-big';
       final r = (big ? 13.0 : math.max(7.0, s.radius * 1.8)) + d;

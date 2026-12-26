@@ -1,5 +1,3 @@
-import '../game/world_fields.dart';
-
 /// Local learning history, never a reward claim or cloud/analytics event.
 class FlightRecord {
   FlightRecord({
@@ -31,18 +29,12 @@ class FlightRecord {
     if (victory) {
       return '다음 항로에서 새 편대와 위험을 확인하세요. 다른 특화나 파일럿으로 빌드를 바꿔 볼 수 있습니다.';
     }
-    if (cause == '환경 위험') {
-      return '${worldTactics[stage ~/ 10]}. 예고가 뜨면 이동할 안전 지점을 먼저 정하세요.';
-    }
+    if (cause == '환경 위험' || cause == '바닥 함정') return causeTip(cause);
     if (level < 5 && seconds >= 30) {
       return '경험치 회수가 부족했습니다. 가까운 보석을 회수하고 자석을 찾으세요. 회수 연구와 회수 모듈도 도움이 됩니다.';
     }
-    if (cause == '적기 접촉' || cause == '보스 접촉') {
-      return '적과 간격을 확보하세요. 선체 연구·방호 모듈·수호자로 접근 피해에 대비할 수 있습니다.';
-    }
-    if (cause == '레이저') return '충전 중 사선 밖으로 이동하고 보스 코어가 열릴 때 집중 공격하세요.';
     if (!defeated) return '격납고에서 손보고 다시 나가자냥!';
-    return '탄막이 겹치면 손을 떼어 판단하세요. 이동 경로와 방호를 확보하고 항성포로 돌파하세요.';
+    return causeTip(cause);
   }
 
   Map<String, dynamic> toJson() => {
@@ -115,3 +107,12 @@ class FlightRecord {
     }
   }
 }
+
+/// What to do about the thing that brought the craft down.
+String causeTip(String cause) => switch (cause) {
+  '적기 접촉' => '너무 바짝 붙었다냥. 조금 아래에서 쏘자냥!',
+  '보스 접촉' || '레이저' => '붉은 줄이 뜨면 옆으로 비키자냥!',
+  '털실' => '털실은 움직이면서 받아쳐야 한다냥!',
+  '환경 위험' || '바닥 함정' => '붉은 동그라미에서 얼른 나오자냥!',
+  _ => '붉은 탄 사이, 넓은 틈으로 나가자냥!',
+};

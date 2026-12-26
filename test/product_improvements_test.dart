@@ -39,7 +39,7 @@ void main() {
       expect(defeated.finished, true);
       expect(defeated.lastDamageSource, '적탄');
       expect(defeated.damageTakenBySource['적탄'], 2);
-      expect(defeated.damageAdvice, contains('손을 떼어'));
+      expect(defeated.damageAdvice, contains('넓은 틈으로'));
     },
   );
   test('coach requires real hold, release, movement and choice; never grants progress', () {

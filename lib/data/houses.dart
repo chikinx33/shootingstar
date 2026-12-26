@@ -120,12 +120,14 @@ String houseOwner(int stageIndex) =>
 /// The boss archetypes that come for a house, in order (mirrors
 /// `HouseBossKind` in lib/game/house_bosses.dart): name and how to beat it.
 const houseBossStyles = [
+  (name: '분사 보스', tip: '물줄기 줄에서 비키기'),
+  (name: '돌진 보스', tip: '덮쳐 올 때 옆으로'),
   (name: '거대 함선', tip: '보호막 발생기부터 부수기'),
-  (name: '탄막 보스', tip: '빈틈으로 파고들기'),
+  (name: '고리 보스', tip: '고리의 틈으로 나가기'),
   (name: '결투 보스', tip: '피하는 적을 앞질러 쏘기'),
 ];
 
 List<({String name, String tip})> houseBosses(int stageIndex, int count) => [
   for (var wave = 0; wave < count; wave++)
-    houseBossStyles[(stageIndex % 10 + wave) % 3],
+    houseBossStyles[(stageIndex % 10 + stageIndex ~/ 10 + wave) % 5],
 ];

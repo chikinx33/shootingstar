@@ -11,6 +11,7 @@ import 'world_fields.dart';
 export 'world_fields.dart';
 
 import '../data/content.dart' as content;
+import '../data/flight_record.dart' show causeTip;
 import '../data/daily_challenge.dart';
 import '../data/content_catalog.dart' as boss_catalog;
 import 'survival_skills.dart';
@@ -21,7 +22,9 @@ import 'weapon_roles.dart';
 import '../art/ship_sprite_art.dart';
 export 'weapon_roles.dart';
 
-import 'danmaku_patterns.dart';
+import 'foe_waves.dart';
+
+export 'foe_waves.dart';
 
 part 'enemy_behaviors.dart';
 part 'expanded_weapons.dart';
@@ -46,7 +49,8 @@ part 'house_bosses.dart';
 part 'weapon_growth.dart';
 part 'growth_arms.dart';
 part 'gear_combat.dart';
-part 'danmaku.dart';
+part 'foes.dart';
+part 'keeps.dart';
 part 'in_flight_assembly.dart';
 part 'chick_squad.dart';
 
@@ -82,18 +86,34 @@ class Foe {
   Offset? targetPoint;
   double heading = math.pi / 2, orbitSign = 1;
   bool retired = false;
-  // v12 formation waves: which wave it flies in and its scripted path.
+  // Which wave it came with, and its errand (lib/game/foes.dart).
   int waveId = -1;
-  WavePath? path;
-  double pathTime = 0;
   // v12.4 mid-boss: an elite of a hover wave with its own attack cycle.
   bool elite = false;
+  int elitePattern = 0;
 
-  /// v13.1.4: an early-house wave enemy that only flies through.
-  bool holdFire = false;
-  int elitePattern = 0, eliteVolley = 0;
-  double eliteTimer = 0, eliteSpin = 0;
-  // v12 fortress boss parts ride on [anchor] at [mount]; 1 turret, 2 shield.
+  FoeJob? job;
+  Drift drift = Drift.straight;
+
+  /// Which part of its errand it is at, and the clock of that part.
+  int step = 0;
+  double act = 0, age = 0, stun = 0, homeX = 0;
+
+  /// The wind it makes, the thing it is after, the foe it mends.
+  Offset blow = Offset.zero;
+  HouseKeep? prey;
+  Foe? partner;
+  NightHabit? habit;
+  int habitHits = 0;
+  double habitClock = 0;
+
+  /// The stolen thing it is, worn on a boss ([partKind] 3).
+  Keep? worn;
+
+  /// A thief keeps its lid shut until its hands are full.
+  bool get shut => job == FoeJob.thief && step == 0 && prey != null;
+  // v12 fortress boss parts ride on [anchor] at [mount]; 1 turret, 2 shield,
+  // 3 a stolen thing.
   Foe? anchor;
   Offset mount = Offset.zero;
   int partKind = 0;
@@ -110,7 +130,7 @@ class Foe {
   int status = 0, generation = 0;
 
   /// v12.19 S4: seconds left of the white hit flash.
-  double flash = 0;
+  double flash = -1;
   final int kind;
   Foe(
     this.position,
@@ -334,16 +354,35 @@ class GameEngine {
   /// Keeps the pre-v12 free-roam arena (benchmarks of the old rules).
   bool legacyArena = false;
   int _waveId = 0;
-  double _hbSpin = 0, _hbDodge = 0;
+  double _hbDodge = 0, _hbAct = 2, _hbBig = 3;
+  int _hbTurn = 0, _hbStep = 0;
   final Set<int> _leakedWaves = {};
+  final _slipped = <int, int>{};
+  double _nextDropAt = 0;
   double _waveGap = 1.2, _waveTimer = 0;
   // v12.4 house stages: follow-touch steering target (field coordinates),
   // which map is under the cat and the cloud veil that swaps them.
   Offset? steerTarget;
 
-  /// v12.9.8 enemy pattern emitters per unit, and live telegraphs.
-  final _danmakuRuns = <Foe, _DanmakuRun>{};
+  /// The wave being let in, the cards already played, the foes introduced.
+  final _pending = <Entry>[];
+  final _drawn = <String>{};
+  final _hinted = <FoeJob>{};
+
+  /// The house's things, the yarn rolling about, spots and lines that warn.
+  final keeps = <HouseKeep>[];
+  final yarns = <YarnBall>[];
+  final zones = <DangerZone>[];
   final dangerLines = <DangerLine>[];
+  int keepsCaught = 0, keepsLost = 0, yarnsReturned = 0;
+
+  /// Seconds left of the hurry an alarm clock causes.
+  double alarmTime = 0;
+
+  /// How far the wind carries the craft off the finger, and its own pace.
+  Offset gust = Offset.zero;
+  double catPace = 0;
+  Offset? _lastCat;
 
   /// v12.9.4 follow-touch: a very slight glide (user 2026-10-25: "아주 살짝
   /// 관성", never the slow drift of old). Drag steering stays dead-exact.
@@ -497,7 +536,10 @@ class GameEngine {
     if (target.hp <= 0) return;
     if (aircraft != null && !modularSourceCanHit(source, target)) return;
     var dealt =
-        amount * bossSetHitFactor(target, source) * _gearHitFactor(source);
+        amount *
+        bossSetHitFactor(target, source) *
+        _gearHitFactor(source) *
+        foeGuard(target, source);
     if (unifiedModules && target.kind == 3 && source.startsWith('part:')) {
       final mount = source.split(':')[1];
       final stats = partStats(mount);
@@ -531,7 +573,13 @@ class GameEngine {
     target.hp -= dealt;
     if (actual > 0) target.lastSource = source;
     // v12.19 S4: a brief white flash on every hit that lands
-    if (actual > 0) target.flash = .07;
+    // under steady fire it blinks; a guarded hit does not show at all
+    if (actual > 0 &&
+        target.flash <= -.09 &&
+        !target.shut &&
+        !robotGuards(target)) {
+      target.flash = .07;
+    }
     if (actual > 0) {
       visuals.emit(
         source == 'lightning' ? CombatCueKind.lightning : CombatCueKind.impact,
@@ -793,6 +841,8 @@ class GameEngine {
   /// Contact with the cat still uses the small [Foe.radius] core.
   double hurtRadius(Foe e) => e.kind == 3
       ? e.radius
+      : e.job != null || e.worn != null
+      ? e.radius * 1.6
       : math.max(e.radius, e.radius * enemyArtScale(e) * .5 * .85);
 
   /// Whether a shot moving from [from] to [to] this frame passed within [r]
@@ -956,12 +1006,16 @@ class GameEngine {
     _audio -= dt;
     _hurt -= dt;
     for (final e in enemies) {
-      if (e.flash > 0) e.flash -= dt;
+      if (e.flash > -1) e.flash -= dt;
     }
     _damageFlash = math.max(0, _damageFlash - dt);
     var movement = input.distance > 1 ? _unit(input) : input;
     final previousPosition = position;
-    final steer = screenMode ? steerTarget : null;
+    final steer = !screenMode || steerTarget == null
+        ? null
+        : gust == Offset.zero
+        ? steerTarget
+        : clampToField(steerTarget! + gust);
     if (steer != null) {
       // Follow-touch steering: glide straight to the finger point without
       // overshoot (fast, but capped so it never teleports).
@@ -992,6 +1046,7 @@ class GameEngine {
     } else {
       _steerVelocity = Offset.zero;
       position += movement * moveSpeed * dt;
+      if (screenMode) position += gust * 1.4 * dt;
     }
     position = Offset(
       position.dx.clamp(32.0, worldWidth - 32),
@@ -1019,7 +1074,7 @@ class GameEngine {
       updateHouseMap(dt);
       driftHouseLoot(dt);
     }
-    updateDanmaku(dt);
+    if (screenMode) updateField(dt);
     if (boss == null && screenMode) {
       directWaves(dt);
     } else if (boss == null) {
@@ -1222,8 +1277,8 @@ class GameEngine {
       } else if (e.anchor != null) {
         followAnchor(e, dt);
         if (e.retired) continue;
-      } else if (e.path != null) {
-        followPath(e, dt);
+      } else if (e.job != null) {
+        workFoe(e, dt);
         if (e.retired) continue;
       } else if (e.plane == AircraftTarget.ground) {
         _moveGroundEnemy(e, dt, toward);
@@ -1237,7 +1292,7 @@ class GameEngine {
         }
       }
       if (e.kind != 3 &&
-          e.path == null &&
+          e.job == null &&
           e.anchor == null &&
           e.role != content.EnemyRole.kamikaze &&
           e.formationPattern == null) {
@@ -1262,6 +1317,9 @@ class GameEngine {
       if (e.plane == AircraftTarget.air &&
           (e.position - position).distance < e.radius + hitRadius &&
           formationContactActive(e) &&
+          e.job != FoeJob.laundry &&
+          e.job != FoeJob.thief &&
+          e.stun <= 0 &&
           !(e.kind == 3 && bossRecovering)) {
         if (_hurt <= 0) {
           _damage(
@@ -1276,7 +1334,9 @@ class GameEngine {
         if (e.role == content.EnemyRole.kamikaze) {
           e.retired = true;
           _burst(e.position, 0, 6);
-        } else if (e.kind != 3) {
+        } else if (e.job == FoeJob.dust) {
+          e.hp = 0;
+        } else if (e.kind != 3 && e.job == null && e.anchor == null) {
           e.position -= toward * 24;
         }
       }
@@ -1439,10 +1499,13 @@ class GameEngine {
         shake = math.max(shake, .12);
       }
       _enemyDeath(e);
+      foeFell(e);
       _burst(e.position, e.kind == 3 ? 2 : 0, e.kind == 3 ? 30 : 6);
       final wiped = screenMode && e.kind != 3 && waveWiped(e);
       final rewards = e.kind == 3
           ? const <double>[16, 16, 8]
+          : e.job != null
+          ? <double>[e.job!.worth * 1.6, if (wiped) 12]
           : <double>[
               experienceDrops.ordinary(
                     elapsed / duration,
@@ -1535,13 +1598,7 @@ class GameEngine {
   bool _bossDefeated = false;
   final Map<String, double> damageTakenBySource = {};
   String lastDamageSource = '';
-  String get damageAdvice => switch (lastDamageSource) {
-    '적기 접촉' || '보스 접촉' => '접근하는 적과 간격을 유지하세요. 선체 연구·방호 장비도 확인하세요.',
-    '레이저' => '충전 예고 중 사선 밖으로 이동하세요. 코어가 열리면 다시 공격하세요.',
-    '환경 위험' => '$worldTactic. 예고 중 회피 경로를 확보하세요.',
-    '기뢰' => '기뢰가 활성화되기 전에 원 밖으로 이동하세요. 보스 기뢰 고리는 열린 출구로 빠져나가세요.',
-    _ => '탄막이 겹치면 손을 떼어 판단하세요. 옆으로 이동하거나 방호·항성포를 활용하세요.',
-  };
+  String get damageAdvice => causeTip(lastDamageSource);
 
   /// Opens the level-up cards the moment the gauge is full (user
   /// 2026-10-25: a full bar that still asked for more gems felt broken).

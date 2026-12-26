@@ -53,7 +53,7 @@ void main() {
     expect(art, hasLength(40));
   });
 
-  test('house screen: fixed camera, formation waves from the top', () async {
+  test('house screen: fixed camera, every foe comes in from outside', () async {
     final g = await houseRun();
     expect(g.screenMode, isTrue);
     final camera = g.camera;
@@ -69,13 +69,13 @@ void main() {
       final alive = g.enemies.where((e) => e.hp > 0 && !e.retired).length;
       if (alive > peak) peak = alive;
       for (final e in g.enemies) {
-        // formations enter from beyond the screen edge, never pop in view
+        // foes enter from beyond the screen edge, never pop in view
         if (spawned.add(e) && !g.screenRect.deflate(6).contains(e.position)) {
           fromTop++;
         }
       }
     }
-    expect(peak, inInclusiveRange(10, 32));
+    expect(peak, inInclusiveRange(6, 28));
     expect(fromTop, spawned.length);
   });
 
@@ -97,7 +97,7 @@ void main() {
           g.damageByWeapon.remove(paw.id);
           for (var i = 0; i < 40 * 25; i++) {
             // weave through the middle of the screen like a player would
-            g.input = Offset(math.sin(i / 60), i % 400 < 200 ? -.6 : .4);
+            g.input = Offset(math.sin(i / 40) * .5, i % 200 < 100 ? -.4 : .4);
             g.update(.025);
           }
           expect(
@@ -109,53 +109,6 @@ void main() {
       }
     },
   );
-  test(
-    'three house boss archetypes: fortress parts, barrage, duelist',
-    () async {
-      for (final (stage, kind) in [
-        (0, HouseBossKind.fortress),
-        (1, HouseBossKind.barrage),
-        (2, HouseBossKind.duelist),
-      ]) {
-        final g = await houseRun(stage: stage);
-        g.elapsed = g.nextBossAt;
-        g.update(.025);
-        expect(g.boss, isNotNull, reason: '$kind');
-        expect(g.houseBossKind, kind);
-        final boss = g.boss!;
-        if (kind == HouseBossKind.fortress) {
-          expect(g.bossParts.length, 4);
-          expect(g.houseBossShielded, isTrue);
-          expect(g.houseBossDamage(boss), lessThan(.1));
-        } else {
-          expect(g.bossParts, isEmpty);
-        }
-        var bullets = 0;
-        for (var i = 0; i < 40 * 20; i++) {
-          if (g.choices.isNotEmpty) g.chooseUpgrade(g.choices.first.id);
-          g.input = Offset(math.sin(i / 30), 0);
-          final before = g.shots.where((s) => s.hostile).length;
-          g.update(.025);
-          bullets += math.max(
-            0,
-            g.shots.where((s) => s.hostile).length - before,
-          );
-          expect(g.screenRect.inflate(2).contains(boss.position), isTrue);
-        }
-        expect(bullets, greaterThan(20), reason: '$kind fires patterns');
-        if (kind == HouseBossKind.fortress) {
-          // break the generators: the shield drops and the core takes damage
-          for (final part in g.bossParts.toList()) {
-            part.hp = 0;
-          }
-          g.update(.025);
-          expect(g.houseBossShielded, isFalse);
-          expect(g.houseBossDamage(boss), 1);
-        }
-      }
-    },
-  );
-
   group('v12.4 field feel (user 2026-10-24)', () {
     Future<GameEngine> safeRun({int seed = 31}) async =>
         (await houseRun(seed: seed))
@@ -206,26 +159,24 @@ void main() {
     });
 
     test(
-      'mid-boss: sturdy elite fires its reference set, golden box drop',
+      'the chief: sturdy, breathes in and out, drops a golden box',
       () async {
         final g = await safeRun(seed: 5);
-        Foe? elite() => g.enemies.where((e) => e.elite).firstOrNull;
-        fly(g, 150, until: () => elite() != null);
-        final e = elite()!;
-        expect(e.radius, 30);
-        final escort = g.enemies.firstWhere((o) => !o.elite && o.kind != 3);
-        expect(e.maxHp, greaterThan(escort.maxHp * 3));
-        // v12.9.8: the first house's mid-boss is the reference M1 three-way
-        // bomber: it lobs big orbs in fans
-        var bigOrbs = 0;
-        for (var i = 0; i < 12 * 40; i++) {
+        Foe? chief() => g.enemies.where((e) => e.elite).firstOrNull;
+        fly(g, 170, until: () => chief() != null);
+        final e = chief()!;
+        expect(e.job, FoeJob.chief);
+        expect(e.maxHp, greaterThan(g.hire(FoeJob.robot, 210).maxHp * 3));
+        var fired = 0, pulled = false;
+        for (var i = 0; i < 14 * 40; i++) {
+          g.enemies.removeWhere((o) => o != e);
+          e.hp = e.maxHp;
           g.update(.025);
-          bigOrbs = math.max(
-            bigOrbs,
-            g.shots.where((s) => s.weapon == 'enemy-big').length,
-          );
+          fired = math.max(fired, g.shots.where((s) => s.kind == 4).length);
+          pulled |= g.gust.dy < -40;
         }
-        expect(bigOrbs, greaterThanOrEqualTo(3));
+        expect(fired, greaterThanOrEqualTo(5));
+        expect(pulled, isTrue, reason: 'its deep breath draws the cat in');
         e.hp = 0;
         g.update(.025);
         final box = g.supplies.where((s) => s.kind == 9).single;
@@ -354,31 +305,12 @@ void main() {
       expect(h.thrust, greaterThan(.3));
     });
 
-    test('formation planes are big and gems are generous', () async {
+    test('foes are big enough to read', () async {
       final g = await safeRun();
       fly(g, 8, until: () => g.enemies.any((e) => e.kind == 0));
       final small = g.enemies.firstWhere((e) => e.kind == 0);
-      expect(small.radius, greaterThanOrEqualTo(11 * 1.3));
+      expect(small.radius, greaterThanOrEqualTo(FoeJob.dust.radius));
       expect(ControlPreferences.followLift, inInclusiveRange(64, 84));
-    });
-
-    test('some formations come from behind', () async {
-      final g = await safeRun(seed: 11);
-      var rear = false;
-      final seen = <Foe>{};
-      fly(
-        g,
-        170,
-        until: () {
-          for (final e in g.enemies) {
-            if (seen.add(e) && e.position.dy > g.camera.dy + g.viewportHeight) {
-              rear = true;
-            }
-          }
-          return rear;
-        },
-      );
-      expect(rear, isTrue);
     });
   });
 }

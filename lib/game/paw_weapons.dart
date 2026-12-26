@@ -176,7 +176,7 @@ extension PawWeapons on GameEngine {
   }
 
   void _knock(Foe e, Offset from, double push) {
-    if (e.kind == 3 || e.path != null || e.anchor != null) return;
+    if (e.kind == 3 || e.job != null || e.anchor != null) return;
     e.position += _unit(e.position - from) * push;
   }
 
@@ -497,7 +497,7 @@ extension PawWeapons on GameEngine {
       final spread = count == 1 ? 0.0 : (i == 0 ? -.45 : .45);
       final dir = Offset(math.sin(spread), -math.cos(spread));
       pawFx.add(
-        PawFx('crescent', position, velocity: dir * 440 * gUp(id, 2, 1.3))
+        PawFx('crescent', position, velocity: dir * 620 * gUp(id, 2, 1.3))
           ..life = 3
           ..radius = 19 * gUp(id, 3, 1.35) * areaFactor
           ..damage = 12 * _pawPower(id),

@@ -177,7 +177,7 @@ extension EnemyBehaviors on GameEngine {
   int get hostileShotLimit =>
       (44 + worldIndex * 4 + stage.sector).clamp(44, 90);
 
-  int get _directShotLimit => earlyLimit(hostileShotLimit);
+  int get _directShotLimit => hostileShotLimit;
 
   bool _enemyFire(Foe e) {
     if (!_enemyCanFire(e) ||

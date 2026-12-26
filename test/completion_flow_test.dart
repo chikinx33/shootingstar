@@ -7,7 +7,6 @@ import 'package:shootingstar/data/houses.dart';
 import 'package:shootingstar/data/profile.dart';
 import 'package:shootingstar/data/flight_record.dart';
 import 'package:shootingstar/data/world_briefing.dart';
-import 'package:shootingstar/game/world_fields.dart';
 import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/ui/item_slots.dart';
 import 'package:shootingstar/ui/flight_history_screen.dart';
@@ -43,7 +42,7 @@ void main() {
     expect(p.flightHistory.length, 8);
     expect(() => p.flightHistory.clear(), throwsUnsupportedError);
     expect(() => p.flightHistory.first.damage.clear(), throwsUnsupportedError);
-    expect(p.flightHistory.first.nextStep, contains(worldTactics.first));
+    expect(p.flightHistory.first.nextStep, contains('붉은 동그라미'));
     await p.save();
     expect(p.exportProgress().containsKey('_flights'), false);
     final reloaded = await Profile.load();
