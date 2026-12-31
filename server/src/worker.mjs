@@ -4,7 +4,7 @@
 import {timingSafeEqual} from 'node:crypto';
 import {createCommerce,commerceConfig,CommerceError} from './commerce.mjs';
 import {ensureCommerceSchema} from './commerce_schema.mjs';
-import {verifyShopPurchase,shopEnabled} from './shop.mjs';
+import {verifyShopPurchase,shopState} from './shop.mjs';
 import {validAircraftSnapshot} from './aircraft_config.mjs';
 import {contest,sweepContests} from './contest.mjs';
 import {ops,sweepOps} from './ops.mjs';
@@ -103,7 +103,7 @@ async function guild(action,data,a,db){
 }
 async function api(request,env){
  const db=env.DB,path=new URL(request.url).pathname.slice(5);
- if(path==='health'&&request.method==='GET'){await first(db,'SELECT 1 FROM accounts LIMIT 1');const c=commerceConfig(env);return {body:{ok:true,version:env.APP_VERSION,storage:'D1',commerce:{billing:c.billing,rewardedAds:c.ads,shop:shopEnabled(env)}}};}
+ if(path==='health'&&request.method==='GET'){await first(db,'SELECT 1 FROM accounts LIMIT 1');const c=commerceConfig(env);return {body:{ok:true,version:env.APP_VERSION,storage:'D1',commerce:{billing:c.billing,rewardedAds:c.ads,shop:shopState(env)}}};}
  if(path==='commerce/admob-ssv'&&request.method==='GET'){if(commerceConfig(env).ads)await ensureCommerceSchema(db);return {body:await createCommerce(env).ssv(request)};}
  if(path==='commerce/play-rtdn'&&request.method==='POST'){if(commerceConfig(env).billing)await ensureCommerceSchema(db);return {body:await createCommerce(env).rtdn(request)};}
  if(request.method!=='POST')fail(405,'POST 요청만 허용합니다.');
@@ -115,6 +115,7 @@ async function api(request,env){
  if(path.startsWith('ops/'))return {body:await ops(path.slice(4),data,db,env,now(),fail,(what,limit,seconds)=>rate(db,`ops-${what}:${ip}`,limit,seconds))};
  // Anyone may look at the table; only a name of one's own gets on it.
  if(path==='contest/board'&&!hasSession(request)){await rate(db,`board-ip:${ip}`,30,60);return {body:await contest('board',data,{id:''},db,calendar().week,now(),fail)};}
+ if(path==='shop/state')return {body:shopState(env)};
  if(path==='shop/verify'){await rate(db,`shop-ip:${ip}`,30,60);return {body:await verifyShopPurchase(env,data)};}
  if(['auth/challenge','auth/register','auth/login','auth/recover'].includes(path)){
   await rate(db,`auth-ip:${ip}`,80,900);

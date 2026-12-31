@@ -148,8 +148,8 @@ class _SupporterScreenState extends State<SupporterScreen> {
         gap8,
         InfoText(
           store?.platform.supported == true
-              ? '상품 가격은 Google Play에서 확인한 현지 가격으로 표시됩니다.'
-              : '이 웹 버전은 미리보기를 제공합니다. 실제 상품 가격은 Google Play에서 확인한 현지 가격으로 표시됩니다.',
+              ? '상품 가격은 스토어에서 확인한 현지 가격으로 표시됩니다.'
+              : '이 웹 버전은 미리보기를 제공합니다. 실제 상품 가격은 앱 스토어에서 확인한 현지 가격으로 표시됩니다.',
         ),
       ],
     );
@@ -168,15 +168,15 @@ class _SupporterScreenState extends State<SupporterScreen> {
             onPressed: audible(() => Navigator.pop(dialog, false)),
           ),
           GameActionButton(
-            label: '${store.product(ShopItem.supporter)!.price} · Play에서 확인',
-            displayLabel: 'Play에서 확인',
+            label: '${store.product(ShopItem.supporter)!.price} · 스토어에서 확인',
+            displayLabel: '스토어에서 확인',
             primary: true,
             onPressed: audible(() => Navigator.pop(dialog, true)),
           ),
         ],
         child: Text(
           tr(
-            '로비 기체에 잔광 프레임과 후원 배지를 더합니다. 한 번 사면 계속 보유하며 게임 능력치는 바뀌지 않습니다. Google Play에서 결제를 확인합니다.',
+            '로비 기체에 잔광 프레임과 후원 배지를 더합니다. 한 번 사면 계속 보유하며 게임 능력치는 바뀌지 않습니다. 결제는 스토어에서 확인합니다.',
           ),
 
           textAlign: TextAlign.center,

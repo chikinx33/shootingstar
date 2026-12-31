@@ -29,7 +29,7 @@ import 'reward_popup.dart';
 import 'supporter_screen.dart';
 
 /// What the snack truck has: three things for what a cat earns on its counter,
-/// and in front of it what Google Play sells.
+/// and in front of it what the store sells.
 enum Ware {
   box('부품 상자', ''),
   dust('별가루', 'icons_v14/stardust'),
@@ -80,7 +80,7 @@ class _SnackTruckState extends State<SnackTruck> {
   /// The beat until which the merchant is pleased.
   int _glad = 0;
 
-  /// Set once the player asked Google Play for something: from then on the
+  /// Set once the player asked the store for something: from then on the
   /// store's own words are shown, and what it brings flies in.
   bool _asked = false;
   RewardSnapshot? _before;
@@ -193,16 +193,17 @@ class _SnackTruckState extends State<SnackTruck> {
   }
 
   // ------------------------------------------------------------- what it is
-  /// Where nothing can be bought (the iPhone app, until it has its own store)
-  /// the things for money are not laid out at all.
+  /// The things for money lie here only while the store sells them (or still
+  /// owes something); the web shows them all as a preview.
   List<Ware> get _stall => [
-    if (kIsWeb || p.commerce?.platform.supported != false) ...[
+    for (final w in const [
       Ware.starter,
       Ware.fund,
       Ware.monthly,
       Ware.adPass,
       Ware.supporter,
-    ],
+    ])
+      if (kIsWeb || (p.commerce?.onCounter(w.item!) ?? true)) w,
     if (p.commerce?.offerVisible(AdOffer.supplyBox) ?? false) Ware.ad,
   ];
 

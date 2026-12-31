@@ -79,7 +79,7 @@ One flight takes a few minutes. The humans will be up soon.
 - Ads: **Yes** — optional rewarded ads through AdMob. The AD_ID permission is removed, so "advertising ID: No".
 - App access: all functionality available without special access (accounts are optional and can be created in the app)
 - Target audience: 13–15, 16–17, 18+
-- Content rating: game; mild cartoon fantasy violence (shooting robots), no blood; users can interact: nicknames and scores are shown in the weekly ranking (no chat); no random paid items; digital purchases: only once the shop is switched on
+- Content rating: game; mild cartoon fantasy violence (shooting robots), no blood; users can interact: nicknames and scores are shown in the weekly ranking (no chat); once the shop is switched on: digital purchases yes, random items yes (two packs contain box keys; the odds are on the box card)
 - Data safety (encrypted in transit; deletion can be requested; nothing is sold):
   - Collected from everyone: App activity › App interactions; App info and performance › Crash logs, Diagnostics; Device or other IDs (random installation number, not the advertising ID). Purposes: Analytics, App functionality.
   - Processed by AdMob (collected and shared): approximate location from the IP address, App interactions, Diagnostics, Device or other IDs. Purposes: Advertising, Analytics, Fraud prevention.

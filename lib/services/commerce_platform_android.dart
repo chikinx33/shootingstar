@@ -5,13 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 import 'commerce_config.dart';
 import 'commerce_platform.dart';
 
-CommercePlatform createCommercePlatform() => _GooglePlayCommerce();
+CommercePlatform createCommercePlatform() => _StoreCommerce();
 
-class _GooglePlayCommerce implements CommercePlatform {
+/// Google Play on Android, StoreKit 2 on the iPhone.
+class _StoreCommerce implements CommercePlatform {
   final _events = StreamController<StorePurchase>.broadcast();
   StreamSubscription<List<PurchaseDetails>>? _subscription;
   final _details = <String, ProductDetails>{};
@@ -19,7 +21,9 @@ class _GooglePlayCommerce implements CommercePlatform {
   bool _consentChecked = false;
   Future<bool>? _consentRequest;
   @override
-  bool get supported => Platform.isAndroid;
+  bool get supported => Platform.isAndroid || Platform.isIOS;
+  @override
+  String get store => Platform.isIOS ? 'apple' : 'google';
   @override
   bool get adsSupported => Platform.isAndroid || Platform.isIOS;
   @override
@@ -46,6 +50,12 @@ class _GooglePlayCommerce implements CommercePlatform {
               handle: purchase,
               binding: purchase is GooglePlayPurchaseDetails
                   ? purchase.billingClientPurchase.obfuscatedAccountId ?? ''
+                  : '',
+              key: Platform.isIOS
+                  ? appleKey(
+                      purchase.verificationData.localVerificationData,
+                      purchase.purchaseID ?? '',
+                    )
                   : '',
             ),
           );
@@ -87,6 +97,17 @@ class _GooglePlayCommerce implements CommercePlatform {
       productDetails: details,
       applicationUserName: binding,
     );
+    if (Platform.isIOS) {
+      // The App Store keeps the purchase open until complete() finishes it.
+      final started = await InAppPurchase.instance.buyNonConsumable(
+        purchaseParam: PurchaseParam(
+          productDetails: details,
+          applicationUserName: uuidOf(binding),
+        ),
+      );
+      if (!started) throw StateError('구매 화면을 열지 못했습니다.');
+      return;
+    }
     // Consumables are consumed only after the save has the reward.
     final started = consumable
         ? await InAppPurchase.instance.buyConsumable(
@@ -98,15 +119,37 @@ class _GooglePlayCommerce implements CommercePlatform {
   }
 
   @override
-  Future<void> restore() async {
+  Future<void> restore({bool ask = false}) async {
     if (!supported) return;
     _listen();
+    if (Platform.isIOS) {
+      if (ask) await AppStore().sync();
+      // Paid for, but not finished here: 30-day goods are only in this list.
+      for (final t in await SK2Transaction.unfinishedTransactions()) {
+        _events.add(
+          StorePurchase(
+            t.productId,
+            t.receiptData ?? '',
+            StorePurchaseStatus.purchased,
+            handle: t.id,
+            key: 'apple:${t.originalId}',
+          ),
+        );
+      }
+    }
     await InAppPurchase.instance.restorePurchases();
   }
 
   @override
   Future<void> complete(StorePurchase purchase, {required bool consume}) async {
     final handle = purchase.handle;
+    if (Platform.isIOS) {
+      final id = int.tryParse(
+        handle is PurchaseDetails ? handle.purchaseID ?? '' : '$handle',
+      );
+      if (id != null) await SK2Transaction.finish(id);
+      return;
+    }
     if (handle is! PurchaseDetails) return;
     if (consume) {
       await InAppPurchase.instance

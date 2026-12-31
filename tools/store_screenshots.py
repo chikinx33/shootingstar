@@ -1,7 +1,8 @@
-"""Phone screenshots for the stores (1080x1920), Korean and English, taken from
-the real screens by test/dot_gallery_test.dart.
+"""Phone screenshots for the stores, Korean and English, taken from the real
+screens by test/dot_gallery_test.dart.
 
-    python tools/store_screenshots.py [ko|en]
+    python tools/store_screenshots.py [ko|en]          # Google Play, 1080x1920
+    python tools/store_screenshots.py --ios [ko|en]    # App Store, 1320x2868 and 1206x2622
 """
 import os
 import pathlib
@@ -14,8 +15,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 PICK = ('day', 'deal', 'robot', 'road', 'night', 'lobby1', 'gear', 'giant2')
 
 
-def shots(lang: str) -> None:
-    raw = ROOT / '.local/store_shots' / lang
+# folder names of Game-Management/play/ios_screenshots.mjs: points of the phone
+IPHONES = {'large': (440, 956), 'medium': (402, 874)}
+
+
+def shots(lang: str, phone: str = '') -> None:
+    raw = ROOT / '.local/store_shots' / (phone + lang)
     raw.mkdir(parents=True, exist_ok=True)
     tmp = str(ROOT / '.local/tmp')
     env = os.environ | {
@@ -23,21 +28,27 @@ def shots(lang: str) -> None:
         'PIXEL_ONLY': ','.join('lobby' if n.startswith('lobby') else n for n in PICK),
         'TEMP': tmp, 'TMP': tmp, 'PUB_CACHE': str(ROOT / '.pub-cache'),
     }
+    if phone:
+        env['PIXEL_WIDE'], env['PIXEL_TALL'] = map(str, IPHONES[phone])
     subprocess.run([shutil.which('flutter'), '--no-version-check', 'test', '--no-pub',
                     'test/dot_gallery_test.dart'], cwd=ROOT, env=env, check=True)
-    keep(lang)
+    keep(lang, phone)
 
 
-def keep(lang: str) -> None:
+def keep(lang: str, phone: str = '') -> None:
     out = ROOT / 'store/screenshots' / ('ko-KR' if lang == 'ko' else 'en-US')
+    if phone:
+        out = ROOT / 'store/ios' / lang / phone
     for old in out.glob('*.png'):
         old.unlink()
     out.mkdir(parents=True, exist_ok=True)
     for i, name in enumerate(PICK, 1):
-        shutil.copy(ROOT / '.local/store_shots' / lang / f'ui-{name}.png', out / f'{i:02}_{name}.png')
+        shutil.copy(ROOT / '.local/store_shots' / (phone + lang) / f'ui-{name}.png', out / f'{i:02}_{name}.png')
         print(out / f'{i:02}_{name}.png')
 
 
 if __name__ == '__main__':
-    for code in sys.argv[1:] or ('ko', 'en'):
-        shots(code)
+    ios = '--ios' in sys.argv
+    for code in [a for a in sys.argv[1:] if a != '--ios'] or ('ko', 'en'):
+        for size in IPHONES if ios else ('',):
+            shots(code, size)

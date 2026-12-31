@@ -39,7 +39,19 @@ import 'package:shootingstar/ui/nap_sheet.dart';
 import 'package:shootingstar/ui/ship_hangar.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
+import 'package:shootingstar/data/cloud_sync.dart';
+import 'package:shootingstar/services/commerce_controller.dart';
+import 'package:shootingstar/services/commerce_platform.dart';
+
+import 'commerce_test.dart' show FixtureApi, FixturePlatform, flush;
 import 'dot_screen_test.dart' show DotTestBinding, smoothDots;
+
+class _PricedStore extends FixturePlatform {
+  @override
+  Future<Map<String, StoreProduct>> products(Set<String> ids) async => {
+    for (final id in ids) id: StoreProduct(id, r'$0.99'),
+  };
+}
 
 /// Opens the game's other screens on the dot screen. With `PIXEL_SHOTS` set
 /// each one is saved there as `ui-<name>.png` for a look.
@@ -49,11 +61,12 @@ void main() {
   final only = Platform.environment['PIXEL_ONLY']?.split(',');
   // another phone: PIXEL_TALL=639
   final tall = double.parse(Platform.environment['PIXEL_TALL'] ?? '780');
+  final wide = double.parse(Platform.environment['PIXEL_WIDE'] ?? '360');
 
   testWidgets('screens, popups and the battle lie on whole dots', (
     tester,
   ) async {
-    tester.view.physicalSize = Size(1080, tall * 3);
+    tester.view.physicalSize = Size(wide * 3, tall * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
@@ -119,7 +132,10 @@ void main() {
           find.byKey(const Key('shot')),
         );
         final image = await box.toImage(pixelRatio: 3);
-        expect(await smoothDots(image, 4), 0, reason: name);
+        // other widths stretch the dots to fill the phone
+        if (wide == 360) {
+          expect(await smoothDots(image, 4), 0, reason: name);
+        }
         if (shots != null) {
           final png = await image.toByteData(format: ui.ImageByteFormat.png);
           File('$shots/ui-$name.png')
@@ -385,6 +401,20 @@ void main() {
         find.byKey(ValueKey('ware-$ware')),
       ]);
     }
+    // the counter as it looks once the store sells (App Review wants to see it)
+    if (only?.contains('counter') ?? false) {
+      final cloud = CloudSync(p, api: FixtureApi());
+      final store = CommerceController(p, cloud, platform: _PricedStore());
+      await tester.runAsync(() async {
+        await store.initialize();
+        await flush();
+      });
+      await tapped('counter', () => SnackTruck(profile: p), [
+        find.byKey(const ValueKey('ware-starter')),
+      ]);
+      p.commerce = null;
+      store.dispose();
+    }
     await tapped('gear-popup', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-slot-nose')),
       find.byKey(const Key('hangar-side')),
@@ -541,8 +571,16 @@ void main() {
           g.dealHand();
         case 'flown' || 'robot':
           g.startDisassembled();
-          run(() => false, seconds);
-          if (name != 'road') {
+          if (name == 'road') {
+            // both signs down, the cat still between them
+            run(() {
+              g.steerTarget =
+                  g.screenOrigin + Offset(210, g.viewportHeight * .74);
+              return g.fork?.stage == ForkStage.wait;
+            }, 200);
+            g.position = g.steerTarget!;
+          } else {
+            run(() => false, seconds);
             bool busy(int foes) =>
                 g.fork == null &&
                 g.enemies.length >= foes &&
@@ -622,7 +660,7 @@ void main() {
       }
       await settle(
         name == 'road'
-            ? 8
+            ? 5
             : const {'flown', 'robot'}.contains(state)
             ? 4
             : const {'', 'boss'}.contains(state)

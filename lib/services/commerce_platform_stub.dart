@@ -6,6 +6,8 @@ class _Unavailable implements CommercePlatform {
   @override
   bool get supported => false;
   @override
+  String get store => '';
+  @override
   bool get adsSupported => false;
   @override
   bool get privacyRequired => false;
@@ -18,9 +20,9 @@ class _Unavailable implements CommercePlatform {
     StoreProduct product, {
     required bool consumable,
     required String binding,
-  }) async => throw StateError('Android Google Play에서 제공됩니다.');
+  }) async => throw StateError('앱에서 살 수 있습니다.');
   @override
-  Future<void> restore() async {}
+  Future<void> restore({bool ask = false}) async {}
   @override
   Future<void> complete(
     StorePurchase purchase, {

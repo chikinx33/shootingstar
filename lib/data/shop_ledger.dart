@@ -21,7 +21,7 @@ const adOfferNames = {
   AdOffer.life: '목숨 +1',
 };
 
-/// Google Play products. Prices always come from Play; none are hard-coded.
+/// Store products. Prices always come from the store; none are hard-coded.
 enum ShopItem { starter, growthFund, monthly, adPass, supporter }
 
 class ShopProduct {
@@ -82,12 +82,12 @@ const supplyBoxReward = FleetReward(gearKeys: 1);
 const _day = Duration(days: 30);
 
 /// Purchases and ad counters live in the save, so they work without a game
-/// account. Google Play keeps the receipt; the server only confirms it is
+/// account. The store keeps the receipt; the server only confirms it is
 /// real. A purchase token is applied once per save.
 class ShopLedger {
   String day = '', monthlyDay = '';
 
-  /// Random per-save id sent to Play as the obfuscated account id.
+  /// Random per-save id sent to the store as the obfuscated account id.
   String binding = '';
   final Map<AdOffer, int> adsToday = {};
   int adPassUntil = 0, monthlyUntil = 0;

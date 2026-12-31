@@ -21,10 +21,12 @@ class FixturePlatform implements CommercePlatform {
   final events = StreamController<StorePurchase>.broadcast();
   int buys = 0, restores = 0, ads = 0;
   final completed = <(String, bool)>[];
-  bool consent = true;
+  bool consent = true, selling = true;
   RewardAdOutcome outcome = RewardAdOutcome.completed;
   @override
   bool get supported => true;
+  @override
+  String get store => 'google';
   @override
   bool get adsSupported => true;
   @override
@@ -33,7 +35,8 @@ class FixturePlatform implements CommercePlatform {
   Stream<StorePurchase> get purchases => events.stream;
   @override
   Future<Map<String, StoreProduct>> products(Set<String> ids) async => {
-    for (final id in ids) id: StoreProduct(id, '₩1,200'),
+    if (selling)
+      for (final id in ids) id: StoreProduct(id, '₩1,200'),
   };
   @override
   Future<void> buy(
@@ -45,7 +48,7 @@ class FixturePlatform implements CommercePlatform {
   }
 
   @override
-  Future<void> restore() async {
+  Future<void> restore({bool ask = false}) async {
     restores++;
   }
 
@@ -70,10 +73,16 @@ class FixturePlatform implements CommercePlatform {
   }
 }
 
-/// iPhone: rewarded ads, but no store checkout yet.
+/// A phone without a store checkout: rewarded ads only.
 class AdsOnlyPlatform extends FixturePlatform {
   @override
   bool get supported => false;
+}
+
+/// StoreKit: every hand-over of one purchase carries a newly signed token.
+class ApplePlatform extends FixturePlatform {
+  @override
+  String get store => 'apple';
 }
 
 class RetryStore extends InMemorySharedPreferencesStore {
@@ -93,15 +102,18 @@ class RetryStore extends InMemorySharedPreferencesStore {
 
 class FixtureApi extends OnlineApi {
   String state = 'purchased';
-  bool down = false;
+  bool down = false, open = true;
   int verifies = 0;
+  String askedStore = '';
   @override
   Future<Map<String, dynamic>> post(
     String path, [
     Map<String, dynamic> data = const {},
   ]) async {
+    if (path == 'shop/state') return {'google': open, 'apple': open};
     if (path != 'shop/verify') throw StateError('Unexpected request $path');
     verifies++;
+    askedStore = '${data['store']}';
     if (down) throw StateError('isolated outage');
     return {'state': state};
   }
@@ -296,7 +308,94 @@ void main() {
     expect(platform.ads, ads);
   });
 
-  test('iPhone shows rewarded ads without the store checkout', () async {
+  test('an App Store purchase signed again still pays once', () async {
+    final p = await Profile.load(), api = FixtureApi();
+    final cloud = CloudSync(p, api: api), platform = ApplePlatform();
+    final store = CommerceController(p, cloud, platform: platform);
+    addTearDown(() {
+      store.dispose();
+      cloud.dispose();
+      p.dispose();
+    });
+    await store.initialize();
+    await flush();
+    final dust = p.blueprints;
+    // the purchase itself and the unfinished list arrive side by side
+    for (final signed in ['jws-1', 'jws-2', 'jws-3']) {
+      platform.events.add(
+        StorePurchase(
+          'purr_monthly_snacks',
+          signed,
+          StorePurchaseStatus.purchased,
+          key: 'apple:2000001',
+        ),
+      );
+    }
+    await flush();
+    expect(api.askedStore, 'apple');
+    expect(p.blueprints, dust + 20);
+    expect(p.shop.tokens, hasLength(1));
+
+    platform.events.add(
+      const StorePurchase(
+        'purr_monthly_snacks',
+        'jws-9',
+        StorePurchaseStatus.purchased,
+        key: 'apple:2000002',
+      ),
+    );
+    await flush();
+    expect(p.blueprints, dust + 40, reason: 'bought again');
+  });
+
+  test('App Store purchases keep the name they were first given', () {
+    expect(appleKey('{"originalTransactionId":"7"}', '9'), 'apple:7');
+    expect(appleKey('', '9'), 'apple:9');
+    expect(appleKey('', ''), '');
+    expect(
+      uuidOf('0123456789abcdef0123456789abcdef'),
+      '01234567-89ab-cdef-0123-456789abcdef',
+    );
+    expect(uuidOf('short'), isNull);
+  });
+
+  test('nothing is sold until the server can confirm it', () async {
+    final p = await Profile.load(), api = FixtureApi()..open = false;
+    final cloud = CloudSync(p, api: api), platform = FixturePlatform();
+    final store = CommerceController(p, cloud, platform: platform);
+    addTearDown(() {
+      store.dispose();
+      cloud.dispose();
+      p.dispose();
+    });
+    await store.initialize();
+    await flush();
+    expect(ShopItem.values.where(store.onCounter), isEmpty);
+    expect(store.canBuy(ShopItem.starter), isFalse);
+
+    api.open = true;
+    await store.refresh();
+    expect(ShopItem.values.where(store.onCounter), ShopItem.values);
+
+    // off the counter again, but what was bought keeps giving
+    p.applyPurchase(ShopItem.growthFund, 'fund', DateTime.now());
+    platform.selling = false;
+    await store.refresh();
+    expect(ShopItem.values.where(store.onCounter), [ShopItem.growthFund]);
+  });
+
+  test('a purchase waiting for approval does not lock the shop', () async {
+    final (_, _, platform, store) = await setup();
+    await store.buy(ShopItem.starter);
+    expect(store.busy, isTrue);
+    platform.events.add(
+      bought(ShopItem.starter, 'tok-wait', StorePurchaseStatus.pending),
+    );
+    await flush();
+    expect(store.busy, isFalse);
+  });
+
+  test('a phone without a checkout still shows rewarded ads', () async {
     final p = await Profile.load(), cloud = CloudSync(p, api: FixtureApi());
     final platform = AdsOnlyPlatform(),
         store = CommerceController(p, cloud, platform: platform);
@@ -307,7 +406,7 @@ void main() {
     });
     await store.initialize();
     await flush();
-    expect(platform.restores, 0, reason: 'no Play billing on iPhone');
+    expect(platform.restores, 0, reason: 'no checkout here');
     expect(store.billingReady, isFalse);
     expect(store.canBuy(ShopItem.starter), isFalse);
     expect(store.offerVisible(AdOffer.supplyBox), isTrue);

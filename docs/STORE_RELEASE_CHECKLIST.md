@@ -16,6 +16,7 @@
 - 트랙: 내부 테스트(목록 `Raviok 운영자`)와 비공개 테스트 Alpha(178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com). 두 트랙 모두 15.18.2 코드 176(2026-12-31).
 - 업로드: `python F:/NKW/App/Game-Management/play/upload.py purrtectors <aab> "<버전 (코드)>" <한국어 노트> <영어 노트>`가 내부+비공개에 함께 올린다. 상태는 `play/status.py purrtectors`.
 - 올리기 전 확인: `android`에서 `gradlew :app:packageReleaseUniversalApk`로 AAB에서 통합 APK를 뽑아 에뮬레이터에 설치하고, 첫 실행·전투·귀환을 본다(R8 오류는 다른 시험에서 안 보인다).
+- 정식 출시 신청 답안: `docs/PRODUCTION_APPLICATION.md`. 신청은 2027-01-03 04시 이후에 가능하다.
 - 스토어 글·스크린샷·대표 그림은 2026-12-31에 지금 게임 모습으로 다시 만들어 Play에 올렸다. 원본은 `store/`.
 
 ## App Store iOS 프로젝트 (2026-12-18, v13.1.5)
@@ -25,7 +26,7 @@
 - 앱 아이콘 세트는 `store/ios/AppIcon-1024.png`와 같은 불투명 그림이며 `tools/make_app_icon.py`가 함께 내보낸다.
 - AdMob(2026-12-18): iOS 앱 ID `ca-app-pub-1789414876927818~2005847541`은 `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`에, iOS 보상형 단위 `.../1088672497`은 `lib/services/commerce_config.dart`에 있다. Debug.xcconfig와 디버그 빌드는 구글 시험 번호를 쓴다. SKAdNetwork 목록은 퍼즐나이트와 같다.
 - 보상형 광고는 안드로이드·iOS 모두 켜져 있고(`adsSupported`), 동의 흐름(UMP)도 같다. Info.plist에 `NSUserTrackingUsageDescription`(en/ko)이 있어, AdMob 콘솔에서 IDFA 안내 메시지를 게시하면 UMP가 ATT 창을 띄운다. 그러면 App Store 개인정보 라벨에 추적(광고 데이터)을 적어야 한다.
-- 인앱 결제는 아직 안드로이드 전용이다(`supported`). iOS 결제에는 StoreKit 상품과 서버 영수증 검증(App Store)이 따로 필요하다.
+- 인앱 결제는 StoreKit 2로 두 스토어를 함께 지원한다. App Store 상품 5종·글·스크린샷은 초안으로 등록돼 있고 심사에는 내지 않았다.
 
 사용자 확정 지시 · 2026-10-17:
 
@@ -35,12 +36,12 @@
 
 ## 실제 과금
 
-2026-10-26 v12.13.0: 상품·광고 구성을 **1단계 안(광고 4곳·상품 5종·계정 없이 동작)**으로 바꿨다. 설계와 켜는 순서는 `GOOGLE_PLAY_MONETIZATION_PLAN.md` 맨 위. 아래 항목은 실제 ID·폰 검증 전이라 아직 체크하지 않는다.
+2026-10-26 v12.13.0: 상품·광고 구성을 **1단계 안(광고 4곳·상품 5종·계정 없이 동작)**으로 바꿨다. 설계, 지금 상태, 켜는 순서, 시험 구매표는 `GOOGLE_PLAY_MONETIZATION_PLAN.md` 맨 위. 아래 항목은 폰 검증 전이라 아직 체크하지 않는다.
 
 2026-10-20 승인으로 외형 프레임·배지1종/국내 기준4,900원과 AdMob 선택 보상20 C/출격1회/UTC 하루2회는 확정했다. v10.0.29에서 SDK 어댑터와 서버 원장·검증·복원·회수·SSV·동기화 중복 방지를 구현했다. 아래 체크박스는 실제 ID와 Android/제공자 환경 증거까지 요구하므로 아직 완료 표시하지 않는다.
 
 - [x] 출시 플랫폼 확정: **Android Google Play**.2026-10-19 사용자 답변.
-- [ ] 판매 상품·가격을 확정하고 실제 스토어 상품 ID·결제 SDK를 연결한다.
+- [x] 판매 상품·가격을 확정하고 실제 스토어 상품 ID·결제 SDK를 연결한다.
 - [ ] 서버 영수증 검증과 거래 기록을 구현하고, 검증한 구매에만 상품·재화를 지급한다. 재시도·중복 통지·재접속으로 중복 지급되지 않도록 한다.
 - [ ] 구매 성공·취소·실패·대기·응답 유실 후 복구를 플랫폼 테스트 환경에서 검증한다. 선택한 상품 유형에 필요한 구매 복원·소비/승인·환불 처리를 검증한다.
 - [ ] 출시용 상품·환경 설정과 테스트 결과를 기록한다.

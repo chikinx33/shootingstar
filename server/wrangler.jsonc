@@ -22,8 +22,12 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "15.18.2",
-    "ALLOW_LOCAL_ORIGIN": "false"
+    "APP_VERSION": "15.19.0",
+    "ALLOW_LOCAL_ORIGIN": "false",
+    // Google also needs the PLAY_SERVICE_ACCOUNT secret (tools/enable_shop.py)
+    "SHOP_ENABLED": "true",
+    "PLAY_PACKAGE": "com.raviok.purrtectors",
+    "APPLE_SHOP_ENABLED": "true"
   },
   "triggers": {
     "crons": [

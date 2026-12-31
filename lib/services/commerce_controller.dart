@@ -15,9 +15,9 @@ import 'commerce_platform.dart';
 import 'commerce_platform_stub.dart'
     if (dart.library.io) 'commerce_platform_android.dart';
 
-/// Rewarded ads and Google Play products without a game account (v12.13.0).
+/// Rewarded ads and store products without a game account (v12.13.0).
 /// Ads pay locally after a completed view; purchases pay only after the
-/// server confirms the Play receipt, and each receipt pays once per save.
+/// server confirms the store receipt, and each receipt pays once per save.
 class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
   CommerceController(this.profile, this.online, {CommercePlatform? platform})
     : platform = platform ?? createCommercePlatform() {
@@ -35,6 +35,15 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
 
   ShopLedger get _shop => profile.shop;
   bool get billingReady => platform.supported && products.isNotEmpty;
+
+  /// Whether [item] belongs on the shop's counter: something the store sells
+  /// right now, or something bought before that still gives.
+  bool onCounter(ShopItem item) =>
+      platform.supported &&
+      (product(item) != null ||
+          _shop.owns(item) ||
+          item == ShopItem.monthly && _shop.monthlyActive(DateTime.now()) ||
+          item == ShopItem.adPass && adPassActive);
   bool get adsConfigured =>
       platform.adsSupported && CommerceConfig.rewardedUnit.isNotEmpty;
   bool get privacyRequired => platform.adsSupported && platform.privacyRequired;
@@ -84,10 +93,17 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed || !(platform.supported || platform.adsSupported)) return;
     try {
       if (platform.supported) {
-        products = await platform.products({
-          for (final p in shopProducts.values) p.id,
-        });
-        await restore(quiet: true);
+        // Our server is the switch: while it can not confirm a receipt,
+        // nothing is sold.
+        final open = await online.api.post('shop/state');
+        final selling = open[platform.store] == true;
+        products = selling
+            ? await platform.products({
+                for (final p in shopProducts.values) p.id,
+              })
+            : {};
+        // Goods taken off the counter still go to whoever paid for them.
+        if (selling) await restore(quiet: true);
       }
       // The consent form (EEA/UK) appears once in the lobby, not mid-offer,
       // and never before the first flight.
@@ -95,7 +111,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
         unawaited(platform.prepareAds());
       }
     } catch (_) {
-      products = {};
+      // Offline for a moment: what was on the counter stays there.
     }
     _notify();
   }
@@ -104,7 +120,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (_restoring || !platform.supported) return;
     _restoring = true;
     try {
-      await platform.restore();
+      await platform.restore(ask: !quiet);
       if (!quiet) status = '구매 내역을 확인했습니다.';
     } catch (_) {
       if (!quiet) status = '구매 내역을 확인하지 못했습니다. 잠시 후 다시 시도하세요.';
@@ -159,7 +175,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> buy(ShopItem item) async {
     if (!canBuy(item) || online.inBattle) return;
     busy = true;
-    status = 'Google Play 결제 화면을 여는 중';
+    status = '결제 화면을 여는 중';
     Ops.instance.event('buy_try', label: item.name);
     _notify();
     try {
@@ -171,6 +187,9 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     } catch (_) {
       busy = false;
       status = '구매를 시작하지 못했습니다. 잠시 후 다시 시도하세요.';
+      // The App Store refuses a second purchase while the first one is still
+      // open: hand that one over instead.
+      unawaited(restore(quiet: true));
     }
     _notify();
   }
@@ -187,6 +206,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (_disposed || profile.developerMode) return;
     switch (purchase.status) {
       case StorePurchaseStatus.pending:
+        busy = false;
         status = '결제 승인 대기 · 승인되면 자동으로 지급됩니다.';
         _notify();
         return;
@@ -211,12 +231,15 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (item == null || purchase.token.isEmpty) return;
     final consumable = shopProducts[item]!.consumable;
     try {
-      final hash = await _hash(purchase.token);
+      final hash = await _hash(
+        purchase.key.isEmpty ? purchase.token : purchase.key,
+      );
       final applied = profile.shop.tokens.contains(hash);
       if (!applied) {
         final value = await online.api.post('shop/verify', {
           'productId': purchase.productId,
           'token': purchase.token,
+          'store': platform.store,
         });
         if (value['state'] != 'purchased') {
           status = value['state'] == 'pending'
@@ -224,8 +247,10 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
               : '확인되지 않은 구매입니다. 지급하지 않았습니다.';
           return;
         }
-        profile.applyPurchase(item, hash, DateTime.now());
-        Ops.instance.event('buy_result', value: 1, label: item.name);
+        // Two copies of one purchase may arrive together; only one pays.
+        if (profile.applyPurchase(item, hash, DateTime.now())) {
+          Ops.instance.event('buy_result', value: 1, label: item.name);
+        }
       }
       // A redelivered token may only be in memory after a failed write.
       await profile.save();
