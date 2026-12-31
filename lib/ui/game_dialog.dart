@@ -21,8 +21,12 @@ class GameDialog extends StatelessWidget {
     required this.child,
     this.actions = const [],
     this.closeLabel = '닫기',
+    this.closable = true,
   });
   final String title, closeLabel;
+
+  /// Without the corner cross: only its actions lead out.
+  final bool closable;
   final Widget child;
   final List<Widget> actions;
 
@@ -64,13 +68,16 @@ class GameDialog extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      KitCloseButton(
-                        tooltip: closeLabel,
-                        onPressed: audible(
-                          () => Navigator.of(context).pop(),
-                          cue: 'back',
-                        ),
-                      ),
+                      if (closable)
+                        KitCloseButton(
+                          tooltip: closeLabel,
+                          onPressed: audible(
+                            () => Navigator.of(context).pop(),
+                            cue: 'back',
+                          ),
+                        )
+                      else
+                        const SizedBox(width: 48),
                     ],
                   ),
                 ),

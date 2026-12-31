@@ -10,6 +10,7 @@ import '../data/cloud_sync.dart';
 import '../data/profile.dart';
 import '../data/shop_ledger.dart';
 import 'commerce_config.dart';
+import 'ops.dart';
 import 'commerce_platform.dart';
 import 'commerce_platform_stub.dart'
     if (dart.library.io) 'commerce_platform_android.dart';
@@ -88,8 +89,11 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
         });
         await restore(quiet: true);
       }
-      // The consent form (EEA/UK) appears once at start, not mid-offer.
-      if (adsConfigured && !online.inBattle) unawaited(platform.prepareAds());
+      // The consent form (EEA/UK) appears once in the lobby, not mid-offer,
+      // and never before the first flight.
+      if (adsConfigured && !online.inBattle && profile.runs > 0) {
+        unawaited(platform.prepareAds());
+      }
     } catch (_) {
       products = {};
     }
@@ -118,11 +122,17 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     try {
       if (!adPassActive) {
         if (!await platform.prepareAds()) {
+          Ops.instance.event('ad_result', value: -1, label: offer.name);
           status = '지금은 광고를 볼 수 없습니다. 기본 보상은 그대로입니다.';
           return false;
         }
         final result = await platform.rewardAd(CommerceConfig.rewardedUnit);
         if (result != RewardAdOutcome.completed) {
+          Ops.instance.event(
+            'ad_result',
+            value: result == RewardAdOutcome.closed ? 0 : -1,
+            label: offer.name,
+          );
           status = result == RewardAdOutcome.closed
               ? '광고를 끝까지 보지 않아 추가 보상이 없습니다.'
               : '지금 볼 수 있는 광고가 없습니다. 기본 보상은 그대로입니다.';
@@ -134,6 +144,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
         runId: runId,
         runCredits: runCredits,
       );
+      if (ok) Ops.instance.event('ad_result', value: 1, label: offer.name);
       status = ok ? '추가 보상 지급 · ${profile.lastLoot}' : '이미 받은 보상입니다.';
       return ok;
     } catch (_) {
@@ -149,6 +160,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (!canBuy(item) || online.inBattle) return;
     busy = true;
     status = 'Google Play 결제 화면을 여는 중';
+    Ops.instance.event('buy_try', label: item.name);
     _notify();
     try {
       await platform.buy(
@@ -181,6 +193,11 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
       case StorePurchaseStatus.cancelled:
       case StorePurchaseStatus.failed:
         busy = false;
+        Ops.instance.event(
+          'buy_result',
+          value: purchase.status == StorePurchaseStatus.cancelled ? 0 : -1,
+          label: shopItemOf(purchase.productId)?.name ?? '',
+        );
         status = purchase.status == StorePurchaseStatus.cancelled
             ? '구매를 취소했습니다.'
             : '구매를 마치지 못했습니다. 결제되었다면 다음 실행 때 자동으로 지급됩니다.';
@@ -208,6 +225,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
           return;
         }
         profile.applyPurchase(item, hash, DateTime.now());
+        Ops.instance.event('buy_result', value: 1, label: item.name);
       }
       // A redelivered token may only be in memory after a failed write.
       await profile.save();

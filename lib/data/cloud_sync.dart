@@ -100,7 +100,9 @@ class CloudSync extends ChangeNotifier {
       recoveryCode = result['recoveryCode'] as String? ?? '';
       final remote = result['profile'];
       if (same && dirty) {
-        if (result['revision'] != revision) {
+        // A save that had to be recovered is never sent over the cloud one.
+        if (result['revision'] != revision ||
+            (profile.recovered && remote is Map)) {
           conflict = result;
           status = '저장 충돌 · 진행 선택 필요';
         }
@@ -254,6 +256,7 @@ class CloudSync extends ChangeNotifier {
       revision = remote['revision'] as int;
       dirty = !useCloud;
       conflict = null;
+      profile.recovered = false;
       await _meta();
     } finally {
       busy = false;

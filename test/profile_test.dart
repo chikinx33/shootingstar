@@ -203,4 +203,33 @@ void main() {
       expect((await Profile.load()).credits, 300);
     },
   );
+
+  test('a broken save is put aside and an earlier copy takes over', () async {
+    SharedPreferences.setMockInitialValues({});
+    final a = await Profile.load();
+    a.credits = 54321;
+    await a.save();
+    (await Profile.load()).dispose(); // opening it keeps a copy
+    final prefs = await SharedPreferences.getInstance();
+    final good = prefs.getString(Profile.storageKey)!;
+    final broken = good.substring(0, good.length - 20);
+    await prefs.setString(Profile.storageKey, broken);
+    final b = await Profile.load();
+    expect(b.credits, 54321);
+    expect(b.recovered, isTrue);
+    expect(b.updateNotices, isNotEmpty);
+    expect(prefs.getString(Profile.brokenKey), broken);
+    // no copy opens either: a fresh start, and the original is still there
+    for (final key in [Profile.storageKey, ...Profile.copyKeys]) {
+      await prefs.setString(key, broken);
+    }
+    final c = await Profile.load();
+    c.contentChanged();
+    await c.save();
+    expect(c.recovered, isTrue);
+    expect(prefs.getString(Profile.brokenKey), broken);
+    a.dispose();
+    b.dispose();
+    c.dispose();
+  });
 }

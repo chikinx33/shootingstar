@@ -18,6 +18,7 @@ import '../app_version.dart';
 import 'developer_screen.dart';
 import 'control_settings_screen.dart';
 import 'item_slots.dart';
+import 'letter.dart';
 import '../art/game_icons.dart';
 import 'game_theme.dart';
 
@@ -46,8 +47,13 @@ class _FlightSettingsState extends State<FlightSettings> {
     setState(() {});
   }
 
+  /// The developer's tools are not in the apps the stores hand out; the web
+  /// trial and debug builds have them (or build with --dart-define=DEV_TOOLS=true).
+  static const developerTools =
+      kIsWeb || !kReleaseMode || bool.fromEnvironment('DEV_TOOLS');
+
   Future<void> unlockDeveloper() async {
-    if (p.developerMode) return;
+    if (p.developerMode || !developerTools) return;
     final accepted = await showDialog<bool>(
       context: context,
       builder: (_) => const DeveloperPasswordDialog(),
@@ -111,8 +117,10 @@ class _FlightSettingsState extends State<FlightSettings> {
                   SizedBox(
                     width: 96,
                     child: Semantics(
-                      label: message("{0} · 3초 눌러 개발자 인증", [AppVersion.label]),
-                      button: true,
+                      label: developerTools
+                          ? message("{0} · 3초 눌러 개발자 인증", [AppVersion.label])
+                          : AppVersion.label,
+                      button: developerTools,
                       onLongPress: audible(unlockDeveloper),
                       child: RawGestureDetector(
                         key: const Key('settings-version'),
@@ -272,6 +280,18 @@ class _FlightSettingsState extends State<FlightSettings> {
                             'Guide',
                             GameIcons.codex,
                             () => showGuide(context, () {}),
+                          ),
+                          link(
+                            '편지',
+                            'Letter',
+                            'assets/art/icons_v14/letter.webp',
+                            () => showLetter(context),
+                          ),
+                          link(
+                            '개인정보',
+                            'Privacy',
+                            GameIcons.shield,
+                            () => showPrivacy(context, p),
                           ),
                         ],
                       ),

@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
+import 'commerce_config.dart';
 import 'commerce_platform.dart';
 
 CommercePlatform createCommercePlatform() => _GooglePlayCommerce();
@@ -166,6 +167,8 @@ class _GooglePlayCommerce implements CommercePlatform {
       _adsReady = true;
     }
     _consentChecked = true;
+    _unit = CommerceConfig.rewardedUnit;
+    unawaited(_load());
     return true;
   }
 
@@ -187,30 +190,12 @@ class _GooglePlayCommerce implements CommercePlatform {
     if (!_adsReady || !await ConsentInformation.instance.canRequestAds()) {
       return RewardAdOutcome.unavailable;
     }
-    final loaded = Completer<RewardedAd?>();
-    await RewardedAd.load(
-      adUnitId: unitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          if (loaded.isCompleted) {
-            ad.dispose();
-          } else {
-            loaded.complete(ad);
-          }
-        },
-        onAdFailedToLoad: (_) {
-          if (!loaded.isCompleted) loaded.complete(null);
-        },
-      ),
-    );
-    final ad = await loaded.future.timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        if (!loaded.isCompleted) loaded.complete(null);
-        return null;
-      },
-    );
+    _unit = unitId;
+    var ad = _take();
+    if (ad == null) {
+      await (_loading ?? _load()).timeout(wait, onTimeout: () {});
+      ad = _take();
+    }
     if (ad == null) return RewardAdOutcome.unavailable;
     final dismissed = Completer<RewardAdOutcome>();
     var earned = false;
@@ -240,12 +225,68 @@ class _GooglePlayCommerce implements CommercePlatform {
       );
     } finally {
       await ad.dispose();
+      unawaited(_load()); // the next one waits ready
     }
   }
+
+  // One ad is kept loaded, so a press shows it at once. The SDK drops ads
+  // after an hour; ours go a little earlier. A failed load is asked again at
+  // growing intervals.
+  static const wait = Duration(seconds: 15), _age = Duration(minutes: 55);
+  static const _again = [5, 15, 60, 300];
+  String _unit = '';
+  RewardedAd? _ad;
+  DateTime? _adAt;
+  Future<void>? _loading;
+  Timer? _retry;
+  int _failed = 0;
+
+  RewardedAd? _take() {
+    final ad = _ad, at = _adAt;
+    _ad = null;
+    if (ad == null || DateTime.now().difference(at!) < _age) return ad;
+    ad.dispose();
+    return null;
+  }
+
+  Future<void> _load() => _loading ??= () async {
+    final done = Completer<void>();
+    try {
+      _retry?.cancel();
+      if (_ad != null ||
+          _unit.isEmpty ||
+          !await ConsentInformation.instance.canRequestAds()) {
+        return;
+      }
+      await RewardedAd.load(
+        adUnitId: _unit,
+        request: const AdRequest(),
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            _failed = 0;
+            _ad = ad;
+            _adAt = DateTime.now();
+            if (!done.isCompleted) done.complete();
+          },
+          onAdFailedToLoad: (_) {
+            final rest = _again[_failed.clamp(0, _again.length - 1)];
+            _failed++;
+            _retry = Timer(Duration(seconds: rest), _load);
+            if (!done.isCompleted) done.complete();
+          },
+        ),
+      );
+      await done.future.timeout(const Duration(seconds: 60), onTimeout: () {});
+    } catch (_) {
+      // The next press or the timer asks again.
+    }
+  }().whenComplete(() => _loading = null);
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _retry?.cancel();
+    _ad?.dispose();
     _events.close();
   }
 }

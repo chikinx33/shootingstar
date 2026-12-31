@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'content_systems.dart';
 import 'fleet_journal.dart';
+import '../services/ops.dart';
 import 'nine_lives.dart';
 import 'part_kit.dart';
 
@@ -98,7 +99,11 @@ class ShopLedger {
   // Doubling offers only exist right after the matching claim, in memory.
 
   int used(AdOffer offer) => adsToday[offer] ?? 0;
-  int left(AdOffer offer) => math.max(0, adOfferLimits[offer]! - used(offer));
+
+  /// The day's limit: the live document may move it (tools/ops.py).
+  static int limit(AdOffer offer) =>
+      Ops.instance.live.ads[offer.name] ?? adOfferLimits[offer]!;
+  int left(AdOffer offer) => math.max(0, limit(offer) - used(offer));
   bool adPassActive(DateTime now) =>
       now.toUtc().millisecondsSinceEpoch < adPassUntil;
   bool monthlyActive(DateTime now) =>
@@ -150,7 +155,7 @@ class ShopLedger {
     if (ads is Map) {
       for (final offer in AdOffer.values) {
         final v = ads[offer.name];
-        if (v is int) l.adsToday[offer] = v.clamp(0, adOfferLimits[offer]!);
+        if (v is int) l.adsToday[offer] = v.clamp(0, 10);
       }
     }
     l.adPassUntil = time(raw['adPassUntil']);

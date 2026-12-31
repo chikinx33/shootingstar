@@ -50,13 +50,14 @@ class Contest extends ChangeNotifier {
 
   Future<void> ask(RoundBook book) async {
     final sync = online;
-    if (sync == null || !sync.signedIn || asking) return;
+    if (sync == null || asking) return;
     asking = true;
     failed = false;
     _tell();
     try {
       table = ContestTable.of(
-        book.best > 0
+        // without a name one may look, not enter
+        sync.signedIn && book.best > 0
             ? await sync.api.post('contest/submit', {
                 'kind': book.kind,
                 'round': book.round,

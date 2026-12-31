@@ -7,6 +7,7 @@ import {ensureCommerceSchema} from './commerce_schema.mjs';
 import {verifyShopPurchase,shopEnabled} from './shop.mjs';
 import {validAircraftSnapshot} from './aircraft_config.mjs';
 import {contest,sweepContests} from './contest.mjs';
+import {ops,sweepOps} from './ops.mjs';
 const enc=new TextEncoder();
 const bytesHex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const randomHex=n=>bytesHex(crypto.getRandomValues(new Uint8Array(n)));
@@ -46,6 +47,7 @@ function snapshot(value){
 }
 function publicAccount(a){return {id:a.id,username:a.username,nickname:a.nickname};}
 function cloud(a){return {revision:a.revision,updatedAt:a.updated,profile:a.profile?JSON.parse(a.profile):null};}
+const hasSession=request=>!!request.headers.get('Authorization')||/(^|;\s*)ss_session=/.test(request.headers.get('Cookie')||'');
 async function authenticate(request,db){
  const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'');
  const cookie=request.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('ss_session='))?.slice(11);
@@ -110,6 +112,9 @@ async function api(request,env){
  const raw=await request.text();if(raw.length>450000)fail(413,'요청이 너무 큽니다.');let data;try{data=JSON.parse(raw);}catch{fail(400,'JSON 형식 오류입니다.');}
  if(!data||typeof data!=='object'||Array.isArray(data))fail(400,'잘못된 요청입니다.');
  const ip=request.headers.get('CF-Connecting-IP')||'local';
+ if(path.startsWith('ops/'))return {body:await ops(path.slice(4),data,db,env,now(),fail,(what,limit,seconds)=>rate(db,`ops-${what}:${ip}`,limit,seconds))};
+ // Anyone may look at the table; only a name of one's own gets on it.
+ if(path==='contest/board'&&!hasSession(request)){await rate(db,`board-ip:${ip}`,30,60);return {body:await contest('board',data,{id:''},db,calendar().week,now(),fail)};}
  if(path==='shop/verify'){await rate(db,`shop-ip:${ip}`,30,60);return {body:await verifyShopPurchase(env,data)};}
  if(['auth/challenge','auth/register','auth/login','auth/recover'].includes(path)){
   await rate(db,`auth-ip:${ip}`,80,900);
@@ -210,5 +215,5 @@ export default {
   try{const result=await api(request,env);if(result.cookie)headers['Set-Cookie']=result.cookie;return Response.json(result.body,{headers});}
   catch(error){const status=error instanceof ApiError||error instanceof CommerceError?error.status:500;if(status===500)console.error('api-failure',url.pathname,'internal error');return Response.json({error:status===500?'서버 처리에 실패했습니다. 잠시 후 다시 시도하세요.':error.message,...(error.extra||{})},{status,headers});}
  },
- async scheduled(_event,env){await env.DB.batch([q(env.DB,'DELETE FROM sessions WHERE expires<=?',now()),q(env.DB,'DELETE FROM rate_limits WHERE expires<=?',now())]);await sweepContests(env.DB,now());await ensureCommerceSchema(env.DB);await createCommerce(env).reconcile();}
+ async scheduled(_event,env){await env.DB.batch([q(env.DB,'DELETE FROM sessions WHERE expires<=?',now()),q(env.DB,'DELETE FROM rate_limits WHERE expires<=?',now())]);await sweepContests(env.DB,now());await sweepOps(env.DB,now());await ensureCommerceSchema(env.DB);await createCommerce(env).reconcile();}
 };

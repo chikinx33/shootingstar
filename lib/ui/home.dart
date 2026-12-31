@@ -6,7 +6,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'news.dart';
 import 'prologue_screen.dart';
+import '../services/ops.dart';
 
 import '../art/game_backdrop.dart';
 import '../art/raster_assets.dart';
@@ -58,7 +60,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final testing = WidgetsBinding.instance.runtimeType.toString().contains(
       'Test',
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showUpdateNotices());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _showUpdateNotices();
+      // The first minutes belong to the first flight.
+      if (mounted && p.runs > 0) await News.instance.tell(context);
+    });
     if (!p.prologueSeen && !p.developerMode && !testing) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
@@ -66,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await Navigator.of(
           context,
         ).push(MaterialPageRoute<void>(builder: (_) => const PrologueScreen()));
+        Ops.instance.event('story_done');
         // v12.20 F1 (user 2026-12-11: the first five minutes): the story's
         // last page is the scramble order, so a new pilot takes off at once;
         // the lobby waits until after that first flight.
@@ -102,7 +109,10 @@ class _HomeScreenState extends State<HomeScreen> {
             for (var i = 0; i < lines.length; i++) ...[
               if (i > 0) const SizedBox(height: 8),
               GameInfoBlock(
-                label: '돌려받음',
+                // A broken save says so; everything else is a refund.
+                label: lines[i] == Profile.recoveredNotice
+                    ? '안전하게 되돌림'
+                    : '돌려받음',
                 tone: GameTone.good,
                 children: [
                   const SizedBox(height: 4),

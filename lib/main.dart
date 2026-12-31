@@ -12,6 +12,7 @@ import 'ui/audio_feedback.dart';
 import 'data/profile.dart';
 import 'data/cloud_sync.dart';
 import 'services/commerce_controller.dart';
+import 'services/ops.dart';
 import 'ui/developer_screen.dart';
 import 'art/dot_screen.dart';
 import 'art/raster_assets.dart';
@@ -21,16 +22,22 @@ import 'ui/game_theme.dart';
 
 Future<void> main() async {
   DotBinding.ensureInitialized();
+  Ops.instance.catchErrors();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Mulmaru',
     ], await rootBundle.loadString('assets/fonts/Mulmaru-OFL.txt'));
   });
   await AppLanguage.instance.load();
+  await Ops.instance.start();
   await RasterAssets.load();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final profile = await Profile.load();
   await profile.restoreDeveloperSession();
+  Ops.instance.event('open', value: profile.runs);
+  if (profile.recovered) {
+    Ops.instance.event('recovered', label: profile.saveError ?? 'copy');
+  }
   final online = CloudSync(profile);
   final commerce = CommerceController(profile, online);
   runApp(LanguageScope(child: ShootingstarApp(profile: profile)));

@@ -1,35 +1,71 @@
 {
-  "schema": 1,
-  "platform": "android_google_play",
-  "platform_confirmed": true,
-  "package_id": "com.raviok.purrtectors",
-  "package_confirmed_in_console": true,
-  "native_build_authorized": true,
-  "products": [{
-    "product_id": null,
-    "kind": "non_consumable_cosmetic",
-    "display_name": "잔광 후원 외형",
-    "reference_price_krw": 4900,
-    "console_verified": false
-  }],
-  "ads": {
-    "provider": "admob",
-    "app_id": "ca-app-pub-1789414876927818~8138094369",
-    "rewarded_unit_id": "ca-app-pub-1789414876927818/3867676865",
-    "console_verified": true,
-    "placement": "eligible_sortie_result_optional",
-    "reward_credits": 20,
-    "per_sortie": 1,
-    "per_utc_day": 2
+ "schema": 1,
+ "platform": "android_google_play",
+ "platform_confirmed": true,
+ "package_id": "com.raviok.purrtectors",
+ "package_confirmed_in_console": true,
+ "native_build_authorized": true,
+ "products": [
+  {
+   "product_id": "purr_starter_pack",
+   "kind": "non_consumable",
+   "display_name": "첫 출격 꾸러미",
+   "reference_price_krw": 1200,
+   "console_verified": false
   },
-  "support_email": "raviok0623@gmail.com",
-  "publisher_name": "RAVIOK",
-  "privacy_url": "https://purrtectors.chikinx1.workers.dev/privacy",
-  "deletion_url": "https://purrtectors.chikinx1.workers.dev/delete-account",
-  "verification": {
-    "billing_android": null,
-    "ads_android": null,
-    "device_soak": null,
-    "user_playtest": null
+  {
+   "product_id": "purr_growth_fund",
+   "kind": "non_consumable",
+   "display_name": "수호 성장 기금",
+   "reference_price_krw": 5500,
+   "console_verified": false
+  },
+  {
+   "product_id": "purr_monthly_snacks",
+   "kind": "consumable_30d",
+   "display_name": "월간 간식 지원",
+   "reference_price_krw": 4400,
+   "console_verified": false
+  },
+  {
+   "product_id": "purr_ad_pass_30d",
+   "kind": "consumable_30d",
+   "display_name": "광고 패스 30일",
+   "reference_price_krw": 3300,
+   "console_verified": false
+  },
+  {
+   "product_id": "purr_supporter_frame",
+   "kind": "non_consumable_cosmetic",
+   "display_name": "후원 외형",
+   "reference_price_krw": 4900,
+   "console_verified": false
   }
+ ],
+ "ads": {
+  "provider": "admob",
+  "app_id": "ca-app-pub-1789414876927818~8138094369",
+  "rewarded_unit_id": "ca-app-pub-1789414876927818/3867676865",
+  "console_verified": true,
+  "placements": {
+   "run_bonus": "half_of_run_churu_min_10",
+   "life": 1,
+   "supply_box_keys": 1
+  },
+  "per_kst_day": {
+   "run_bonus": 3,
+   "life": 3,
+   "supply_box": 1
+  }
+ },
+ "support_email": "raviok0623@gmail.com",
+ "publisher_name": "RAVIOK",
+ "privacy_url": "https://purrtectors.chikinx1.workers.dev/privacy",
+ "deletion_url": "https://purrtectors.chikinx1.workers.dev/delete-account",
+ "verification": {
+  "billing_android": null,
+  "ads_android": null,
+  "device_soak": null,
+  "user_playtest": null
+ }
 }

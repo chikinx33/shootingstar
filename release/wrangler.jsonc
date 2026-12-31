@@ -1,0 +1,6 @@
+{
+  // The public policy pages: npx wrangler deploy --config ../release/wrangler.jsonc (from server/)
+  "name": "purrtectors",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./pages" }
+}

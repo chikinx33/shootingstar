@@ -10,69 +10,78 @@ Account deletion: https://purrtectors.chikinx1.workers.dev/delete-account
 
 **App name (≤30):** Purrtectors: Cat Sky Squad
 
-**Short description (≤80):** Guardian cats fly tiny fighters to secretly protect their humans' town!
+**Short description (≤80):** Pixel cats pounce through the sky to guard their humans' homes in secret!
 
 **Full description:**
 
-While their humans sleep, the guardian cats take to the sky.
+The humans are asleep. The Vacuum Empire is on the roof, and it wants the laundry, the fish and the good cushion.
 
-Purrtectors is a cute vertical shooter where brave cats pilot round little fighters to defend their neighbourhood from a silly alien vacuum empire — without their humans ever noticing.
+Purrtectors is a pixel art shooter about three house cats who fly out every night to guard the neighbourhood. Their humans never find out.
 
-★ Fly, dodge, grow
-Drag to fly and your cat fires automatically. Collect gems to level up mid-flight and pick illustrated skill cards: every weapon grows through 3 upgrades and 3 evolutions into a dazzling ultimate form.
+★ Drag to fly, let go to pounce
+Your cat shoots on its own. Lift your finger and it crouches while the world slows down. Tap somewhere else and it pounces there: through bullets, onto thieves, or into a ball of yarn that flies straight back at whoever threw it.
 
-★ Build your own fighter
-Fit gear on the nose, armor, wings and engines, mix set bonuses, and arm the wing guns, wing missiles, tail mortar and a support core. Every part you equip appears on your craft.
+★ Three cats, three pounces
+Cheese grabs what it bites and throws it. Cloud reaches out with one very long paw. Kkami leaves a shadow behind for the enemy to chase.
 
-★ Protect the whole neighbourhood
-Guard house after house — the grandpa's deck, the corner store, the vet clinic — then face big bosses with readable bullet patterns.
+★ Put your fighter together in mid-air
+Every flight starts with a bare little ship. Pick a card between waves and a new part snaps on: nine weapons, from mackerel missiles to a yarn launcher. Modify them, then fuse two into one.
 
-★ Chick sidekicks
-Rescue fire, nurse and pot-lid chicks that fight beside you.
+★ Get the household things back
+Robots sneak down to steal from the mat on the roof. Catch the thief before it gets away, or the boss will wear what it stole.
 
-★ Play your way
-No account needed. Optional online account for cloud saves and guilds.
+★ Become one giant cat robot
+Fill the gauge, press the paw, and your whole ship folds into a giant cat for a few loud seconds.
 
-Made for short sessions on your phone — one sortie, one more house kept safe.
+★ Twenty houses, by day and by night
+Guard them once in daylight, then again in the dark, when you only see their eyes. Chicks you rescue on the way come along to help. There is a new round with rankings every week.
+
+You can play without an account. Make one if you want cloud saves or your name in the rankings. There are optional ads you can watch for a bonus.
+
+One flight takes a few minutes. The humans will be up soon.
 
 ## ko-KR
 
 **앱 이름:** 수호묘 특공대
 
-**간단한 설명:** 집사 몰래 동네를 지키는 고양이들의 귀여운 비행 슈팅!
+**간단한 설명:** 집사 몰래 밤하늘로! 고양이가 덮쳐서 동네를 지키는 도트 슈팅
 
 **자세한 설명:**
 
-집사가 잠든 사이, 수호묘들이 하늘로 출격합니다.
+집사가 잠든 사이 지붕 위에 진공 제국의 로봇들이 와 있습니다. 노리는 건 빨래와 생선, 제일 좋은 방석!
 
-수호묘 특공대는 용감한 고양이들이 동글동글한 전투기를 타고, 엉뚱한 외계 '진공 제국'으로부터 동네를 지키는 귀여운 세로 슈팅 게임입니다. 물론 집사들은 아무것도 모르게요.
+수호묘 특공대는 집고양이 셋이 전투기를 타고 나가 동네를 지키는 도트 슈팅 게임입니다. 물론 집사는 끝까지 모르고요.
 
-★ 날고, 피하고, 성장하기
-드래그로 움직이면 자동으로 발사합니다. 보석을 모아 레벨업하고 일러스트 스킬 카드를 고르세요. 모든 무기는 강화 3단계와 진화 3단계를 거쳐 화려한 궁극 형태로 변신합니다.
+★ 끌면 날고 떼면 웅크리고 콕 누르면 덮친다
+총은 고양이가 알아서 쏩니다. 손을 떼면 세상이 느려지는데 그때 다른 곳을 누르면 그 자리로 휙 덮칩니다. 총알 사이로 빠져나가 도둑을 덥석 물어도 되고 날아온 털실을 던진 놈에게 돌려보내도 됩니다.
 
-★ 나만의 기체 만들기
-기수·동체 장갑·날개·추진기에 장비를 달아 세트 효과를 맞추고, 윙건·미사일·자주포·보조 장치로 무장하세요. 장착한 부품이 기체 그림에 그대로 붙습니다.
+★ 셋이 덮치는 법이 다르다
+치즈는 문 것을 냅다 던지고 구름은 긴 앞발만 쭉 뻗습니다. 까미가 떠난 자리에는 그림자가 남아 적을 속입니다.
 
-★ 동네를 한 집씩 지키기
-할아버지 댁, 편의점, 동물병원… 집을 하나씩 지키고 탄막 패턴이 뚜렷한 보스와 맞서세요.
+★ 날면서 조립하는 기체
+맨몸 기체로 출발해 파도를 넘길 때마다 카드를 한 장 고릅니다. 고등어 미사일, 털실 발사기 같은 무기 아홉 가지가 철컥. 고쳐 쓰다가 둘을 하나로 합칠 수도 있어요.
 
-★ 병아리 동료
-불꽃·간호·냄비뚜껑 병아리를 구조해 함께 싸우세요.
+★ 살림을 되찾아라
+도둑 로봇이 지붕 돗자리에서 살림을 집어 갑니다. 놓치면 대장이 그걸 몸에 달고 나옵니다.
 
-★ 내 방식대로
-계정 없이 바로 플레이할 수 있습니다. 원하면 온라인 계정으로 클라우드 저장과 길드를 이용하세요.
+★ 거대 고양이 로봇으로 대합체
+게이지가 차면 발바닥을 누르세요. 기체가 통째로 접혀 커다란 고양이가 됩니다.
 
-짧게 즐기는 한 판 — 오늘도 집 한 채를 지켜 냅니다.
+★ 낮과 밤, 집 스무 채
+낮에 지킨 집을 밤에 다시 지킵니다. 밤에는 적의 눈만 보입니다. 구해 준 병아리들은 따라와서 일손을 돕습니다. 매주 새 주간 놀이와 순위표도 열려요.
 
-## Closed testing release notes
+계정 없이 바로 할 수 있습니다. 클라우드 저장을 쓰거나 순위표에 이름을 올릴 때만 계정이 필요합니다. 광고는 보너스를 받고 싶을 때 골라서 봅니다.
 
-- en-US: First closed test of Purrtectors: Cat Sky Squad. Fly, level up with skill cards, build your fighter and protect the neighbourhood. Ads and purchases are not active in this test.
-- ko-KR: 수호묘 특공대 첫 비공개 테스트입니다. 비행하며 스킬 카드로 성장하고, 기체를 꾸며 동네를 지켜 주세요. 이번 테스트에는 광고와 결제가 동작하지 않습니다.
+한 판은 몇 분이면 끝납니다. 집사가 깨기 전에 다녀오세요.
 
-## Declarations used (closed test build v12.12.2)
+## Declarations (what the console has to say for 15.18.0 and later)
 
-- Ads: No (ad SDK present but inactive; AD_ID permission removed)
+- Ads: **Yes** — optional rewarded ads through AdMob. The AD_ID permission is removed, so "advertising ID: No".
 - App access: all functionality available without special access (accounts are optional and can be created in the app)
 - Target audience: 13–15, 16–17, 18+
-- Content rating: game; mild cartoon fantasy violence (shooting robots), no blood; users can interact? — guild names and nicknames are shown to other players (no free chat); no digital purchases in this build; no gambling/random paid items
-- Data safety: collected only with the optional account — Personal info › User IDs (username/nickname); App activity › Other actions (game progress, guild records). Purpose: App functionality, Account management. Not shared. Encrypted in transit. Users can request deletion. No data collected without an account.
+- Content rating: game; mild cartoon fantasy violence (shooting robots), no blood; users can interact: nicknames and scores are shown in the weekly ranking (no chat); no random paid items; digital purchases: only once the shop is switched on
+- Data safety (encrypted in transit; deletion can be requested; nothing is sold):
+  - Collected from everyone: App activity › App interactions; App info and performance › Crash logs, Diagnostics; Device or other IDs (random installation number, not the advertising ID). Purposes: Analytics, App functionality.
+  - Processed by AdMob (collected and shared): approximate location from the IP address, App interactions, Diagnostics, Device or other IDs. Purposes: Advertising, Analytics, Fraud prevention.
+  - Optional: Personal info › User IDs (username/nickname), App activity › Other actions (saves, scores), Messages › Other user-generated content (letters to us). Purposes: App functionality, Account management, Developer communications.
+  - Once the shop is on: Financial info › Purchase history. Purpose: App functionality.

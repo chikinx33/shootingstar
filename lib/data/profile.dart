@@ -596,69 +596,120 @@ class Profile extends ChangeNotifier with ContentSystems, ShopSystems {
       return Profile._(null)
         ..saveError = '저장소를 사용할 수 없습니다. 이번 진행은 앱을 종료하면 사라집니다.';
     }
+    final raw = prefs.getString(storageKey);
+    if (raw == null) {
+      return Profile._(prefs)..refreshContentClock(DateTime.now());
+    }
+    try {
+      final profile = await _read(prefs, raw);
+      await _keepCopy(prefs, raw);
+      return profile;
+    } catch (_) {
+      // Never write over a save that could not be read: the original is put
+      // aside first, then the newest copy that still opens takes its place.
+      try {
+        await prefs.setString(brokenKey, raw);
+      } catch (_) {}
+      for (final key in copyKeys) {
+        final copy = prefs.getString(key);
+        if (copy == null) continue;
+        try {
+          final profile = await _read(prefs, copy);
+          profile.recovered = true;
+          profile.updateNotices.add(recoveredNotice);
+          await profile.save();
+          return profile;
+        } catch (_) {}
+      }
+      return Profile._(prefs)
+        ..recovered = true
+        ..saveError = '저장 데이터를 읽지 못해 기본 상태로 시작합니다.'
+        ..refreshContentClock(DateTime.now());
+    }
+  }
+
+  /// The unreadable original, kept for support, and the last two saves that
+  /// opened: the newest one, and one from an earlier day.
+  static const recoveredNotice = '저장이 깨져 얼마 전 기록으로 되돌렸다냥!';
+  static const brokenKey = '$storageKey.broken';
+  static const copyKeys = ['$storageKey.copy', '$storageKey.copyBefore'];
+
+  /// This launch did not open its own save: a copy or a fresh start took its
+  /// place, so a cloud save must be offered, never overwritten.
+  bool recovered = false;
+
+  static Future<void> _keepCopy(SharedPreferences prefs, String raw) async {
+    try {
+      final today = DateTime.now().toUtc().toIso8601String().substring(0, 10);
+      const dayKey = '$storageKey.copyDay';
+      final last = prefs.getString(copyKeys[0]);
+      if (last != null && prefs.getString(dayKey) != today) {
+        await prefs.setString(copyKeys[1], last);
+      }
+      await prefs.setString(copyKeys[0], raw);
+      await prefs.setString(dayKey, today);
+    } catch (_) {
+      // No room for a copy: the save itself is what counts.
+    }
+  }
+
+  /// Opens one stored save; throws if it is not a whole one.
+  static Future<Profile> _read(SharedPreferences prefs, String raw) async {
     final profile = Profile._(prefs);
     bool migrated = false;
-    try {
-      final raw = prefs.getString(storageKey);
-      if (raw != null) {
-        final decoded = jsonDecode(raw);
-        if (decoded is! Map<String, dynamic>) {
-          throw const FormatException('Invalid profile');
-        }
-        profile._restore(decoded);
-        // Saves write 'legacyAircraft'; only a save with neither that nor
-        // 'moduleFleet' is from before the modular aircraft. One-time slot
-        // refunds (updateNotices) are written back too.
-        if (profile.updateNotices.isNotEmpty) migrated = true;
-        if (decoded['aircraft'] == null &&
-            decoded['moduleFleet'] == null &&
-            decoded['kit'] == null) {
-          final backupKey = '$storageKey.beforeModularAircraft';
-          if (!prefs.containsKey(backupKey))
-            await prefs.setString(backupKey, raw);
-          migrated = true;
-        }
-        if (decoded['_flights'] is List) {
-          for (final raw in (decoded['_flights'] as List).take(8)) {
-            final entry = FlightRecord.restore(raw);
-            if (entry != null &&
-                !profile._flightRecords.any((r) => r.id == entry.id)) {
-              profile._flightRecords.add(entry);
-            }
-          }
-        }
-        if (decoded['armamentProgressionVersion'] != 1) {
-          final backupKey = '$storageKey.beforeArmamentProgression';
-          if (!prefs.containsKey(backupKey)) {
-            await prefs.setString(backupKey, raw);
-          }
-          migrated = true;
-        }
-        final content = decoded['content'];
-        if (content is! Map || content['advancedProgressionVersion'] != 1) {
-          final backupKey = '$storageKey.beforeAdvancedProgression';
-          if (!prefs.containsKey(backupKey)) {
-            await prefs.setString(backupKey, raw);
-          }
-          migrated = true;
-        }
-        if (decoded['kit'] == null) {
-          final backupKey = '$storageKey.beforePartKit';
-          if (!prefs.containsKey(backupKey)) {
-            await prefs.setString(backupKey, raw);
-          }
-          migrated = true;
-        }
-        if (decoded['campaignVersion'] != 1) {
-          final backupKey = '$storageKey.beforeCampaign';
-          if (!prefs.containsKey(backupKey)) {
-            await prefs.setString(backupKey, raw);
-          }
-          migrated = true;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid profile');
+    }
+    profile._restore(decoded);
+    // Saves write 'legacyAircraft'; only a save with neither that nor
+    // 'moduleFleet' is from before the modular aircraft. One-time slot
+    // refunds (updateNotices) are written back too.
+    if (profile.updateNotices.isNotEmpty) migrated = true;
+    if (decoded['aircraft'] == null &&
+        decoded['moduleFleet'] == null &&
+        decoded['kit'] == null) {
+      final backupKey = '$storageKey.beforeModularAircraft';
+      if (!prefs.containsKey(backupKey)) await prefs.setString(backupKey, raw);
+      migrated = true;
+    }
+    if (decoded['_flights'] is List) {
+      for (final raw in (decoded['_flights'] as List).take(8)) {
+        final entry = FlightRecord.restore(raw);
+        if (entry != null &&
+            !profile._flightRecords.any((r) => r.id == entry.id)) {
+          profile._flightRecords.add(entry);
         }
       }
-    } catch (_) {
-      profile.saveError = '저장 데이터를 읽지 못해 기본 상태로 시작합니다.';
+    }
+    if (decoded['armamentProgressionVersion'] != 1) {
+      final backupKey = '$storageKey.beforeArmamentProgression';
+      if (!prefs.containsKey(backupKey)) {
+        await prefs.setString(backupKey, raw);
+      }
+      migrated = true;
+    }
+    final content = decoded['content'];
+    if (content is! Map || content['advancedProgressionVersion'] != 1) {
+      final backupKey = '$storageKey.beforeAdvancedProgression';
+      if (!prefs.containsKey(backupKey)) {
+        await prefs.setString(backupKey, raw);
+      }
+      migrated = true;
+    }
+    if (decoded['kit'] == null) {
+      final backupKey = '$storageKey.beforePartKit';
+      if (!prefs.containsKey(backupKey)) {
+        await prefs.setString(backupKey, raw);
+      }
+      migrated = true;
+    }
+    if (decoded['campaignVersion'] != 1) {
+      final backupKey = '$storageKey.beforeCampaign';
+      if (!prefs.containsKey(backupKey)) {
+        await prefs.setString(backupKey, raw);
+      }
+      migrated = true;
     }
     profile.refreshContentClock(DateTime.now());
     if (migrated) await profile.save();

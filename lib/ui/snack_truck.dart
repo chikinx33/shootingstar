@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,6 +17,7 @@ import '../data/profile.dart';
 import '../data/shop_ledger.dart';
 import '../l10n/app_language.dart';
 import '../services/audio_director.dart';
+import '../services/ops.dart';
 import 'audio_feedback.dart';
 import 'favor_board.dart' show GiftRow;
 import 'game_decor.dart' show GameAppBar;
@@ -88,6 +90,7 @@ class _SnackTruckState extends State<SnackTruck> {
   void initState() {
     super.initState();
     p.addListener(_delivered);
+    Ops.instance.event('shop_open');
   }
 
   @override
@@ -131,6 +134,9 @@ class _SnackTruckState extends State<SnackTruck> {
   void _pick(Ware ware) => setState(() {
     _ware = ware;
     _asked = false;
+    if (ware == Ware.ad && p.commerce!.canWatch(AdOffer.supplyBox)) {
+      Ops.instance.event('ad_offer', label: AdOffer.supplyBox.name);
+    }
   });
 
   // ---------------------------------------------------------------- actions
@@ -187,12 +193,16 @@ class _SnackTruckState extends State<SnackTruck> {
   }
 
   // ------------------------------------------------------------- what it is
+  /// Where nothing can be bought (the iPhone app, until it has its own store)
+  /// the things for money are not laid out at all.
   List<Ware> get _stall => [
-    Ware.starter,
-    Ware.fund,
-    Ware.monthly,
-    Ware.adPass,
-    Ware.supporter,
+    if (kIsWeb || p.commerce?.platform.supported != false) ...[
+      Ware.starter,
+      Ware.fund,
+      Ware.monthly,
+      Ware.adPass,
+      Ware.supporter,
+    ],
     if (p.commerce?.offerVisible(AdOffer.supplyBox) ?? false) Ware.ad,
   ];
 

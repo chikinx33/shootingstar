@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shootingstar/main.dart';
@@ -72,7 +71,18 @@ void main() {
     () async {
       final profile = await Profile.load();
       final before = profile.exportProgress();
-      expect(AppLanguage.instance.code, 'ko');
+      // nothing chosen yet: the phone's own language
+      expect(AppLanguage.instance.code, AppLanguage.deviceCode);
+      final device = TestWidgetsFlutterBinding.instance.platformDispatcher;
+      addTearDown(device.clearLocaleTestValue);
+      for (final (locale, code) in const [
+        (Locale('ko', 'KR'), 'ko'),
+        (Locale('ja'), 'en'),
+      ]) {
+        device.localeTestValue = locale;
+        await AppLanguage.instance.load();
+        expect(AppLanguage.instance.code, code);
+      }
       await AppLanguage.instance.select('en');
       expect(profile.exportProgress(), before);
       await AppLanguage.instance.load();
@@ -88,7 +98,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(AppLanguage.storageKey, 'invalid');
       await AppLanguage.instance.load();
-      expect(AppLanguage.instance.code, 'ko');
+      expect(AppLanguage.instance.code, AppLanguage.deviceCode);
       profile.dispose();
     },
   );

@@ -46,19 +46,20 @@
   <div id="art-loading" role="img" aria-label="수호묘 특공대">
     <div id="art-frame">
       <p id="loading-message" style="margin:0 0 max(64px,calc(env(safe-area-inset-bottom) + 52px));padding:10px 22px;border-radius:999px;background:rgba(40,20,48,.55)">출격을 준비하는 중…</p>
-      <p id="loading-version" style="position:absolute;bottom:max(12px,env(safe-area-inset-bottom));margin:0;font-size:14px"><!-- build-version:start -->v15.17.2<!-- build-version:end --></p>
+      <p id="loading-version" style="position:absolute;bottom:max(12px,env(safe-area-inset-bottom));margin:0;font-size:14px"><!-- build-version:start -->v15.18.0<!-- build-version:end --></p>
     </div>
   </div>
   <script>
     try {
       const savedLanguage = localStorage.getItem('flutter.shootingstar.language.v1');
-      if (savedLanguage === 'en' || savedLanguage === '"en"') {
+      const saved = (savedLanguage || '').replaceAll('"', '');
+      if (saved === 'en' || (saved !== 'ko' && !navigator.language.startsWith('ko'))) {
         document.documentElement.lang = 'en';
         document.title = 'Purrtectors: Cat Sky Squad';
         document.getElementById('loading-message').textContent = 'Preparing for launch…';
         document.getElementById('art-loading').setAttribute('aria-label', 'Purrtectors');
       }
-    } catch (_) { /* Device storage may be unavailable. Korean remains the default. */ }
+    } catch (_) { /* Device storage may be unavailable. The page keeps its Korean text then. */ }
   </script>
   <script>window.addEventListener('flutter-first-frame', () => document.getElementById('art-loading')?.remove());</script>
   <!--

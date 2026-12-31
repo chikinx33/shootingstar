@@ -27,6 +27,7 @@ import '../game/developer_battle.dart';
 import '../game/battle_painter.dart';
 import '../game/flight_coach.dart';
 import 'fork_signs.dart';
+import '../services/ops.dart';
 import '../services/sound.dart';
 import '../main.dart';
 import 'components.dart';
@@ -130,6 +131,13 @@ class _BattleScreenState extends State<BattleScreen>
       !widget.training &&
       widget.engineFactory == null &&
       !widget.presentationAutoplay;
+  String get _flightKind =>
+      _book?.kind ??
+      (widget.challenge
+          ? 'challenge'
+          : p.nightSortie
+          ? 'night'
+          : 'day');
   bool _artLoading = false;
   bool _artError = false;
   String? _adStatus;
@@ -327,6 +335,9 @@ class _BattleScreenState extends State<BattleScreen>
     };
     game.visuals.onSound = sound.cue;
     sound.beginFlight(paused: game.paused);
+    if (_recordsRun && !p.developerMode) {
+      Ops.instance.event('flight_start', value: p.runs, label: _flightKind);
+    }
     _rewarded = false;
     _selectedUpgrade = null;
     reward = 0;
@@ -427,6 +438,17 @@ class _BattleScreenState extends State<BattleScreen>
       _rewarded = true;
       if (p.online != null) p.online!.inBattle = false;
       if (_recordsRun && _book == null) p.recordFlight(_runId, game);
+      if (_recordsRun && !p.developerMode) {
+        Ops.instance.event(
+          'flight_end',
+          value: game.stageIndex,
+          label: _book != null
+              ? _flightKind
+              : game.victory
+              ? 'win'
+              : 'lose',
+        );
+      }
       if (_book case final book?) {
         _roundGift = p.finishRound(
           book,

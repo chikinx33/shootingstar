@@ -23,6 +23,7 @@ import 'package:shootingstar/ui/chick_room.dart';
 import 'package:shootingstar/ui/favor_board.dart';
 import 'package:shootingstar/ui/control_settings_screen.dart';
 import 'package:shootingstar/ui/flight_history_screen.dart';
+import 'package:shootingstar/ui/letter.dart';
 import 'package:shootingstar/ui/progress_backup_screen.dart';
 import 'package:shootingstar/ui/prologue_screen.dart';
 import 'package:shootingstar/ui/reward_popup.dart';
@@ -312,9 +313,20 @@ void main() {
     await page('supporter', () => SupporterScreen(profile: p));
     await page('story', () => const PrologueScreen());
     if (wanted('settings')) {
-      showFlightSettings(nav.context, p);
+      showFlightSettings(nav.context, p, guide: true);
       await settle();
       await shot('settings');
+      nav.pop();
+      await settle(2);
+    }
+    for (final (name, open) in [
+      ('letter', () => showLetter(nav.context)),
+      ('privacy', () => showPrivacy(nav.context, p)),
+    ]) {
+      if (!wanted(name)) continue;
+      open();
+      await settle();
+      await shot(name);
       nav.pop();
       await settle(2);
     }
@@ -461,6 +473,10 @@ void main() {
       ('cards2', 3, false, 40.0, 'cards'),
       ('cards3', 3, false, 85.0, 'cards'),
       ('boss', 4, false, 0.0, 'boss'),
+      ('deal', 3, false, 0.0, 'deal'),
+      ('flown', 1, false, 62.0, 'flown'),
+      ('flown2', 12, true, 66.0, 'flown'),
+      ('robot', 3, false, 70.0, 'robot'),
       ('arm', 0, false, 0.0, 'arm'),
       ('arm2', 0, false, 2.0, 'arm'),
       ('win', 6, false, 0.0, 'win'),
@@ -505,6 +521,7 @@ void main() {
         for (var t = 0.0; t < limit && !until(); t += 1 / 60) {
           g.hp = g.maxHp;
           if (g.choices.isNotEmpty) g.chooseUpgrade(g.choices.first.id);
+          if (g.fork?.stage == ForkStage.wait) g.steerTarget = g.forkSpot(0);
           g.update(1 / 60);
         }
       }
@@ -515,6 +532,21 @@ void main() {
           for (var t = 0.0; t < 90 && g.choices.isEmpty; t += 1 / 60) {
             g.hp = g.maxHp;
             g.update(1 / 60);
+          }
+        // a real flight: parts and cards as the game deals them
+        case 'deal':
+          g.startDisassembled();
+          run(() => g.choices.isEmpty && g.deck!.parts.length >= 3, 120);
+          g.dealHand();
+        case 'flown' || 'robot':
+          g.startDisassembled();
+          run(() => false, seconds);
+          if (state == 'robot') {
+            g
+              ..developerPrepare(scene: 0, ultimateReady: true)
+              ..activateCommonUltimate();
+            run(() => g.titanUp, 8);
+            run(() => false, .8);
           }
         case 'boss':
           run(() => g.enemies.any((e) => e.kind == 3), 400);

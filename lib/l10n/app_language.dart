@@ -17,15 +17,23 @@ class AppLanguage extends ChangeNotifier {
   Locale get locale => Locale(_code);
   bool get english => _code == 'en';
 
+  /// First launch speaks the phone's language: Korean there, English
+  /// everywhere else.
+  static String get deviceCode =>
+      WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'ko'
+      ? 'ko'
+      : 'en';
+
   static void watch(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<LanguageScope>();
 
   Future<void> load({SharedPreferences? preferences}) async {
     try {
       _preferences = preferences ?? await SharedPreferences.getInstance();
-      _code = _preferences!.getString(storageKey) == 'en' ? 'en' : 'ko';
+      final saved = _preferences!.getString(storageKey);
+      _code = saved == 'en' || saved == 'ko' ? saved! : deviceCode;
     } catch (_) {
-      _code = 'ko';
+      _code = deviceCode;
       saveFailed = true;
     }
     _cache.clear();

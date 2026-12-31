@@ -10,13 +10,14 @@
 - 업로드 키: `D:\Codex\Shootingstar\keys\purrtectors-upload.jks`(별칭 `purrtectors-upload`, CN=RAVIOK). 비밀번호는 `android/key.properties`에만 있고 저장소에 올리지 않는다. Play 앱 서명 사용.
 - 빌드: `PUB_CACHE=F:/NKW/App/Shootingstar/.pub-cache`로 `flutter build appbundle --release`(한글 사용자 경로에서 jni 빌드가 깨짐). 이번 빌드는 광고 SDK 초기화를 끄고 AD_ID 권한을 뺐으며 결제는 동작하지 않는다.
 - 웹 문서(Worker `purrtectors`, `release/pages/`): 개인정보처리방침 https://purrtectors.chikinx1.workers.dev/privacy · 계정 삭제 https://purrtectors.chikinx1.workers.dev/delete-account
+- **다음 업로드 전에 콘솔 신고를 바꾼다**: 아래 두 줄은 지금 콘솔에 들어 있는 답이고, v15.18.0부터 맞는 답은 `store/listing.md` 맨 아래 Declarations다(광고 있음, 놀이 기록·오류 기록 수집).
 - 앱 콘텐츠 신고: 광고 없음, 로그인 정보 불필요(계정은 선택), 타겟 13세 이상, 광고 ID 미사용, 정부·금융·건강 해당 없음. 콘텐츠 등급(IARC): 판타지·만화풍 비인간 대상 폭력(멀리서 자주, 피 없음), 사용자 상호작용 있음(닉네임·길드 이름, 채팅·차단·신고 없음), 디지털 구매 없음.
 - 데이터 보안: 선택 계정에서만 수집 — 개인 정보 › 이름(닉네임)·사용자 ID, 앱 활동 › 기타 사용자 제작 콘텐츠(길드 이름)·기타 작업(진행·길드 기록). 목적 앱 기능(이름·ID는 계정 관리도), 공유 없음, 전송 암호화, 계정 생성 = 사용자 이름+비밀번호, 삭제 URL 위와 같음.
 - 스토어 등록정보: 글은 `store/listing.md`, 업로드용 폴더는 `python tools/play_listing_folder.py`로 만든 `store/play/`를 `Game-Management/play/store_listing.py`로 올린다(아이콘 512, 대표 이미지 1024x500, 휴대폰 스크린샷 1080x1920 5장, 언어별). 연락처 raviok0623@gmail.com, 웹사이트 https://purrtectors.chikinx1.workers.dev/
 - 트랙: 내부 테스트(목록 `Raviok 운영자`)와 비공개 테스트 Alpha(178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com). 두 트랙 모두 15.0.1 코드 152(2026-12-26).
 - 업로드: `python F:/NKW/App/Game-Management/play/upload.py purrtectors <aab> "<버전 (코드)>" <한국어 노트> <영어 노트>`가 내부+비공개에 함께 올린다. 상태는 `play/status.py purrtectors`.
 - 올리기 전 확인: `android`에서 `gradlew :app:packageReleaseUniversalApk`로 AAB에서 통합 APK를 뽑아 에뮬레이터에 설치하고, 첫 실행·전투·귀환을 본다(R8 오류는 다른 시험에서 안 보인다).
-- 스토어 스크린샷과 대표 그림은 도트 이전 그림체다. 다시 만들어 올려야 한다.
+- 스토어 글·스크린샷·대표 그림은 2026-12-31에 지금 게임 모습으로 다시 만들어 `store/`에 두었다. Play에는 아직 옛 것이 올라가 있다.
 
 ## App Store iOS 프로젝트 (2026-12-18, v13.1.5)
 
@@ -54,13 +55,12 @@
 
 ## 업데이트 알림 (출시 전 필수, 2026-12-11 엔케님 지시)
 
-모든 게임은 업데이트 알림이 나가는 모든 플랫폼에 있어야 한다. 아직 구현하지 않았다. 공지 파일에 최신 빌드 번호를 손으로 적는 방식은 쓰지 않는다.
+모든 게임은 업데이트 알림이 나가는 모든 플랫폼에 있어야 한다. v15.18.0에서 `lib/services/update_service.dart`와 `lib/ui/news.dart`로 구현했다. 공지 파일에 최신 빌드 번호를 손으로 적는 방식은 쓰지 않는다. Android와 iPhone은 스토어에서 받은 앱에서 아직 확인하지 않았다.
 
-- [ ] 안드로이드: Play 인앱 업데이트(`in_app_update`)로 새 버전을 알리고 받게 한다.
-- [ ] 아이폰(나중에 낼 때): Apple 조회 `itunes.apple.com/lookup?bundleId=`로 스토어 버전을 비교해 알린다.
-- [ ] 공개 웹: 새 배포가 올라가면 열려 있는 화면에 새로 고침 안내를 띄운다.
-- [ ] 필요하면 강제 업데이트(최소 버전 아래는 막기)도 둔다.
-- 본뜰 곳(읽기만): `F:\NKW\App\NEKOBAN\lib\services\update_service.dart`, 강제 업데이트는 PuzzleKnight `lib/game/live_ops_gate.dart`. 기준: nk-game-builder 스킬 `base-systems.md` 3절, `code-map.md`.
+- [x] 안드로이드: Play 인앱 업데이트(`in_app_update`)로 새 버전을 알리고 받게 한다.
+- [x] 아이폰: Apple 조회 `itunes.apple.com/lookup?bundleId=`로 스토어 버전을 비교해 알린다.
+- [x] 웹: 배포된 `version.json`의 빌드가 더 높으면 새로 고침을 안내한다.
+- [x] 강제 업데이트: 공지 문서의 `minBuild`(`docs/SERVICE_PROFILE.md` 2절).
 
 ## 출시 직전 확인
 

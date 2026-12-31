@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 import 'audio_clip_levels.dart';
@@ -73,7 +74,7 @@ class PlayerAudioPort implements AudioPort {
       }
       if (epoch != _musicEpoch) return;
       await player.setReleaseMode(ReleaseMode.loop);
-      await player.play(AssetSource('audio/$asset.ogg'), volume: 0);
+      await player.play(AssetSource('audio/$asset.$_kind'), volume: 0);
       if (epoch != _musicEpoch) {
         await player.pause();
         return;
@@ -93,11 +94,17 @@ class PlayerAudioPort implements AudioPort {
     if ((volume - _musicVolume).abs() > .001) _ramp(player, volume);
   }
 
+  /// iPhones do not reliably play Ogg: the iOS build carries the same sounds
+  /// as AAC (ios/audio, swapped in by ios-testflight.yml).
+  static final _kind = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+      ? 'm4a'
+      : 'ogg';
+
   @override
   Future<void> effect(int voice, String asset, double volume) async {
     final player = _voices.putIfAbsent(voice, _player);
     await player.setReleaseMode(ReleaseMode.stop);
-    await player.play(AssetSource('audio/$asset.ogg'), volume: volume);
+    await player.play(AssetSource('audio/$asset.$_kind'), volume: volume);
   }
 
   @override

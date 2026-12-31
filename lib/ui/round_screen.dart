@@ -260,7 +260,8 @@ class RoundPaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final table = contest.table;
-    final guest = !contest.signedIn && table == null;
+    // the server gives a guest no place
+    final guest = !contest.signedIn && (table?.place ?? 0) == 0;
     final empty = table == null || table.rows.isEmpty;
     return KraftBox(
       face: Kraft.tape,
@@ -271,7 +272,7 @@ class RoundPaper extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: 28, child: _text(_words.table, color: Kraft.soft)),
-          Expanded(child: guest || empty ? _own(guest) : _table(table)),
+          Expanded(child: empty ? _own(guest) : _table(table, guest)),
         ],
       ),
     );
@@ -325,14 +326,24 @@ class RoundPaper extends StatelessWidget {
   );
 
   /// The first five, and one's own line under them if it is farther down.
-  Widget _table(ContestTable table) {
+  /// A guest sees the first three and the way in.
+  Widget _table(ContestTable table, bool guest) {
     final own = table.place > 5
         ? ContestRow(tr('나'), book.best, book.hull, me: true)
         : null;
     return Column(
       key: const Key('round-table'),
       children: [
-        for (final (i, r) in table.rows.take(5).indexed) _row(i + 1, r),
+        for (final (i, r) in table.rows.take(guest ? 3 : 5).indexed)
+          _row(i + 1, r),
+        if (guest) ...[
+          const Spacer(),
+          KraftButton(
+            key: const Key('round-account'),
+            label: '이름 걸기',
+            onPressed: audible(onAccount),
+          ),
+        ],
         if (own != null) _row(table.place, own),
       ],
     );

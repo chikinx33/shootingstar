@@ -265,6 +265,14 @@ ___D__D___
 '''
 
 
+@icon('icons_v14/letter')
+def _(s):
+    s.part(s.box(-9, -6, 9, 7), 'W', (s.Y > 5, 'w'), (s.X > 7, 'w'))
+    for q in (-1, 1):
+        s.part(s.poly((q * 9, -6), (q * 7, -6), (0, 1), (0, 3)), 'w', ink=False)
+    s.part(s.ell(0, 2, 3.4), 'R', (s.X + s.Y > 3.4, 'r'), (s.ell(-1, 1, 1), 'U'))
+
+
 @icon('icons_v14/cat')
 def _(s):
     s.part(s.ell(0, 0, 9.4), 'l', (s.X + s.Y < -5, 'S'))

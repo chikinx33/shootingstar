@@ -173,6 +173,40 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a guest sees the first three and the way in', (t) async {
+    late Profile p;
+    await t.runAsync(() async => p = await fresh());
+    var asked = false;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 317,
+            height: RoundPaper.high,
+            child: RoundPaper(
+              book: p.hours,
+              contest: Contest(null)
+                ..table = ContestTable.of({
+                  'top': [
+                    for (var i = 0; i < 5; i++)
+                      {'name': 'cat$i', 'score': 50 - i, 'hull': i},
+                  ],
+                  'place': 0,
+                  'count': 5,
+                }),
+              onAccount: () => asked = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('cat2'), findsOneWidget);
+    expect(find.text('cat3'), findsNothing);
+    await t.tap(find.byKey(const Key('round-account')));
+    expect(asked, isTrue);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('the paper shows the first five and oneself', (t) async {
     late Profile p;
     await t.runAsync(() async => p = await fresh());
