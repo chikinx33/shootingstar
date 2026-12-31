@@ -210,4 +210,15 @@ void main() {
       p.dispose();
     },
   );
+
+  test('names set into flight notices are translated too', () {
+    final before = AppLanguage.instance.code;
+    addTearDown(() {
+      AppLanguage.instance.select(before);
+    });
+    AppLanguage.instance.select('en');
+    expect(tr('발칸 합체!'), 'Vulcan merged!');
+    expect(tr('중간 보스 등장!'), 'Mid-boss incoming!');
+    expect(tr('상자 열쇠 2'), 'Box keys 2');
+  });
 }
