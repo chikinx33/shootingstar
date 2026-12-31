@@ -484,7 +484,17 @@ class _Card extends StatelessWidget {
                       children: [
                         _line(choice.title, GameType.title, Kraft.ink),
                         const SizedBox(height: 4),
-                        _line(_words(card), GameType.body, Kraft.soft),
+                        // letters are never squeezed, so long words take a
+                        // second line
+                        Text(
+                          _words(card),
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          style: GameType.style(
+                            GameType.body,
+                            color: Kraft.soft,
+                          ).copyWith(height: 1.125),
+                        ),
                       ],
                     ),
                   ),

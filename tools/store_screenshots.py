@@ -11,7 +11,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # store order: what one does, what is special, what one collects
-PICK = ('flown', 'deal', 'robot', 'flown2', 'lobby1', 'gear', 'giant2', 'chicks1')
+PICK = ('day', 'deal', 'robot', 'road', 'night', 'lobby1', 'gear', 'giant2')
 
 
 def shots(lang: str) -> None:

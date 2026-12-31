@@ -474,8 +474,9 @@ void main() {
       ('cards3', 3, false, 85.0, 'cards'),
       ('boss', 4, false, 0.0, 'boss'),
       ('deal', 3, false, 0.0, 'deal'),
-      ('flown', 1, false, 62.0, 'flown'),
-      ('flown2', 12, true, 66.0, 'flown'),
+      ('road', 1, false, 62.0, 'flown'),
+      ('day', 1, false, 40.0, 'flown'),
+      ('night', 12, true, 50.0, 'flown'),
       ('robot', 3, false, 70.0, 'robot'),
       ('arm', 0, false, 0.0, 'arm'),
       ('arm2', 0, false, 2.0, 'arm'),
@@ -541,12 +542,19 @@ void main() {
         case 'flown' || 'robot':
           g.startDisassembled();
           run(() => false, seconds);
+          if (name != 'road') {
+            bool busy(int foes) =>
+                g.fork == null &&
+                g.enemies.length >= foes &&
+                g.enemies.every((e) => e.position.dy > 60);
+            run(() => busy(5), 60);
+            run(() => busy(4), 60);
+          }
           if (state == 'robot') {
-            g
-              ..developerPrepare(scene: 0, ultimateReady: true)
-              ..activateCommonUltimate();
+            run(() => g.ultimateReady, 300);
+            run(() => g.fork == null && g.enemies.length >= 4, 60);
+            expect(g.activateCommonUltimate(), isTrue);
             run(() => g.titanUp, 8);
-            run(() => false, .8);
           }
         case 'boss':
           run(() => g.enemies.any((e) => e.kind == 3), 400);
@@ -612,7 +620,15 @@ void main() {
           await tester.pump(const Duration(milliseconds: 150));
         }
       }
-      await settle(state == '' || state == 'boss' ? 2 : 8);
+      await settle(
+        name == 'road'
+            ? 8
+            : const {'flown', 'robot'}.contains(state)
+            ? 4
+            : const {'', 'boss'}.contains(state)
+            ? 2
+            : 8,
+      );
       DotCanvas.squeezed.clear();
       await tester.pump(const Duration(milliseconds: 30));
       await shot(name);
