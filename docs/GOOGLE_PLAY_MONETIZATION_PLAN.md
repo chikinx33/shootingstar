@@ -88,7 +88,7 @@
 - 앱 6849025688, 버전 1.0. 글 `Game-Management/play/ios_listings/purrtectors.json`, 스크린샷 `python tools/store_screenshots.py --ios`(원본 `store/ios/<언어>/<크기>/`).
 - 첫 인앱 상품은 앱 심사와 함께 낸다. 제출은 `Game-Management/play/ios_first_submit.mjs`이며 엔케님 지시가 있을 때만 한다. 공개 방식은 손으로 공개(MANUAL).
 - 시험 구매는 TestFlight 앱에서 한다. TestFlight 구매는 돈이 나가지 않는다.
-- 남은 것: 새 빌드(TestFlight), App Store 개인정보 라벨(콘솔 화면에서만 입력). 라벨 답은 데이터 보안과 같고, AdMob의 IDFA 안내를 켜면 "추적"도 적는다.
+- 빌드 15.19.0(177)을 2026-12-31 TestFlight에 올렸다. 남은 것: App Store 개인정보 라벨(콘솔 화면에서만 입력). 라벨 답은 데이터 보안과 같고, AdMob의 IDFA 안내를 켜면 "추적"도 적는다.
 
 ---
 
