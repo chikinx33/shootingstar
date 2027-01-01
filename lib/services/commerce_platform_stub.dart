@@ -31,6 +31,8 @@ class _Unavailable implements CommercePlatform {
   @override
   Future<bool> prepareAds() async => false;
   @override
+  Future<bool?> statsAllowed() async => null;
+  @override
   Future<void> privacyOptions() async {}
   @override
   Future<RewardAdOutcome> rewardAd(String unitId) async =>

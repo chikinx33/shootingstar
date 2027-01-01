@@ -79,3 +79,7 @@ tools/qa/verify_wing_fighter_analysis.py
 
 # generated upload folder for Game-Management/play/store_listing.py (tools/play_listing_folder.py)
 /store/play/
+
+# Firebase project files (originals: Game-Management/.local/firebase/purrtectors)
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist

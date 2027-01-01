@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'l10n/app_language.dart';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +15,7 @@ import 'data/profile.dart';
 import 'data/cloud_sync.dart';
 import 'services/commerce_controller.dart';
 import 'services/ops.dart';
+import 'services/telemetry.dart';
 import 'ui/developer_screen.dart';
 import 'art/dot_screen.dart';
 import 'art/raster_assets.dart';
@@ -41,6 +44,7 @@ Future<void> main() async {
   final online = CloudSync(profile);
   final commerce = CommerceController(profile, online);
   runApp(LanguageScope(child: ShootingstarApp(profile: profile)));
+  unawaited(Telemetry.start());
   await commerce.initialize();
   online.initialize();
 }

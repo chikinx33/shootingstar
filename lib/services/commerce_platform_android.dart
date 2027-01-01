@@ -20,6 +20,7 @@ class _StoreCommerce implements CommercePlatform {
   bool _adsReady = false, _privacyRequired = false;
   bool _consentChecked = false;
   Future<bool>? _consentRequest;
+  Future<void>? _consentUpdate;
   @override
   bool get supported => Platform.isAndroid || Platform.isIOS;
   @override
@@ -178,6 +179,8 @@ class _StoreCommerce implements CommercePlatform {
       ).invokeMethod<String>('admobAppId');
       if (configured == null || configured.isEmpty) return false;
     }
+    // One question to the consent service at a time.
+    await _consentUpdate;
     final consent = Completer<bool>();
     ConsentInformation.instance.requestConsentInfoUpdate(
       ConsentRequestParameters(),
@@ -213,6 +216,31 @@ class _StoreCommerce implements CommercePlatform {
     _unit = CommerceConfig.rewardedUnit;
     unawaited(_load());
     return true;
+  }
+
+  @override
+  Future<bool?> statsAllowed() async {
+    if (!adsSupported) return null;
+    final done = Completer<void>();
+    _consentUpdate = done.future.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {},
+    );
+    void finish() {
+      if (!done.isCompleted) done.complete();
+    }
+
+    ConsentInformation.instance.requestConsentInfoUpdate(
+      ConsentRequestParameters(),
+      finish,
+      (_) => finish(),
+    );
+    await _consentUpdate;
+    // Offline, the answer of an earlier day still stands.
+    final status = await ConsentInformation.instance.getConsentStatus();
+    return status == ConsentStatus.unknown
+        ? null
+        : status == ConsentStatus.notRequired;
   }
 
   @override

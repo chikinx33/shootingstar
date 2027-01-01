@@ -13,6 +13,7 @@ import 'package:shootingstar/services/commerce_config.dart';
 import 'package:shootingstar/services/commerce_controller.dart';
 import 'package:shootingstar/services/commerce_platform.dart';
 import 'package:shootingstar/services/commerce_platform_stub.dart' as web;
+import 'package:shootingstar/services/telemetry.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
 import 'ui_actions.dart';
@@ -59,6 +60,8 @@ class FixturePlatform implements CommercePlatform {
 
   @override
   Future<bool> prepareAds() async => consent;
+  @override
+  Future<bool?> statsAllowed() async => null;
   @override
   Future<void> privacyOptions() async {}
   @override
@@ -313,6 +316,28 @@ void main() {
       isTrue,
     );
     expect(platform.ads, ads + 1);
+  });
+
+  test('analytics hears of watched ads and paid goods, once each', () async {
+    final heard = <String>[];
+    Telemetry.listener = (name, params) => heard.add('$name $params');
+    addTearDown(() => Telemetry.listener = null);
+    final (p, _, platform, store) = await setup();
+    platform.outcome = RewardAdOutcome.closed;
+    await store.watch(AdOffer.supplyBox);
+    expect(heard, isEmpty);
+    platform.outcome = RewardAdOutcome.completed;
+    await store.watch(AdOffer.supplyBox);
+    expect(heard, ['ad_watched {place: supplyBox}']);
+    final pass = bought(ShopItem.adPass, 'tok', StorePurchaseStatus.purchased);
+    platform.events
+      ..add(pass)
+      ..add(pass);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(heard.last, 'goods_bought {item: adPass}');
+    expect(p.shop.adPassActive(DateTime.now()), isTrue);
+    await store.watch(AdOffer.runBonus, runId: 'r1', runCredits: 100);
+    expect(heard, hasLength(2), reason: 'the pass shows no ad');
   });
 
   test('an App Store purchase signed again still pays once', () async {

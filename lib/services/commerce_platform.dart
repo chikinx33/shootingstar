@@ -57,6 +57,10 @@ abstract class CommercePlatform {
   /// bought again, one-time items are acknowledged.
   Future<void> complete(StorePurchase purchase, {required bool consume});
   Future<bool> prepareAds();
+
+  /// Whether play statistics may go without asking first, learnt without
+  /// showing anything; null when it could not be learnt.
+  Future<bool?> statsAllowed();
   Future<void> privacyOptions();
   Future<RewardAdOutcome> rewardAd(String unitId);
   void dispose();

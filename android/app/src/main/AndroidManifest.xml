@@ -10,6 +10,11 @@
         android:icon="@mipmap/ic_launcher">
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}"/>
         <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true"/>
+        <!-- Google Analytics stays off until the game knows it may, and never
+             touches the advertising ID (lib/services/telemetry_firebase.dart). -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false"/>
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false"/>
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false"/>
         <!-- Keep the SDK inert without a real ID/consent. Explicit Dart
              initialization follows UMP and the server/native ID match. -->
         <provider android:name="com.google.android.gms.ads.MobileAdsInitProvider"

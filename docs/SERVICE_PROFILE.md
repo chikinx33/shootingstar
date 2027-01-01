@@ -14,6 +14,7 @@
 | 클라우드 저장 | `lib/data/cloud_sync.dart` | 계정은 선택, 모든 플랫폼 공용 |
 | 오류 수집 | `Ops.error`(`lib/services/ops.dart`) → `/api/ops/error` | 같은 오류는 한 줄로 세고 90일 보관 |
 | 분석 이벤트 | `Ops.event` → `/api/ops/events` | 이름 목록은 `server/src/ops.mjs` `opsEvents`. 새 이벤트는 여기 먼저 넣고 서버를 배포. 180일 보관 |
+| 구글 애널리틱스 | `Telemetry.event`(`lib/services/telemetry.dart`) → Firebase `purrtectors-raviok`, GA4 572049114 | 폰 출시판만. `flight_start`·`flight_end`(reached=도달 구간)·`ad_watched`·`goods_bought` 네 개. 동의가 필요한 지역에서는 안 보냄. 설정 파일은 공개 저장소에 넣지 않는다: 원본 `Game-Management/.local/firebase/purrtectors/`, 자리 `android/app/`·`ios/Runner/`. 없으면 꺼진 채 빌드 |
 | 의견 보내기 | 설정 › 편지(`lib/ui/letter.dart`) → `/api/ops/feedback` | 3~1000자, IP마다 10분에 5통, 1년 보관. Worker 비밀값 `FEEDBACK_WEBHOOK`을 넣으면 디스코드로도 간다(넣기 전에 방침 5절에 Discord를 더한다) |
 | 공지·점검·강제 업데이트·광고 한도 | `/api/ops/live`, `lib/ui/news.dart` | `python tools/ops.py live set 파일` |
 | 업데이트 알림 | `lib/services/update_service.dart` | Android는 Play 인앱 업데이트, iOS는 Apple 조회, 웹은 `version.json`. 사흘에 한 번 |

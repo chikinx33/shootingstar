@@ -22,7 +22,7 @@
     }
   ],
   "vars": {
-    "APP_VERSION": "15.20.0",
+    "APP_VERSION": "15.20.1",
     "ALLOW_LOCAL_ORIGIN": "false",
     // Google also needs the PLAY_SERVICE_ACCOUNT secret (tools/enable_shop.py)
     "SHOP_ENABLED": "true",

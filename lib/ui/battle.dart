@@ -28,6 +28,7 @@ import '../game/battle_painter.dart';
 import '../game/flight_coach.dart';
 import 'fork_signs.dart';
 import '../services/ops.dart';
+import '../services/telemetry.dart';
 import '../services/sound.dart';
 import '../main.dart';
 import 'components.dart';
@@ -337,6 +338,7 @@ class _BattleScreenState extends State<BattleScreen>
     sound.beginFlight(paused: game.paused);
     if (_recordsRun && !p.developerMode) {
       Ops.instance.event('flight_start', value: p.runs, label: _flightKind);
+      Telemetry.event('flight_start', {'kind': _flightKind});
     }
     _rewarded = false;
     _selectedUpgrade = null;
@@ -448,6 +450,11 @@ class _BattleScreenState extends State<BattleScreen>
               ? 'win'
               : 'lose',
         );
+        Telemetry.event('flight_end', {
+          'kind': _flightKind,
+          'reached': game.stageIndex + 1,
+          'won': game.victory ? 1 : 0,
+        });
       }
       if (_book case final book?) {
         _roundGift = p.finishRound(

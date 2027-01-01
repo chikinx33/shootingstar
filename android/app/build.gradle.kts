@@ -6,6 +6,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Google Analytics joins in with the Firebase project's file, which stays out
+// of git (Game-Management/.local/firebase/purrtectors). Without it the game
+// builds the same and sends nothing (lib/services/telemetry_firebase.dart).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Upload signing (v12.12, Google Play): android/key.properties, kept out of
 // git. Without it a release build stays unsigned and Play rejects it.
 val keyProperties = Properties().apply {

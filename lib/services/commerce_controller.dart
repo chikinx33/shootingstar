@@ -12,6 +12,7 @@ import '../data/profile.dart';
 import '../data/shop_ledger.dart';
 import 'commerce_config.dart';
 import 'ops.dart';
+import 'telemetry.dart';
 import 'commerce_platform.dart';
 import 'commerce_platform_stub.dart'
     if (dart.library.io) 'commerce_platform_android.dart';
@@ -86,7 +87,17 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _purchases = platform.purchases.listen(_purchase);
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_learnStats());
     unawaited(refresh());
+  }
+
+  Future<void> _learnStats() async {
+    try {
+      final free = await platform.statsAllowed();
+      if (free != null) Telemetry.allow(free);
+    } catch (_) {
+      // Not known this time: nothing goes.
+    }
   }
 
   void _notify() {
@@ -141,8 +152,9 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     if (!canWatch(offer, runId: runId, runCredits: runCredits)) return false;
     busy = true;
     _notify();
+    final skipped = skipsAd(offer);
     try {
-      if (!skipsAd(offer)) {
+      if (!skipped) {
         if (!await platform.prepareAds()) {
           Ops.instance.event('ad_result', value: -1, label: offer.name);
           status = '지금은 광고를 볼 수 없습니다. 기본 보상은 그대로입니다.';
@@ -167,6 +179,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
         runCredits: runCredits,
       );
       if (ok) Ops.instance.event('ad_result', value: 1, label: offer.name);
+      if (ok && !skipped) Telemetry.event('ad_watched', {'place': offer.name});
       status = ok ? '추가 보상 지급 · ${profile.lastLoot}' : '이미 받은 보상입니다.';
       return ok;
     } catch (_) {
@@ -256,6 +269,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
         // Two copies of one purchase may arrive together; only one pays.
         if (profile.applyPurchase(item, hash, DateTime.now())) {
           Ops.instance.event('buy_result', value: 1, label: item.name);
+          Telemetry.event('goods_bought', {'item': item.name});
         }
       }
       // A redelivered token may only be in memory after a failed write.
