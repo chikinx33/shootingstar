@@ -22,7 +22,7 @@
 ## App Store iOS 프로젝트 (2026-12-18, v13.1.5)
 
 운영 본부 요청(엔케님 지시로 App Store 등록 진행, 승인이 나도 배포하지 않음)으로 `ios/`를 추가했다. iOS 빌드·업로드는 운영 본부의 클라우드 빌드가 맡는다.
-- 구글 애널리틱스가 든 앱을 올릴 때: `release/pages`의 개인정보처리방침을 먼저 배포한다. 데이터 보안은 이미 적은 종류(대략적인 위치·앱 상호작용·기기 ID, 목적 애널리틱스)와 같아 더할 항목이 없다. App Store 개인정보 라벨에는 같은 항목을 애널리틱스 목적으로 적는다. 깃허브 iOS 빌드에는 `GoogleService-Info.plist`를 비밀값에서 풀어 넣는 단계가 있어야 통계가 켜진다(없으면 꺼진 채 빌드).
+- 구글 애널리틱스가 든 앱을 올릴 때: `release/pages`의 개인정보처리방침을 먼저 배포한다. 데이터 보안은 이미 적은 종류(대략적인 위치·앱 상호작용·기기 ID, 목적 애널리틱스)와 같아 새로 더할 종류는 없고, 구매 내역(Purchase history)의 목적에 Analytics만 더한다(179 이상을 올릴 때 플레이 콘솔에서). App Store 개인정보 라벨에는 같은 항목을 애널리틱스 목적으로 적는다. 깃허브 iOS 빌드에는 `GoogleService-Info.plist`를 비밀값에서 풀어 넣는 단계가 있어야 통계가 켜진다(없으면 꺼진 채 빌드).
 - 번들 ID `com.raviok.purrtectors`, 표시 이름 Purrtectors(ko.lproj `수호묘 특공대`), iPhone 전용·세로 고정·전체 화면, 최소 iOS 15.0(퍼즐나이트와 같음).
 - 앱 아이콘 세트는 `store/ios/AppIcon-1024.png`와 같은 불투명 그림이며 `tools/make_app_icon.py`가 함께 내보낸다.
 - AdMob(2026-12-18): iOS 앱 ID `ca-app-pub-1789414876927818~2005847541`은 `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`에, iOS 보상형 단위 `.../1088672497`은 `lib/services/commerce_config.dart`에 있다. Debug.xcconfig와 디버그 빌드는 구글 시험 번호를 쓴다. SKAdNetwork 목록은 퍼즐나이트와 같다.

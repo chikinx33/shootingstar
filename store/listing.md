@@ -82,7 +82,7 @@ One flight takes a few minutes. The humans will be up soon.
 - Content rating: game; mild cartoon fantasy violence (shooting robots), no blood; users can interact: nicknames and scores are shown in the weekly ranking (no chat); digital purchases yes, random items no (paid goods must not lead to the random box; see docs/GOOGLE_PLAY_MONETIZATION_PLAN.md)
 - Data safety (encrypted in transit; deletion can be requested; nothing is sold):
   - Collected from everyone: App activity › App interactions; App info and performance › Crash logs, Diagnostics; Device or other IDs (random installation number, not the advertising ID). Purposes: Analytics, App functionality.
-  - From the first build with Google Analytics on, Google also gets approximate location (from the IP address), App interactions and Device or other IDs (app instance ID). Same types as below, purpose Analytics; no new type to declare.
+  - From the first build with Google Analytics on, Google also gets approximate location (from the IP address), App interactions and Device or other IDs (app instance ID). Same types as below, purpose Analytics; no new type to declare. Purchase history gains the Analytics purpose (last line).
   - Processed by AdMob (collected and shared): approximate location from the IP address, App interactions, Diagnostics, Device or other IDs. Purposes: Advertising, Analytics, Fraud prevention.
   - Optional: Personal info › User IDs (username/nickname), App activity › Other actions (saves, scores), Messages › Other user-generated content (letters to us). Purposes: App functionality, Account management, Developer communications.
-  - Since 2027-01-01: Financial info › Purchase history. Purpose: App functionality.
+  - Since 2027-01-01: Financial info › Purchase history. Purpose: App functionality. Add Analytics in the console with the first 179+ upload (goods_bought goes to Google Analytics).
