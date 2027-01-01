@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {readAppleTransaction,verifyShopPurchase,shopState,APPLE_ROOT} from '../src/shop.mjs';
+import {readAppleTransaction,verifyShopPurchase,shopState,shopOpenFor,SHOP_BUILD,APPLE_ROOT} from '../src/shop.mjs';
 
 // A chain shaped like Apple's (same marker extensions), made fresh every run.
 const dir=mkdtempSync(join(tmpdir(),'purr-apple-'));
@@ -59,6 +59,9 @@ test('a forged chain or signature is refused',async()=>{
 test('both stores stay shut until switched on',async()=>{
  assert.deepEqual(shopState({}),{google:false,apple:false});
  assert.deepEqual(shopState(env),{google:false,apple:true});
+ // apps that still gave random boxes for money say no build, or an older one
+ for(const build of [undefined,null,'x',SHOP_BUILD-1])assert.deepEqual(shopOpenFor(env,build),{google:false,apple:false});
+ assert.deepEqual(shopOpenFor(env,SHOP_BUILD),{google:false,apple:true});
  await assert.rejects(verifyShopPurchase({},{store:'apple',productId:'purr_growth_fund',token:jws()}),e=>e.status===503);
  await assert.rejects(verifyShopPurchase(env,{store:'apple',productId:'gems',token:jws()}),e=>e.status===400);
 });

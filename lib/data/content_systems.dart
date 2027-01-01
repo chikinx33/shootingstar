@@ -460,30 +460,6 @@ mixin ContentSystems {
     return true;
   }
 
-  bool buyMaterial(String kind) {
-    refreshContentClock(DateTime.now());
-    final cost = switch (kind) {
-      'plans' => 100,
-      'gear' => 180,
-      _ => 0,
-    };
-    if (cost == 0 ||
-        credits < cost ||
-        (!developerMode && (shopCounts[kind] ?? 0) >= 3)) {
-      return false;
-    }
-    credits -= cost;
-    shopCounts[kind] = (shopCounts[kind] ?? 0) + 1;
-    switch (kind) {
-      case 'plans':
-        blueprints += 3;
-      case 'gear':
-        gearKeys++;
-    }
-    contentChanged();
-    return true;
-  }
-
   void recordContentRun({
     required String runId,
     required int kills,
@@ -706,7 +682,7 @@ mixin ContentSystems {
     lastClock = boundedInt(v['lastClock'], 0, ceiling);
     lastPatrol = boundedInt(v['lastPatrol'], 0, ceiling);
     if (v['shopCounts'] is Map) {
-      for (final key in ['food', 'plans', 'gear', 'tech', 'egg']) {
+      for (final key in ['fine', 'rare']) {
         shopCounts[key] = boundedInt(v['shopCounts'][key], 0, 3);
       }
     }

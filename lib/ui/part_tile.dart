@@ -116,6 +116,62 @@ class PartTilePainter extends CustomPainter {
       old.hollow != hollow;
 }
 
+/// A part as the shop and the notes show it: on the tile of its grade, with
+/// how many of it. A [taken] one has left its compartment.
+class PartChip extends StatelessWidget {
+  const PartChip(
+    this.piece,
+    this.n, {
+    super.key,
+    this.picked = false,
+    this.taken = false,
+  });
+  final KitPiece piece;
+  final int n;
+  final bool picked, taken;
+
+  static const cells = Size(22, 15);
+  static String nameOf(KitPiece piece) =>
+      '${tr(piece.gradeName)} ${tr(piece.kind.name)}';
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: cells.width * Dots.cell,
+    height: cells.height * Dots.cell,
+    child: CustomPaint(
+      painter: PartTilePainter(
+        face: Kraft.rarity[piece.grade],
+        picked: picked,
+        hollow: taken,
+      ),
+      child: taken
+          ? null
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: HangarPicture(piece.kind.picture(small: true)),
+                ),
+                if (n > 1)
+                  Positioned(
+                    right: 3,
+                    bottom: 0,
+                    child: Text(
+                      '×$n',
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: GameType.style(GameType.body, color: Kraft.white)
+                          .copyWith(
+                            shadows: GameType.rim(GameType.body, Kraft.dark),
+                          ),
+                    ),
+                  ),
+              ],
+            ),
+    ),
+  );
+}
+
 /// Pieces on their tiles, drawn in picture dots by the merge and the box.
 abstract final class PartPictures {
   static final _white = Paint()

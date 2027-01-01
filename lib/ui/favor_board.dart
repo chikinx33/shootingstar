@@ -16,6 +16,7 @@ import 'audio_feedback.dart';
 import 'game_motion.dart';
 import 'game_theme.dart';
 import 'kraft.dart';
+import 'part_tile.dart';
 import 'reward_popup.dart';
 
 /// The lobby's board and mailbox, each one sheet of cardboard and nothing
@@ -82,6 +83,21 @@ class GiftRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 2),
                 _word('$n', color: color),
+              ],
+            ),
+          ),
+        ],
+        for (final (i, (piece, n)) in gift.pieces.indexed) ...[
+          if (i > 0 || of(gift).isNotEmpty) const SizedBox(width: 8),
+          Semantics(
+            label: '${PartChip.nameOf(piece)} $n',
+            excludeSemantics: true,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PartChip(piece, n),
+                const SizedBox(width: 4),
+                _word(PartChip.nameOf(piece), color: color),
               ],
             ),
           ),

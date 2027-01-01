@@ -28,12 +28,12 @@ import 'part_tile.dart';
 import 'reward_popup.dart';
 import 'supporter_screen.dart';
 
-/// What the snack truck has: three things for what a cat earns on its counter,
-/// and in front of it what the store sells.
+/// What the snack truck has: on its counter the box for what a cat earned and
+/// today's two parts for churu, and in front of it what the store sells.
 enum Ware {
   box('부품 상자', ''),
-  dust('별가루', 'icons_v14/stardust'),
-  key('상자 열쇠', 'menu_v13/gear_ticket'),
+  fine('오늘의 부품', ''),
+  rare('오늘의 부품', ''),
   starter('첫 출격 꾸러미', 'shop_v1/starter'),
   fund('수호 성장 기금', 'shop_v1/fund'),
   monthly('월간 간식 지원', 'shop_v1/monthly'),
@@ -45,6 +45,12 @@ enum Ware {
   final String title, picture;
 
   bool get counter => index < 3;
+
+  DayPart? get part => switch (this) {
+    fine => DayPart.fine,
+    rare => DayPart.rare,
+    _ => null,
+  };
 
   ShopItem? get item => switch (this) {
     starter => ShopItem.starter,
@@ -63,8 +69,11 @@ class SnackTruck extends StatefulWidget {
   const SnackTruck({super.key, required this.profile});
   final Profile profile;
 
-  /// The sheet's height; the scene has all the rest.
-  static const sheet = 190.0;
+  /// The sheet's height; the scene has all the rest. Short phones go without
+  /// the last line of it, so that the truck keeps its roof.
+  static const sheet = 190.0, roomy = 208.0;
+  static double sheetOf(double height) =>
+      (height - 120 * Dots.cell).clamp(sheet, roomy);
 
   @override
   State<SnackTruck> createState() => _SnackTruckState();
@@ -76,6 +85,9 @@ class _SnackTruckState extends State<SnackTruck> {
   final _beat = ValueNotifier(0);
   Timer? _clock;
   bool _live = false;
+
+  /// The world whose part of the growth fund is being looked at.
+  int? _world;
 
   /// The beat until which the merchant is pleased.
   int _glad = 0;
@@ -133,6 +145,7 @@ class _SnackTruckState extends State<SnackTruck> {
 
   void _pick(Ware ware) => setState(() {
     _ware = ware;
+    _world = null;
     _asked = false;
     if (ware == Ware.ad && p.commerce!.canWatch(AdOffer.supplyBox)) {
       Ops.instance.event('ad_offer', label: AdOffer.supplyBox.name);
@@ -152,9 +165,9 @@ class _SnackTruckState extends State<SnackTruck> {
     await showPartBox(context, found, still: p.reducedEffects);
   }
 
-  void _trade(String kind) {
+  void _trade(DayPart part) {
     final before = RewardSnapshot(p);
-    if (!p.buyMaterial(kind)) {
+    if (!p.buyDayPart(part)) {
       AudioDirector.current?.play('error');
       return;
     }
@@ -215,11 +228,13 @@ class _SnackTruckState extends State<SnackTruck> {
   };
 
   FleetReward? get _gift => switch (_ware) {
-    Ware.dust => const FleetReward(plans: 3),
-    Ware.key => const FleetReward(gearKeys: 1),
+    Ware.fine ||
+    Ware.rare => FleetReward(parts: {_ware.part!.on(p.dayKey).id: 1}),
     Ware.starter => starterReward,
-    Ware.fund => fundReward,
-    Ware.monthly => monthlyDailyReward,
+    Ware.monthly =>
+      p.shop.monthlyActive(DateTime.now())
+          ? monthlyDailyReward
+          : monthlyFirstReward,
     Ware.ad => supplyBoxReward,
     _ => null,
   };
@@ -227,40 +242,55 @@ class _SnackTruckState extends State<SnackTruck> {
   String get _line {
     final now = DateTime.now(), store = p.commerce;
     if (_asked && store != null && store.status.isNotEmpty) return store.status;
-    int left(String kind) => 3 - (p.shopCounts[kind] ?? 0);
     return switch (_ware) {
       Ware.box => '',
-      Ware.dust => message('오늘 {0}번 더 바꿔 준다냥!', [left('plans')]),
-      Ware.key => message('오늘 {0}번 더 바꿔 준다냥!', [left('gear')]),
+      Ware.fine ||
+      Ware.rare => message('오늘 {0}개 남았다냥!', [p.dayPartsLeft(_ware.part!)]),
       Ware.starter => '한 번만 파는 꾸러미다냥!',
-      Ware.fund => '동네를 지킬 때마다 준다냥!\n동네 5·10엔 영웅 부품도!',
+      Ware.fund => _promise(_shown),
       Ware.monthly =>
         p.shop.monthlyActive(now)
             ? message('{0}일 남았다냥!', [p.shop.daysLeft(p.shop.monthlyUntil, now)])
-            : '30일 동안 날마다 준다냥!\n오늘은 별가루 20개 더!',
+            : message('사면 바로 준다냥!\n30일 동안 날마다 츄르 {0}도!', [
+                monthlyDailyReward.credits,
+              ]),
       Ware.adPass =>
         p.shop.adPassActive(now)
             ? message('{0}일 남았다냥!', [p.shop.daysLeft(p.shop.adPassUntil, now)])
-            : '광고를 안 봐도\n선물을 바로 준다냥!',
+            : '출격 보상이랑 목숨은\n광고 없이 바로 준다냥!',
       Ware.supporter => '기체에 별빛이 감돈다냥!\n세지지는 않는다냥.',
       Ware.ad => message('오늘 {0}번 볼 수 있다냥!', [p.shop.left(AdOffer.supplyBox)]),
     };
   }
 
+  /// The world picked in the fund, or the next one it will pay for.
+  int get _shown =>
+      _world ??
+      List.generate(
+        10,
+        (w) => w,
+      ).firstWhere((w) => !p.shop.fundClaims.contains(w), orElse: () => 9);
+
+  String _promise(int world) {
+    final (piece, n) = fundRewards[world].pieces.single;
+    return message('{0}번 동네를 지키면 {1} {2}개!', [
+      world + 1,
+      PartChip.nameOf(piece),
+      n,
+    ]);
+  }
+
   /// What the cheese button says and does, with a price in churu if any.
   (String, int, VoidCallback?) get _deal {
     final store = p.commerce;
-    (String, int, VoidCallback?) trade(String kind, int price) {
-      if ((p.shopCounts[kind] ?? 0) >= 3) return ('내일 또 오라냥', 0, null);
-      final can = p.developerMode || p.credits >= price;
-      return ('바꾸기', price, can ? () => _trade(kind) : null);
-    }
-
     switch (_ware) {
-      case Ware.dust:
-        return trade('plans', 100);
-      case Ware.key:
-        return trade('gear', 180);
+      case Ware.fine || Ware.rare:
+        final part = _ware.part!;
+        if (!p.developerMode && p.dayPartsLeft(part) <= 0) {
+          return ('내일 또 오라냥', 0, null);
+        }
+        final can = p.developerMode || p.credits >= part.price;
+        return ('바꾸기', part.price, can ? () => _trade(part) : null);
       case Ware.fund when p.shop.fundOwned:
         return p.fundAttention > 0
             ? ('챙기기', 0, () => _take(_fund))
@@ -280,11 +310,7 @@ class _SnackTruckState extends State<SnackTruck> {
           ),
         );
       case Ware.ad:
-        return (
-          store!.adPassActive ? '챙기기' : '광고 보기',
-          0,
-          store.canWatch(AdOffer.supplyBox) ? _watch : null,
-        );
+        return ('광고 보기', 0, store!.canWatch(AdOffer.supplyBox) ? _watch : null);
       default:
         final item = _ware.item!;
         if (store?.platform.supported != true) {
@@ -307,7 +333,8 @@ class _SnackTruckState extends State<SnackTruck> {
       animation: Listenable.merge([p, ?p.commerce]),
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
-          final scene = Size(box.maxWidth, box.maxHeight - SnackTruck.sheet);
+          final sheet = SnackTruck.sheetOf(box.maxHeight);
+          final scene = Size(box.maxWidth, box.maxHeight - sheet);
           final stall = _stall;
           final at = TruckLayout(scene, stall.length);
           return Stack(
@@ -326,6 +353,7 @@ class _SnackTruckState extends State<SnackTruck> {
                       at: at,
                       night: p.nightSortie,
                       ware: _ware,
+                      day: p.dayKey,
                       stall: stall,
                       calls: {
                         for (final w in Ware.values)
@@ -342,7 +370,9 @@ class _SnackTruckState extends State<SnackTruck> {
                   child: Semantics(
                     button: true,
                     selected: w == _ware,
-                    label: tr(w.title),
+                    label: w.part == null
+                        ? tr(w.title)
+                        : PartChip.nameOf(w.part!.on(p.dayKey)),
                     excludeSemantics: true,
                     onTap: audible(() => _pick(w)),
                     child: GestureDetector(
@@ -356,8 +386,12 @@ class _SnackTruckState extends State<SnackTruck> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                height: SnackTruck.sheet,
-                child: SceneSheet(child: _ware == Ware.box ? _box() : _goods()),
+                height: sheet,
+                child: SceneSheet(
+                  child: _ware == Ware.box
+                      ? _box()
+                      : _goods(roomy: sheet >= SnackTruck.roomy),
+                ),
               ),
             ],
           );
@@ -366,21 +400,65 @@ class _SnackTruckState extends State<SnackTruck> {
     );
   }
 
-  Widget _goods() {
+  /// The ten compartments of the growth fund, all open before it is bought.
+  Widget _fundBox() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final row in const [0, 5])
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var w = row; w < row + 5; w++)
+              if (fundRewards[w].pieces.single case (final piece, final n))
+                Semantics(
+                  button: true,
+                  selected: w == _shown,
+                  label: _promise(w),
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    key: ValueKey('fund-$w'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: audible(
+                      () => setState(() {
+                        _world = w;
+                        _asked = false;
+                      }),
+                      cue: 'select',
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Dots.cell / 2,
+                      ),
+                      child: PartChip(
+                        piece,
+                        n,
+                        picked: w == _shown,
+                        taken: p.shop.fundClaims.contains(w),
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+    ],
+  );
+
+  Widget _goods({required bool roomy}) {
     final (label, price, onPressed) = _deal;
-    final gift = _gift, line = _line;
+    final gift = _gift, line = _line, fund = _ware == Ware.fund;
     return Column(
       children: [
-        _word(tr(_ware.title), size: GameType.body),
+        if (roomy || !fund) _word(tr(_ware.title), size: GameType.body),
         Expanded(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (fund) _fundBox(),
               if (gift != null) ...[GiftRow(gift), const SizedBox(height: 4)],
               if (line.isNotEmpty)
                 Text(
                   tr(line),
-                  maxLines: 2,
+                  maxLines: fund ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: GameType.style(GameType.body, color: Kraft.soft),
@@ -553,8 +631,8 @@ class TruckLayout {
   /// Middle of the foot of [ware].
   Offset foot(Ware ware, List<Ware> stall) => switch (ware) {
     Ware.box => Offset(left + 31, counter + 1),
-    Ware.dust => Offset(left + 86, counter + 1),
-    Ware.key => Offset(left + 107, counter + 1),
+    Ware.fine => Offset(left + 86, counter + 1),
+    Ware.rare => Offset(left + 107, counter + 1),
     _ => Offset(
       left + (truck - count * step) / 2 + (stall.indexOf(ware) + .5) * step,
       table + 1,
@@ -579,6 +657,7 @@ class _TruckPainter extends CustomPainter {
     required this.at,
     required this.night,
     required this.ware,
+    required this.day,
     required this.stall,
     required this.calls,
     required this.glad,
@@ -587,6 +666,7 @@ class _TruckPainter extends CustomPainter {
   final TruckLayout at;
   final bool night;
   final Ware ware;
+  final String day;
   final List<Ware> stall;
   final Set<Ware> calls;
   final bool Function() glad;
@@ -634,6 +714,14 @@ class _TruckPainter extends CustomPainter {
     if (w == Ware.box) {
       tall = 32;
       AlleyArt.stand(c, 'box', foot.dx - 19, foot.dy - up);
+    } else if (w.part case final part?) {
+      tall = 17;
+      PartPictures.piece(
+        c,
+        part.on(day),
+        Offset(foot.dx, foot.dy - 9 - up),
+        small: true,
+      );
     } else {
       final image = TownArt.picture(w.picture);
       if (image != null) {
@@ -671,6 +759,7 @@ class _TruckPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TruckPainter old) =>
       old.ware != ware ||
+      old.day != day ||
       old.night != night ||
       old.at.w != at.w ||
       old.at.h != at.h ||

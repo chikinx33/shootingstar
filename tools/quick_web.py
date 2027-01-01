@@ -98,6 +98,8 @@ def main():
     parser.add_argument('--test', action='append', default=[], help='Only the related Flutter test file; repeat as needed')
     parser.add_argument('--play', action=argparse.BooleanOptionalAction, default=None,
                         help='Open the PC trial build right after the build, before smoke/deploy (default: on with --deploy)')
+    parser.add_argument('--slow', type=int, default=1,
+                        help='Multiply every time limit: for when other builds keep the disk busy')
     args = parser.parse_args()
     if args.play is None:
         args.play = args.deploy
@@ -133,6 +135,7 @@ def main():
     started = time.perf_counter()
 
     def run(name, command, timeout, cwd=ROOT):
+        timeout *= args.slow
         log = run_dir / (name + '.log')
         stamp = time.perf_counter()
         print(f'{name}...', flush=True)

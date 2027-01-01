@@ -396,7 +396,14 @@ void main() {
     await tapped('chick-called', () => ChickRoom(profile: p), [
       find.byKey(const ValueKey('chick-5')),
     ]);
-    for (final ware in const ['dust', 'starter', 'fund', 'monthly', 'adPass']) {
+    for (final ware in const [
+      'fine',
+      'rare',
+      'starter',
+      'fund',
+      'monthly',
+      'adPass',
+    ]) {
       await tapped('truck-$ware', () => SnackTruck(profile: p), [
         find.byKey(ValueKey('ware-$ware')),
       ]);

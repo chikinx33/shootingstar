@@ -3031,6 +3031,9 @@ const englishCatalog = <String, String>{
   "후원 외형 보유": "Supporter Look owned",
   "광고 패스 30일 추가": "Ad Pass +30 days",
   "{0} (영웅)": "{0} (Epic)",
+  "{0} (희귀)": "{0} (Rare)",
+  "{0} (고급)": "{0} (Fine)",
+  "{0} (희귀) ×{1}": "{0} (Rare) ×{1}",
   "별가루 10 (장비 가방이 가득 참)": "Star dust 10 (gear bag full)",
   "구매 내역을 확인했습니다.": "Purchases checked.",
   "구매 내역을 확인하지 못했습니다. 잠시 후 다시 시도하세요.":
@@ -3888,14 +3891,15 @@ const englishCatalog = <String, String>{
   "부탁": "Favors",
   "오늘의 부탁과 우편": "Favors and mail",
   "부탁과 우편": "Favors and mail",
-  "오늘 {0}번 더 바꿔 준다냥!": "{0} more trades today, meow!",
+  "오늘의 부품": "Today's parts",
+  "오늘 {0}개 남았다냥!": "{0} left today, meow!",
   "한 번만 파는 꾸러미다냥!": "Sold only once, meow!",
-  "동네를 지킬 때마다 준다냥!\n동네 5·10엔 영웅 부품도!":
-      "One for every town you guard!\nTowns 5·10 add a hero part!",
+  "{0}번 동네를 지키면 {1} {2}개!": "Town {0} safe: {2} {1}!",
   "{0}일 남았다냥!": "{0} days left, meow!",
-  "30일 동안 날마다 준다냥!\n오늘은 별가루 20개 더!":
-      "Every day for 30 days!\n20 more stardust today!",
-  "광고를 안 봐도\n선물을 바로 준다냥!": "Take ad gifts right away,\nno watching, meow!",
+  "사면 바로 준다냥!\n30일 동안 날마다 츄르 {0}도!":
+      "Yours right away, and\n{0} churu a day for 30 days!",
+  "출격 보상이랑 목숨은\n광고 없이 바로 준다냥!":
+      "Flight bonus and lives\nwithout the ads, meow!",
   "기체에 별빛이 감돈다냥!\n세지지는 않는다냥.":
       "Starlight round your craft!\nLooks only, no power.",
   "오늘 {0}번 볼 수 있다냥!": "{0} left to watch today, meow!",
@@ -4004,13 +4008,18 @@ const englishCatalog = <String, String>{
   " · 상자 열쇠 1": " · 1 box key",
   "회수 보급 {0}개 · 별가루 {1}": "Supplies {0} · Stardust {1}",
   "추가 보상 지급 · {0}": "Bonus added · {0}",
-  "결제 승인 대기 · 승인되면 자동으로 지급됩니다.": "Payment pending · You'll get it once it's approved.",
+  "결제 승인 대기 · 승인되면 자동으로 지급됩니다.":
+      "Payment pending · You'll get it once it's approved.",
   "구매 보상을 저장하지 못했습니다. 다음 실행 때 다시 지급합니다.": "Couldn't save your purchase. We'll deliver it next time you open the game.",
-  "츄르 1,000 · 별가루 20 · 상자 열쇠 3 · 한 번만 구매": "1,000 Churu · 20 Stardust · 3 box keys · Once only",
-  "월드를 지킬 때마다 별가루 15 · 상자 열쇠 1 · 월드 5·10 영웅 부품": "15 Stardust and 1 box key per world kept · Epic parts at worlds 5 and 10",
-  "즉시 별가루 20 · 30일 동안 매일 츄르 200 · 별가루 3": "20 Stardust now · 200 Churu and 3 Stardust a day for 30 days",
-  "광고 보상을 영상 없이 바로 받기 · 하루 한도는 그대로": "Get ad rewards without the video · Same daily limit",
-  "로비 기체에 잔광 프레임과 별 배지 · 능력치 변화 없음": "Afterglow frame and star badge in the lobby · No stat change",
+  "츄르 1,000 · 영웅 발칸 1 · 한 번만 구매": "1,000 Churu · 1 Epic Vulcan · Once only",
+  "월드를 지킬 때마다 정해진 희귀 부품 2 · 월드 5·10 영웅 부품":
+      "2 set Rare parts per world kept · Epic parts at worlds 5 and 10",
+  "즉시 희귀 수리 포드 1 · 30일 동안 매일 츄르 300":
+      "1 Rare Repair Pod now · 300 Churu a day for 30 days",
+  "출격 보상과 목숨을 영상 없이 바로 받기 · 하루 한도는 그대로":
+      "Flight bonus and lives without the video · Same daily limit",
+  "로비 기체에 잔광 프레임과 별 배지 · 능력치 변화 없음":
+      "Afterglow frame and star badge in the lobby · No stat change",
   "반달": "Moon",
   "펀치": "Punch",
   "포탑": "Turret",
@@ -4024,7 +4033,8 @@ const englishCatalog = <String, String>{
   "복귀": "Return",
   "결제 화면을 여는 중": "Opening checkout",
   "앱에서 살 수 있습니다.": "Available in the app.",
-  "상품 가격은 스토어에서 확인한 현지 가격으로 표시됩니다.": "Prices use the local price confirmed by the store.",
+  "상품 가격은 스토어에서 확인한 현지 가격으로 표시됩니다.":
+      "Prices use the local price confirmed by the store.",
   "이 웹 버전은 미리보기를 제공합니다. 실제 상품 가격은 앱 스토어에서 확인한 현지 가격으로 표시됩니다.": "This web version is a preview. Real prices are the local prices in the app store.",
   "{0} · 스토어에서 확인": "{0} · Continue in store",
   "스토어에서 확인": "Continue in store",

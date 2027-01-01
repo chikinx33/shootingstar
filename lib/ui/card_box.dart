@@ -479,23 +479,32 @@ class _Card extends StatelessWidget {
                   AspectRatio(aspectRatio: 1, child: _CardPicture(choice)),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _line(choice.title, GameType.title, Kraft.ink),
-                        const SizedBox(height: 4),
-                        // letters are never squeezed, so long words take a
-                        // second line
-                        Text(
-                          _words(card),
-                          maxLines: 2,
-                          textAlign: TextAlign.center,
-                          style: GameType.style(
-                            GameType.body,
-                            color: Kraft.soft,
-                          ).copyWith(height: 1.125),
-                        ),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, room) => Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // big letters only where two lines fit under them
+                          _line(
+                            choice.title,
+                            room.maxHeight < 72 + Dots.cell
+                                ? GameType.heading
+                                : GameType.title,
+                            Kraft.ink,
+                          ),
+                          const SizedBox(height: Dots.cell),
+                          // letters are never squeezed, so long words take a
+                          // second line
+                          Text(
+                            _words(card),
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            style: GameType.style(
+                              GameType.body,
+                              color: Kraft.soft,
+                            ).copyWith(height: 1.125),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   if (price != null) ...[

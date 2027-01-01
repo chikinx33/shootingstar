@@ -62,7 +62,7 @@ class _AdOfferButtonState extends State<AdOfferButton> {
       animation: Listenable.merge([profile, store]),
       builder: (context, _) {
         final left = profile.shop.left(offer);
-        final pass = store.adPassActive;
+        final pass = store.skipsAd(offer);
         final ready = store.canWatch(
           offer,
           runId: runId,

@@ -4,7 +4,7 @@
 import {timingSafeEqual} from 'node:crypto';
 import {createCommerce,commerceConfig,CommerceError} from './commerce.mjs';
 import {ensureCommerceSchema} from './commerce_schema.mjs';
-import {verifyShopPurchase,shopState} from './shop.mjs';
+import {verifyShopPurchase,shopState,shopOpenFor} from './shop.mjs';
 import {validAircraftSnapshot} from './aircraft_config.mjs';
 import {contest,sweepContests} from './contest.mjs';
 import {ops,sweepOps} from './ops.mjs';
@@ -115,7 +115,7 @@ async function api(request,env){
  if(path.startsWith('ops/'))return {body:await ops(path.slice(4),data,db,env,now(),fail,(what,limit,seconds)=>rate(db,`ops-${what}:${ip}`,limit,seconds))};
  // Anyone may look at the table; only a name of one's own gets on it.
  if(path==='contest/board'&&!hasSession(request)){await rate(db,`board-ip:${ip}`,30,60);return {body:await contest('board',data,{id:''},db,calendar().week,now(),fail)};}
- if(path==='shop/state')return {body:shopState(env)};
+ if(path==='shop/state')return {body:shopOpenFor(env,data.build)};
  if(path==='shop/verify'){await rate(db,`shop-ip:${ip}`,30,60);return {body:await verifyShopPurchase(env,data)};}
  if(['auth/challenge','auth/register','auth/login','auth/recover'].includes(path)){
   await rate(db,`auth-ip:${ip}`,80,900);

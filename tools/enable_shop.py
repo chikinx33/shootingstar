@@ -69,7 +69,7 @@ def account():
 
 
 def live_state():
-    req = urllib.request.Request(f'{LIVE}/api/shop/state', data=b'{}', method='POST', headers={
+    req = urllib.request.Request(f'{LIVE}/api/shop/state', data=b'{"build": 99999}', method='POST', headers={
         'User-Agent': 'shop-check', 'Content-Type': 'application/json', 'Origin': LIVE})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:

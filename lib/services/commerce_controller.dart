@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../app_version.dart';
 import '../data/cloud_sync.dart';
 import '../data/profile.dart';
 import '../data/shop_ledger.dart';
@@ -48,18 +49,21 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
       platform.adsSupported && CommerceConfig.rewardedUnit.isNotEmpty;
   bool get privacyRequired => platform.adsSupported && platform.privacyRequired;
   bool get adPassActive => _shop.adPassActive(DateTime.now());
+
+  /// Whether [offer] is handed over without its video.
+  bool skipsAd(AdOffer offer) => adPassActive && adPassOffers.contains(offer);
   bool get cosmeticActive => _shop.supporterOwned && cosmeticSelected;
 
   /// Whether the offer button can be pressed right now.
   bool canWatch(AdOffer offer, {String? runId, int runCredits = 0}) =>
       !busy &&
       !profile.developerMode &&
-      (adPassActive || adsConfigured) &&
+      (skipsAd(offer) || adsConfigured) &&
       profile.canOffer(offer, runId: runId, runCredits: runCredits);
 
   /// Whether the offer is worth showing at all (greyed out when not ready).
   bool offerVisible(AdOffer offer) =>
-      !profile.developerMode && (adPassActive || platform.adsSupported);
+      !profile.developerMode && (skipsAd(offer) || platform.adsSupported);
 
   StoreProduct? product(ShopItem item) => products[shopProducts[item]!.id];
   bool canBuy(ShopItem item) =>
@@ -95,7 +99,9 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
       if (platform.supported) {
         // Our server is the switch: while it can not confirm a receipt,
         // nothing is sold.
-        final open = await online.api.post('shop/state');
+        final open = await online.api.post('shop/state', {
+          'build': int.parse(AppVersion.build),
+        });
         final selling = open[platform.store] == true;
         products = selling
             ? await platform.products({
@@ -136,7 +142,7 @@ class CommerceController extends ChangeNotifier with WidgetsBindingObserver {
     busy = true;
     _notify();
     try {
-      if (!adPassActive) {
+      if (!skipsAd(offer)) {
         if (!await platform.prepareAds()) {
           Ops.instance.event('ad_result', value: -1, label: offer.name);
           status = '지금은 광고를 볼 수 없습니다. 기본 보상은 그대로입니다.';

@@ -121,16 +121,22 @@ void main() {
         // the snack truck: one thing is picked, one button deals
         await mount(Scaffold(body: SnackTruck(profile: p)));
         expect(find.byType(Scrollable), findsNothing);
-        final credits = p.credits, plans = p.blueprints;
-        await tester.tap(find.byKey(const ValueKey('ware-dust')));
+        final credits = p.credits, parts = p.kit.owned;
+        await tester.tap(find.byKey(const ValueKey('ware-fine')));
         await settleScreen(tester);
         await tester.tap(find.byKey(const Key('truck-deal')));
         await tester.pump();
-        expect(p.credits, credits - 100);
-        expect(p.blueprints, plans + 3);
+        expect(p.credits, credits - 70);
+        expect(p.kit.owned, parts + 1);
         expect(find.byType(RewardPopup), findsNothing);
         await tester.pump(const Duration(seconds: 2));
-        for (final ware in const ['starter', 'monthly', 'supporter', 'key']) {
+        for (final ware in const [
+          'starter',
+          'fund',
+          'monthly',
+          'supporter',
+          'rare',
+        ]) {
           await tester.tap(find.byKey(ValueKey('ware-$ware')));
           await tester.pump();
           expect(find.byKey(const Key('truck-deal')), findsOneWidget);

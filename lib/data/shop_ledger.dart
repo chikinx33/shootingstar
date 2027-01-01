@@ -21,6 +21,10 @@ const adOfferNames = {
   AdOffer.life: '목숨 +1',
 };
 
+/// What the ad pass hands over without the video. The supply box holds a box
+/// key, and no money may lead to the random box (see [ShopSystems]).
+const adPassOffers = {AdOffer.runBonus, AdOffer.life};
+
 /// Store products. Prices always come from the store; none are hard-coded.
 enum ShopItem { starter, growthFund, monthly, adPass, supporter }
 
@@ -41,23 +45,23 @@ const shopProducts = {
   ShopItem.starter: ShopProduct(
     'purr_starter_pack',
     '첫 출격 꾸러미',
-    '츄르 1,000 · 별가루 20 · 상자 열쇠 3 · 한 번만 구매',
+    '츄르 1,000 · 영웅 발칸 1 · 한 번만 구매',
   ),
   ShopItem.growthFund: ShopProduct(
     'purr_growth_fund',
     '수호 성장 기금',
-    '월드를 지킬 때마다 별가루 15 · 상자 열쇠 1 · 월드 5·10 영웅 부품',
+    '월드를 지킬 때마다 정해진 희귀 부품 2 · 월드 5·10 영웅 부품',
   ),
   ShopItem.monthly: ShopProduct(
     'purr_monthly_snacks',
     '월간 간식 지원',
-    '즉시 별가루 20 · 30일 동안 매일 츄르 200 · 별가루 3',
+    '즉시 희귀 수리 포드 1 · 30일 동안 매일 츄르 300',
     consumable: true,
   ),
   ShopItem.adPass: ShopProduct(
     'purr_ad_pass_30d',
     '광고 패스 30일',
-    '광고 보상을 영상 없이 바로 받기 · 하루 한도는 그대로',
+    '출격 보상과 목숨을 영상 없이 바로 받기 · 하루 한도는 그대로',
     consumable: true,
   ),
   ShopItem.supporter: ShopProduct(
@@ -74,12 +78,46 @@ ShopItem? shopItemOf(String productId) {
   return null;
 }
 
-const starterReward = FleetReward(credits: 1000, plans: 20, gearKeys: 3);
-const fundReward = FleetReward(plans: 15, gearKeys: 1);
-const monthlyFirstReward = FleetReward(plans: 20);
-const monthlyDailyReward = FleetReward(credits: 200, plans: 3);
+// Goods for money are named before they are bought. Star dust and box keys
+// open the random box, so they are never among them, and churu does not turn
+// into them either (docs/GOOGLE_PLAY_MONETIZATION_PLAN.md).
+const starterReward = FleetReward(credits: 1000, parts: {'vulcan@3': 1});
+
+/// One for every world kept, the first world first.
+const fundRewards = [
+  FleetReward(parts: {'fish@2': 2}),
+  FleetReward(parts: {'nose:sunshine@2': 2}),
+  FleetReward(parts: {'mortar@2': 2}),
+  FleetReward(parts: {'armor:night@2': 2}),
+  FleetReward(parts: {'fish@3': 1}),
+  FleetReward(parts: {'wings:bloom@2': 2}),
+  FleetReward(parts: {'engines:night@2': 2}),
+  FleetReward(parts: {'shield@2': 2}),
+  FleetReward(parts: {'zap@2': 2}),
+  FleetReward(parts: {'mortar@3': 1}),
+];
+const monthlyFirstReward = FleetReward(parts: {'repair@2': 1});
+const monthlyDailyReward = FleetReward(credits: 300);
 const supplyBoxReward = FleetReward(gearKeys: 1);
 const _day = Duration(days: 30);
+
+/// Today's two parts on the counter, for churu: another kind every day, the
+/// same for every cat.
+enum DayPart {
+  fine(1, 70),
+  rare(2, 200);
+
+  const DayPart(this.grade, this.price);
+  final int grade, price;
+  static const daily = 3;
+
+  KitPiece on(String day) {
+    final date = DateTime.tryParse('${day}T00:00:00Z');
+    final n = (date?.millisecondsSinceEpoch ?? 0) ~/ 86400000;
+    const kinds = KitKind.all;
+    return KitPiece(kinds[(n * 7 + index * 12) % kinds.length], grade);
+  }
+}
 
 /// Purchases and ad counters live in the save, so they work without a game
 /// account. The store keeps the receipt; the server only confirms it is
@@ -211,7 +249,33 @@ mixin ShopSystems on ContentSystems {
     blueprints = (blueprints + r.plans).clamp(0, 999999);
     gearKeys = (gearKeys + r.gearKeys).clamp(0, 99999);
     collections.keys = (collections.keys + r.collectionKeys).clamp(0, 99999);
+    for (final (piece, n) in r.pieces) {
+      for (var i = 0; i < n; i++) {
+        kit.give(piece.kind, piece.grade);
+      }
+    }
     lastLoot = r.summary;
+  }
+
+  int dayPartsLeft(DayPart part) =>
+      math.max(0, DayPart.daily - (shopCounts[part.name] ?? 0));
+
+  /// Sells [part] as it lies on the counter; past midnight another one does.
+  bool buyDayPart(DayPart part) {
+    final seen = dayKey;
+    refreshContentClock(DateTime.now());
+    if (dayKey != seen) {
+      contentChanged();
+      return false;
+    }
+    if (credits < part.price || !developerMode && dayPartsLeft(part) <= 0) {
+      return false;
+    }
+    credits -= part.price;
+    shopCounts[part.name] = (shopCounts[part.name] ?? 0) + 1;
+    _pay(FleetReward(parts: {part.on(dayKey).id: 1}));
+    contentChanged();
+    return true;
   }
 
   /// Run bonus is half the run's 츄르, at least 10.
@@ -300,16 +364,10 @@ mixin ShopSystems on ContentSystems {
 
   int get fundAttention => List.generate(10, (w) => w).where(fundReady).length;
 
-  /// World 5 and 10 (index 4, 9) add a part of the fourth grade.
   bool claimFund(int world) {
     if (!fundReady(world)) return false;
     shop.fundClaims.add(world);
-    _pay(fundReward);
-    if (world == 4 || world == 9) {
-      final piece = kit.gift(math.Random(world * 7919 + kit.found), 3);
-      lastLoot =
-          '${fundReward.summary} · ${piece.kind.name} (${piece.gradeName})';
-    }
+    _pay(fundRewards[world]);
     contentChanged();
     return true;
   }

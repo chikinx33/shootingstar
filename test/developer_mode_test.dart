@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shootingstar/data/profile.dart';
+import 'package:shootingstar/data/shop_ledger.dart';
 import 'package:shootingstar/data/content.dart';
 import 'package:shootingstar/data/content_catalog.dart';
 import 'package:shootingstar/game/engine.dart';
@@ -34,7 +35,7 @@ void main() {
       expect(dev.techStock.every((s) => s.any((v) => v > 0)), isTrue);
       final cash = dev.credits, plans = dev.blueprints;
       for (var i = 0; i < 10; i++) {
-        expect(dev.buyMaterial('gear'), isTrue);
+        expect(dev.buyDayPart(DayPart.rare), isTrue);
         expect(dev.openPartBox(), hasLength(3));
       }
       expect(dev.credits, cash);
@@ -51,7 +52,7 @@ void main() {
       dev.dispose();
       expect(normal.developerMode, isFalse);
       expect(normal.canStage(99), isFalse);
-      expect(normal.buyMaterial('tech'), isFalse);
+      expect(normal.dayPartsLeft(DayPart.rare), DayPart.daily);
       normal.dispose();
     },
   );

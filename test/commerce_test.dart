@@ -181,7 +181,7 @@ void main() {
     'a confirmed purchase pays once, then is consumed or acknowledged',
     () async {
       final (p, api, platform, _) = await setup();
-      final dust = p.blueprints;
+      int pods() => p.kit.bag['repair@2'] ?? 0;
       platform.events.add(
         bought(
           ShopItem.monthly,
@@ -190,7 +190,7 @@ void main() {
         ),
       );
       await flush();
-      expect(p.blueprints, dust + 20);
+      expect(pods(), 1);
       expect(p.shop.monthlyActive(DateTime.now()), isTrue);
       expect(platform.completed.single, ('purr_monthly_snacks', true));
 
@@ -199,7 +199,7 @@ void main() {
         bought(ShopItem.monthly, 'tok-monthly-1', StorePurchaseStatus.restored),
       );
       await flush();
-      expect(p.blueprints, dust + 20);
+      expect(pods(), 1);
       expect(api.verifies, 1);
 
       platform.events.add(
@@ -223,7 +223,7 @@ void main() {
       final original = SharedPreferencesStorePlatform.instance;
       addTearDown(() => SharedPreferencesStorePlatform.instance = original);
       SharedPreferencesStorePlatform.instance = storage;
-      final dust = p.blueprints;
+      int pods() => p.kit.bag['repair@2'] ?? 0;
       final retry = bought(
         ShopItem.monthly,
         'retry',
@@ -236,7 +236,7 @@ void main() {
       expect(p.saveError, isNotNull);
       expect(store.status, contains('저장하지 못했습니다'));
       expect(platform.completed, isEmpty);
-      expect(p.blueprints, dust + 20);
+      expect(pods(), 1);
       final until = p.shop.monthlyUntil;
       final attempts = storage.writes;
 
@@ -252,7 +252,7 @@ void main() {
       expect(platform.completed.single, ('purr_monthly_snacks', true));
       expect(api.verifies, 1);
       expect(p.shop.tokens, hasLength(1));
-      expect(p.blueprints, dust + 20);
+      expect(pods(), 1);
       expect(p.shop.monthlyUntil, until);
     },
   );
@@ -301,11 +301,18 @@ void main() {
 
     p.applyPurchase(ShopItem.adPass, 'pass', DateTime.now());
     final ads = platform.ads;
+    // the supply box holds a box key: the pass never hands that over
+    p.shop.adsToday.clear();
+    platform.outcome = RewardAdOutcome.closed;
+    expect(store.skipsAd(AdOffer.supplyBox), isFalse);
+    expect(await store.watch(AdOffer.supplyBox), isFalse);
+    expect(platform.ads, ads + 1);
+    expect(p.gearKeys, keys + 1);
     expect(
       await store.watch(AdOffer.runBonus, runId: 'r1', runCredits: 100),
       isTrue,
     );
-    expect(platform.ads, ads);
+    expect(platform.ads, ads + 1);
   });
 
   test('an App Store purchase signed again still pays once', () async {
@@ -319,7 +326,7 @@ void main() {
     });
     await store.initialize();
     await flush();
-    final dust = p.blueprints;
+    int pods() => p.kit.bag['repair@2'] ?? 0;
     // the purchase itself and the unfinished list arrive side by side
     for (final signed in ['jws-1', 'jws-2', 'jws-3']) {
       platform.events.add(
@@ -333,7 +340,7 @@ void main() {
     }
     await flush();
     expect(api.askedStore, 'apple');
-    expect(p.blueprints, dust + 20);
+    expect(pods(), 1);
     expect(p.shop.tokens, hasLength(1));
 
     platform.events.add(
@@ -345,7 +352,7 @@ void main() {
       ),
     );
     await flush();
-    expect(p.blueprints, dust + 40, reason: 'bought again');
+    expect(pods(), 2, reason: 'bought again');
   });
 
   test('App Store purchases keep the name they were first given', () {

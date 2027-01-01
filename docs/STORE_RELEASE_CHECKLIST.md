@@ -10,10 +10,10 @@
 - 업로드 키: `D:\Codex\Shootingstar\keys\purrtectors-upload.jks`(별칭 `purrtectors-upload`, CN=RAVIOK). 비밀번호는 `android/key.properties`에만 있고 저장소에 올리지 않는다. Play 앱 서명 사용.
 - 빌드: `PUB_CACHE=F:/NKW/App/Shootingstar/.pub-cache`로 `flutter build appbundle --release`(한글 사용자 경로에서 jni 빌드가 깨짐). 이번 빌드는 광고 SDK 초기화를 끄고 AD_ID 권한을 뺐으며 결제는 동작하지 않는다.
 - 웹 문서(Worker `purrtectors`, `release/pages/`): 개인정보처리방침 https://purrtectors.chikinx1.workers.dev/privacy · 계정 삭제 https://purrtectors.chikinx1.workers.dev/delete-account
-- 앱 콘텐츠 신고(2026-12-31): **광고 있음**, 로그인 정보 불필요(계정은 선택), 타겟 13세 이상, 광고 ID 미사용, 정부·금융·건강 해당 없음. 콘텐츠 등급(IARC): 판타지·만화풍 비인간 대상 폭력(멀리서 자주, 피 없음), 사용자 상호작용 있음(닉네임, 채팅 없음), 디지털 구매 없음. **상점을 켜기 전에 등급의 디지털 구매와 데이터 보안의 구매 내역을 바꾼다.**
+- 앱 콘텐츠 신고(2026-12-31): **광고 있음**, 로그인 정보 불필요(계정은 선택), 타겟 13세 이상, 광고 ID 미사용, 정부·금융·건강 해당 없음. 콘텐츠 등급(IARC): 판타지·만화풍 비인간 대상 폭력(멀리서 자주, 피 없음), 사용자 상호작용 있음(닉네임, 채팅 없음), 디지털 구매 있음, 유료 무작위 아이템 없음(2027-01-01 제출).
 - 데이터 보안(2026-12-31): 모두에게서 필수로 — 대략적인 위치·앱 상호작용·진단·기기 또는 기타 ID(AdMob과 공유: 애널리틱스, 광고, 사기 예방), 비정상 종료 로그(공유 안 함). 선택 — 이름(닉네임)·사용자 ID·기타 사용자 제작 콘텐츠(편지)·기타 작업(저장·점수), 공유 안 함. 전송 암호화, 계정 생성 = 사용자 이름+비밀번호, 삭제 URL 위와 같음.
 - 스토어 등록정보: 글은 `store/listing.md`, 업로드용 폴더는 `python tools/play_listing_folder.py`로 만든 `store/play/`를 `Game-Management/play/store_listing.py`로 올린다(아이콘 512, 대표 이미지 1024x500, 휴대폰 스크린샷 1080x1920 8장, 언어별). 연락처 raviok0623@gmail.com, 웹사이트 https://purrtectors.chikinx1.workers.dev/
-- 트랙: 내부 테스트(목록 `Raviok 운영자`)와 비공개 테스트 Alpha(178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com). 두 트랙 모두 15.19.0 코드 177(2027-01-01).
+- 트랙: 내부 테스트(목록 `Raviok 운영자`)와 비공개 테스트 Alpha(178개 국가, 목록 `Doply Test`·`Raviok 운영자`, 의견 raviok0623@gmail.com). 두 트랙 모두 15.20.0 코드 178(2027-01-01).
 - 업로드: `python F:/NKW/App/Game-Management/play/upload.py purrtectors <aab> "<버전 (코드)>" <한국어 노트> <영어 노트>`가 내부+비공개에 함께 올린다. 상태는 `play/status.py purrtectors`.
 - 올리기 전 확인: `android`에서 `gradlew :app:packageReleaseUniversalApk`로 AAB에서 통합 APK를 뽑아 에뮬레이터에 설치하고, 첫 실행·전투·귀환을 본다(R8 오류는 다른 시험에서 안 보인다).
 - 정식 출시 신청 답안: `docs/PRODUCTION_APPLICATION.md`. 신청은 2027-01-03 04시 이후에 가능하다.

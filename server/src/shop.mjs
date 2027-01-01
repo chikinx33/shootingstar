@@ -9,6 +9,9 @@ const fail=(status,message)=>{throw new CommerceError(status,message);};
 
 // The store switches: a shop that is off here is not laid out in the app.
 export const appleShopEnabled=env=>env.APPLE_SHOP_ENABLED==='true';
+// Apps before this build gave random boxes for money: the shop stays shut in them.
+export const SHOP_BUILD=178;
+export const shopOpenFor=(env,build)=>Number(build)>=SHOP_BUILD?shopState(env):{google:false,apple:false};
 export const shopState=env=>({google:shopEnabled(env),apple:appleShopEnabled(env)});
 export const shopEnabled=env=>env.SHOP_ENABLED==='true'&&env.PLAY_PACKAGE===SHOP_PACKAGE&&!!env.PLAY_SERVICE_ACCOUNT;
 
