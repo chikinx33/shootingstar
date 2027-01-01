@@ -64,6 +64,17 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="$TEAM_ID"
+      # What each SDK in this build says it collects: the source for the App Privacy answers.
+      - name: Print the SDK privacy manifests
+        run: |
+          cd "$RUNNER_TEMP/Runner.xcarchive/Products/Applications/Runner.app"
+          find . -name PrivacyInfo.xcprivacy | sort | while read -r FILE; do
+            echo "== $FILE"
+            plutil -extract NSPrivacyTracking raw "$FILE" 2>/dev/null || true
+            plutil -extract NSPrivacyCollectedDataTypes json -o - "$FILE" 2>/dev/null || true
+            echo
+          done
+          test -f GoogleService-Info.plist && echo "statistics settings: in the app" || echo "statistics settings: missing"
       # Apple rejects ad hoc signatures left on prebuilt Google frameworks (ITMS-90035).
       - name: Drop the ad hoc signatures
         run: |

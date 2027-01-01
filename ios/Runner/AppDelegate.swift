@@ -1,3 +1,4 @@
+import AppTrackingTransparency
 import Flutter
 import UIKit
 
@@ -12,5 +13,18 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShootingstarTracking")
+    else { return }
+    FlutterMethodChannel(name: "shootingstar/tracking", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        if call.method == "askTracking" {
+          // 0: not determined (lib/services/tracking.dart asks again).
+          ATTrackingManager.requestTrackingAuthorization { status in
+            DispatchQueue.main.async { result(Int(status.rawValue)) }
+          }
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
   }
 }

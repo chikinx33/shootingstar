@@ -9,6 +9,7 @@ import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 
 import 'commerce_config.dart';
 import 'commerce_platform.dart';
+import 'tracking.dart';
 
 CommercePlatform createCommercePlatform() => _StoreCommerce();
 
@@ -197,12 +198,13 @@ class _StoreCommerce implements CommercePlatform {
         if (!consent.isCompleted) consent.complete(false);
       },
     );
-    if (!await consent.future.timeout(
+    final answered = await consent.future.timeout(
       const Duration(seconds: 90),
       onTimeout: () => false,
-    )) {
-      return false;
-    }
+    );
+    // iPhone only, and also when Google's consent step failed.
+    await askTracking();
+    if (!answered) return false;
     _privacyRequired =
         await ConsentInformation.instance
             .getPrivacyOptionsRequirementStatus() ==

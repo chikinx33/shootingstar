@@ -14,6 +14,7 @@ import 'package:shootingstar/services/commerce_controller.dart';
 import 'package:shootingstar/services/commerce_platform.dart';
 import 'package:shootingstar/services/commerce_platform_stub.dart' as web;
 import 'package:shootingstar/services/telemetry.dart';
+import 'package:shootingstar/services/tracking.dart';
 import 'package:shootingstar/ui/supporter_screen.dart';
 
 import 'ui_actions.dart';
@@ -129,6 +130,23 @@ Future<void> flush() async {
 }
 
 void main() {
+  test(
+    'the tracking question is iPhone only and repeats until answered',
+    () async {
+      var asked = 0;
+      Future<int?> ask() async => ++asked < 2 ? 0 : 2;
+      await askTracking(ask: ask, settle: Duration.zero);
+      expect(asked, 0);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await askTracking(ask: ask, settle: Duration.zero);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+      expect(asked, 2);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   Future<(Profile, FixtureApi, FixturePlatform, CommerceController)>

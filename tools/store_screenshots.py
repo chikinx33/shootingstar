@@ -3,6 +3,7 @@ screens by test/dot_gallery_test.dart.
 
     python tools/store_screenshots.py [ko|en]          # Google Play, 1080x1920
     python tools/store_screenshots.py --ios [ko|en]    # App Store, 1320x2868 and 1206x2622
+    python tools/store_screenshots.py --counter        # the shop, for the review of the App Store goods
 """
 import os
 import pathlib
@@ -19,20 +20,21 @@ PICK = ('day', 'deal', 'robot', 'road', 'night', 'lobby1', 'gear', 'giant2')
 IPHONES = {'large': (440, 956), 'medium': (402, 874)}
 
 
-def shots(lang: str, phone: str = '') -> None:
+def shots(lang: str, phone: str = '', pick: tuple = PICK) -> None:
     raw = ROOT / '.local/store_shots' / (phone + lang)
     raw.mkdir(parents=True, exist_ok=True)
     tmp = str(ROOT / '.local/tmp')
     env = os.environ | {
-        'PIXEL_LANG': lang, 'PIXEL_TALL': '640', 'PIXEL_SHOTS': str(raw),
-        'PIXEL_ONLY': ','.join('lobby' if n.startswith('lobby') else n for n in PICK),
+        'PIXEL_LANG': lang, 'PIXEL_TALL': '640', 'PIXEL_BARS': '0,0', 'PIXEL_SHOTS': str(raw),
+        'PIXEL_ONLY': ','.join('lobby' if n.startswith('lobby') else n for n in pick),
         'TEMP': tmp, 'TMP': tmp, 'PUB_CACHE': str(ROOT / '.pub-cache'),
     }
     if phone:
         env['PIXEL_WIDE'], env['PIXEL_TALL'] = map(str, IPHONES[phone])
     subprocess.run([shutil.which('flutter'), '--no-version-check', 'test', '--no-pub',
                     'test/dot_gallery_test.dart'], cwd=ROOT, env=env, check=True)
-    keep(lang, phone)
+    if pick is PICK:
+        keep(lang, phone)
 
 
 def keep(lang: str, phone: str = '') -> None:
@@ -48,6 +50,10 @@ def keep(lang: str, phone: str = '') -> None:
 
 
 if __name__ == '__main__':
+    if '--counter' in sys.argv:
+        shots('en', 'large', ('counter',))
+        shutil.copy(ROOT / '.local/store_shots/largeen/ui-counter.png', ROOT / 'store/ios/iap_shop_en.png')
+        sys.exit()
     ios = '--ios' in sys.argv
     for code in [a for a in sys.argv[1:] if a != '--ios'] or ('ko', 'en'):
         for size in IPHONES if ios else ('',):
