@@ -2,6 +2,8 @@
 
 App Store Connect의 「앱이 수집하는 개인정보」에 그대로 옮겨 적는 표다. SDK를 올리면 깃허브 iOS 빌드의 "Print the SDK privacy manifests" 단계에 나오는 신고서와 다시 맞춘다. 개인정보처리방침(`release/pages/privacy.html`)과 어긋나면 안 된다.
 
+기준: 빌드 15.20.3(181), 깃허브 빌드 기록 run 53141923896의 SDK 신고서와 맞춰 봄.
+
 데이터를 수집하나요: **예**
 
 | 데이터 유형 | 목적 | 사용자와 연결 | 추적 | 근거 |
