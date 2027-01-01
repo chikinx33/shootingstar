@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -15,6 +16,7 @@ import 'package:shootingstar/game/engine.dart';
 import 'package:shootingstar/main.dart';
 import 'package:shootingstar/l10n/app_language.dart';
 import 'package:shootingstar/ui/account_screen.dart';
+import 'package:shootingstar/ui/arcade_home_widgets.dart';
 import 'package:shootingstar/ui/battle.dart';
 import 'package:shootingstar/ui/campaign_selector.dart';
 import 'package:shootingstar/ui/snack_truck.dart';
@@ -62,12 +64,21 @@ void main() {
   // another phone: PIXEL_TALL=639
   final tall = double.parse(Platform.environment['PIXEL_TALL'] ?? '780');
   final wide = double.parse(Platform.environment['PIXEL_WIDE'] ?? '360');
+  // the phone's own bars, above and below: a clock and three buttons
+  final bars = [
+    for (final v in (Platform.environment['PIXEL_BARS'] ?? '32,48').split(','))
+      double.parse(v),
+  ];
 
   testWidgets('screens, popups and the battle lie on whole dots', (
     tester,
   ) async {
     tester.view.physicalSize = Size(wide * 3, tall * 3);
     tester.view.devicePixelRatio = 3;
+    tester.view.padding = tester.view.viewPadding = FakeViewPadding(
+      top: bars[0] * 3,
+      bottom: bars[1] * 3,
+    );
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     if (Platform.environment['PIXEL_LANG'] case final code?) {
@@ -125,15 +136,64 @@ void main() {
       }
     }
 
-    final squeezed = <String>[], crooked = <String>{};
+    final squeezed = <String>[], crooked = <String>{}, covered = <String>{};
+
+    /// Buttons and words that lie under the phone's own bars.
+    void underBars(String name) {
+      final clear = Rect.fromLTRB(0, bars[0], wide, tall - bars[1]);
+      void look(Finder finder, String Function(Widget) what) {
+        for (final e in finder.evaluate()) {
+          final box = e.renderObject;
+          if (box is! RenderBox || !box.hasSize || box.size.isEmpty) continue;
+          var at = Offset.zero & box.size;
+          // what a list has scrolled away is not on the screen
+          for (RenderObject o = box; o.parent is! RenderView; o = o.parent!) {
+            final up = o.parent!, turn = Matrix4.identity();
+            final clip = up.describeApproximatePaintClip(o);
+            up.applyPaintTransform(o, turn);
+            at = MatrixUtils.transformRect(turn, at);
+            if (clip != null) at = at.intersect(clip);
+            if (at.isEmpty) break;
+          }
+          // a whole-screen touch area is no button
+          if (at.isEmpty ||
+              at.height > tall * .5 ||
+              !at.overlaps(Offset.zero & Size(wide, tall))) {
+            continue;
+          }
+          final low = at.bottom - clear.bottom, high = clear.top - at.top;
+          if (low > 1 || high > 1) {
+            covered.add(
+              '$name ${what(e.widget)} '
+              '${low > 1 ? '아래 ${low.round()}' : '위 ${high.round()}'}',
+            );
+          }
+        }
+      }
+
+      look(
+        find.byWidgetPredicate(
+          (w) =>
+              w is GestureDetector && w.onTap != null ||
+              w is InkResponse && w.onTap != null,
+        ),
+        (w) => '버튼 ${w.key ?? w.runtimeType}',
+      );
+      look(
+        find.byType(RichText),
+        (w) => '글자 "${(w as RichText).text.toPlainText()}"',
+      );
+    }
+
     Future<void> shot(String name) async {
+      underBars(name);
       await tester.runAsync(() async {
         final box = tester.firstRenderObject<RenderRepaintBoundary>(
           find.byKey(const Key('shot')),
         );
         final image = await box.toImage(pixelRatio: 3);
         // other widths stretch the dots to fill the phone
-        if (wide == 360) {
+        if (wide == 360 && tall - bars[0] - bars[1] >= 639) {
           expect(await smoothDots(image, 4), 0, reason: name);
         }
         if (shots != null) {
@@ -164,6 +224,21 @@ void main() {
     await settle();
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
     bool wanted(String name) => only == null || only.contains(name);
+    // a tab of the lobby: its own bar below, the currencies above
+    Widget tab(Widget child, {bool header = false}) => Column(
+      children: [
+        if (header) SizedBox(height: bars[0] + 56),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: nav.context,
+            removeTop: header,
+            removeBottom: true,
+            child: child,
+          ),
+        ),
+        FlightNavigation(selected: 0, onSelect: (_) {}),
+      ],
+    );
     Future<void> page(String name, Widget Function() build) async {
       if (!wanted(name)) return;
       nav.push(
@@ -198,10 +273,24 @@ void main() {
       await tester.tap(find.text(tr('동네')).last);
       await settle(3);
     }
-    await page('houses', () => CampaignSelector(profile: p));
+    if (wanted('houses')) {
+      // as the lobby opens it
+      unawaited(
+        showModalBottomSheet<void>(
+          context: nav.context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (_) => CampaignSelector(profile: p),
+        ),
+      );
+      await settle();
+      await shot('houses');
+      nav.pop();
+      await settle(2);
+    }
     await page('gear', () => HangarPage(profile: p));
-    await page('tower', () => CatTowerScreen(profile: p));
-    await page('box', () => SnackTruck(profile: p));
+    await page('tower', () => tab(CatTowerScreen(profile: p), header: true));
+    await page('box', () => tab(SnackTruck(profile: p)));
     await page(
       'box-open',
       () => PartBoxShow(
@@ -228,7 +317,7 @@ void main() {
       p.nest.rescued.setAll(0, rescued);
       p.deployedChicks = [...aboard];
       p.selectStage(0, night: n == 2);
-      await page('chicks$n', () => ChickRoom(profile: p));
+      await page('chicks$n', () => tab(ChickRoom(profile: p)));
     }
     await page('hangar', () => ShipHangar(profile: p));
     await page('nap', () => NapSheet(profile: p));
@@ -390,10 +479,10 @@ void main() {
     p.nest.rescued.setAll(0, const [4, 2, 1, 7, 1, 1, 0, 0, 0]);
     p.deployedChicks = [0, 3];
     p.selectStage(0, night: false);
-    await tapped('chick-note', () => ChickRoom(profile: p), [
+    await tapped('chick-note', () => tab(ChickRoom(profile: p)), [
       find.byKey(const Key('chick-poster')),
     ]);
-    await tapped('chick-called', () => ChickRoom(profile: p), [
+    await tapped('chick-called', () => tab(ChickRoom(profile: p)), [
       find.byKey(const ValueKey('chick-5')),
     ]);
     for (final ware in const [
@@ -404,7 +493,7 @@ void main() {
       'monthly',
       'adPass',
     ]) {
-      await tapped('truck-$ware', () => SnackTruck(profile: p), [
+      await tapped('truck-$ware', () => tab(SnackTruck(profile: p)), [
         find.byKey(ValueKey('ware-$ware')),
       ]);
     }
@@ -416,7 +505,7 @@ void main() {
         await store.initialize();
         await flush();
       });
-      await tapped('counter', () => SnackTruck(profile: p), [
+      await tapped('counter', () => tab(SnackTruck(profile: p)), [
         find.byKey(const ValueKey('ware-starter')),
       ]);
       p.commerce = null;
@@ -435,9 +524,11 @@ void main() {
     await tapped('power', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-power')),
     ]);
-    await tapped('tower-all', () => CatTowerScreen(profile: p), [
-      find.byKey(const Key('tower-sign')),
-    ]);
+    await tapped(
+      'tower-all',
+      () => tab(CatTowerScreen(profile: p), header: true),
+      [find.byKey(const Key('tower-sign'))],
+    );
     await tapped('weapon-popup', () => HangarPage(profile: p), [
       find.byKey(const Key('hangar-slot-W1')),
       find.byKey(const Key('hangar-side')),
@@ -683,7 +774,10 @@ void main() {
     // ignore: avoid_print
     print('좁은 글자: ${squeezed.join(' / ')}');
     // ignore: avoid_print
+    print('바 밑에 깔림:\n${covered.join('\n')}');
+    // ignore: avoid_print
     print('어긋난 글자: ${crooked.join(' / ')}');
+    expect(covered, isEmpty, reason: "under the phone's own bars");
     expect(crooked, isEmpty, reason: 'letters off the dot grid');
     final errors = <Object>[];
     for (Object? e; (e = tester.takeException()) != null;) {

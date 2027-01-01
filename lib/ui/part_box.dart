@@ -145,7 +145,8 @@ class _PartBoxShowState extends State<PartBoxShow>
         onTap: _tap,
         child: LayoutBuilder(
           builder: (context, box) {
-            final grid = _Grid(box.biggest, stacks.length);
+            final bar = MediaQuery.paddingOf(context).bottom;
+            final grid = _Grid(box.biggest, stacks.length, bar);
             return AnimatedBuilder(
               animation: _show,
               builder: (context, _) => Stack(
@@ -187,7 +188,7 @@ class _PartBoxShowState extends State<PartBoxShow>
                     Positioned(
                       left: 70,
                       right: 70,
-                      bottom: 24,
+                      bottom: 24 + bar,
                       height: 60,
                       child: CheeseButton(
                         key: const Key('part-box-done'),
@@ -208,10 +209,12 @@ class _PartBoxShowState extends State<PartBoxShow>
 
 /// Where the parts land, in picture dots.
 class _Grid {
-  _Grid(Size size, this.count)
+  /// [bar] is the phone's own strip at the foot; only the dark runs under it.
+  _Grid(Size size, this.count, double bar)
     : w = size.width / Dots.cell,
-      h = size.height / Dots.cell;
-  final double w, h;
+      h = size.height / Dots.cell,
+      clear = (size.height - bar) / Dots.cell;
+  final double w, h, clear;
   final int count;
 
   bool get big => count <= 3;
@@ -220,8 +223,9 @@ class _Grid {
   int get columns => big ? math.min(3, count) : 5;
   int get rows => (count / columns).ceil();
   double get step => big ? 40 : 25;
-  double get top => (h * .4 - rows * step / 2).roundToDouble();
-  Offset get box => Offset((w / 2).roundToDouble(), (h * .72).roundToDouble());
+  double get top => (clear * .4 - rows * step / 2).roundToDouble();
+  Offset get box =>
+      Offset((w / 2).roundToDouble(), (clear * .72).roundToDouble());
 
   Offset at(int i) {
     final row = i ~/ columns;

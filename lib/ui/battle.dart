@@ -37,6 +37,7 @@ import 'dot_hud.dart';
 import '../art/hangar_art.dart';
 import '../art/town_art.dart';
 import '../art/dot_screen.dart';
+import '../art/pixel_stage.dart';
 import 'boss_intro_card.dart';
 import 'launch_assembly.dart';
 import 'ultimate_banner.dart';
@@ -730,298 +731,316 @@ class _BattleScreenState extends State<BattleScreen>
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    LayoutBuilder(
-                      builder: (context, bounds) {
-                        game.viewportHeight =
-                            bounds.maxHeight * 420 / bounds.maxWidth;
-                        return ClipRect(
-                          key: const Key('battle-playing-viewport'),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Listener(
-                                key: const Key('battle-touch-field'),
-                                onPointerDown: (e) {
-                                  if (controlsLocked || _pointer != null) {
-                                    return;
-                                  }
-                                  _focus.requestFocus();
-                                  _pointer = e.pointer;
-                                  final back = !_waiting;
-                                  _waiting = false;
-                                  if (_followTouch) {
-                                    _follow(
-                                      e.localPosition,
-                                      bounds.maxWidth,
-                                      e.kind,
-                                    );
-                                    if (back) {
-                                      game.pounceTo(
-                                        game.steerTarget!,
-                                        touched:
-                                            game.camera +
-                                            e.localPosition *
-                                                (420 / bounds.maxWidth),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: _phoneBar,
+                      child: CustomPaint(
+                        painter: EavesPainter(
+                          night: game.nightStage,
+                          pan: game.camera.dx - game.screenOrigin.dx,
+                        ),
+                      ),
+                    ),
+                    // the street ends above the phone's own strip: nothing to
+                    // guard or to touch lies under it
+                    Padding(
+                      padding: EdgeInsets.only(bottom: _phoneBar),
+                      child: LayoutBuilder(
+                        builder: (context, bounds) {
+                          game.viewportHeight =
+                              bounds.maxHeight * 420 / bounds.maxWidth;
+                          return ClipRect(
+                            key: const Key('battle-playing-viewport'),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Listener(
+                                  key: const Key('battle-touch-field'),
+                                  onPointerDown: (e) {
+                                    if (controlsLocked || _pointer != null) {
+                                      return;
+                                    }
+                                    _focus.requestFocus();
+                                    _pointer = e.pointer;
+                                    final back = !_waiting;
+                                    _waiting = false;
+                                    if (_followTouch) {
+                                      _follow(
+                                        e.localPosition,
+                                        bounds.maxWidth,
+                                        e.kind,
                                       );
+                                      if (back) {
+                                        game.pounceTo(
+                                          game.steerTarget!,
+                                          touched:
+                                              game.camera +
+                                              e.localPosition *
+                                                  (420 / bounds.maxWidth),
+                                        );
+                                      }
+                                      return;
                                     }
-                                    return;
-                                  }
-                                  if (_dragSteer) {
-                                    _tapAt = _wall;
-                                    _tapFrom = back ? e.localPosition : null;
-                                    _dragFinger = e.localPosition;
-                                    _dragCat = game.position;
-                                    game.steerTarget = game.position;
-                                    _stick = e.localPosition;
-                                    return;
-                                  }
-                                  _anchor = e.localPosition;
-                                  _stick = _anchor;
-                                },
-                                onPointerMove: (e) {
-                                  if (controlsLocked || e.pointer != _pointer) {
-                                    return;
-                                  }
-                                  if (_followTouch) {
-                                    _follow(
-                                      e.localPosition,
-                                      bounds.maxWidth,
-                                      e.kind,
+                                    if (_dragSteer) {
+                                      _tapAt = _wall;
+                                      _tapFrom = back ? e.localPosition : null;
+                                      _dragFinger = e.localPosition;
+                                      _dragCat = game.position;
+                                      game.steerTarget = game.position;
+                                      _stick = e.localPosition;
+                                      return;
+                                    }
+                                    _anchor = e.localPosition;
+                                    _stick = _anchor;
+                                  },
+                                  onPointerMove: (e) {
+                                    if (controlsLocked ||
+                                        e.pointer != _pointer) {
+                                      return;
+                                    }
+                                    if (_followTouch) {
+                                      _follow(
+                                        e.localPosition,
+                                        bounds.maxWidth,
+                                        e.kind,
+                                      );
+                                      return;
+                                    }
+                                    if (_dragSteer) {
+                                      _drag(e.localPosition, bounds.maxWidth);
+                                      return;
+                                    }
+                                    if (_anchor == null) return;
+                                    // Keep the captured drag alive at the edge.
+                                    // Clearing it here abruptly switched flight to 5% time.
+                                    final local = Offset(
+                                      e.localPosition.dx.clamp(
+                                        0.0,
+                                        bounds.maxWidth,
+                                      ),
+                                      e.localPosition.dy.clamp(
+                                        0.0,
+                                        bounds.maxHeight,
+                                      ),
                                     );
-                                    return;
-                                  }
-                                  if (_dragSteer) {
-                                    _drag(e.localPosition, bounds.maxWidth);
-                                    return;
-                                  }
-                                  if (_anchor == null) return;
-                                  // Keep the captured drag alive at the edge.
-                                  // Clearing it here abruptly switched flight to 5% time.
-                                  final local = Offset(
-                                    e.localPosition.dx.clamp(
-                                      0.0,
-                                      bounds.maxWidth,
-                                    ),
-                                    e.localPosition.dy.clamp(
-                                      0.0,
-                                      bounds.maxHeight,
-                                    ),
-                                  );
-                                  final steering = p.controls.steer(
-                                    _anchor!,
-                                    local,
-                                  );
-                                  _anchor = steering.anchor;
-                                  _stick = local;
-                                  game.input = steering.input;
-                                },
-                                onPointerUp: (e) {
-                                  if (e.pointer == _pointer) {
-                                    _lift(e.localPosition, bounds.maxWidth);
-                                  }
-                                },
-                                onPointerCancel: (e) {
-                                  if (e.pointer == _pointer) {
-                                    _clearInput();
-                                    _waiting = false;
-                                  }
-                                },
-                                child: MouseRegion(
-                                  onExit: (_) {
-                                    if (_pointer == null) return;
-                                    _clearInput();
-                                    _waiting = false;
+                                    final steering = p.controls.steer(
+                                      _anchor!,
+                                      local,
+                                    );
+                                    _anchor = steering.anchor;
+                                    _stick = local;
+                                    game.input = steering.input;
                                   },
-                                  child: Semantics(
-                                    label: tr('전투 영역'),
-                                    container: true,
-                                    child: RepaintBoundary(
-                                      child: CustomPaint(
-                                        painter: BattlePainter(
-                                          game,
-                                          reducedEffects: p.reducedEffects,
-                                          hideHero: _intro,
-                                          mirrored: p.controls.leftActions,
-                                          showHitCore:
-                                              _pointer != null ||
-                                              _keys.isNotEmpty,
-                                        ),
-                                        size: Size.infinite,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (!widget.presentationAutoplay)
-                                BossIntroCard(
-                                  world: game.worldIndex,
-                                  arrival: game.bossArrivals,
-                                  name: game.giantHunt ? '대왕 세탁기' : null,
-                                ),
-                              if (!widget.presentationAutoplay)
-                                VacuumKingTransmission(
-                                  defeat: game.bossDefeats,
-                                ),
-                              if (game.ultimateShow > 0)
-                                UltimateBanner(
-                                  name: game.ultimateBanner,
-                                  over: '융합!',
-                                  t: game.ultimateShow / 1.6,
-                                ),
-                              if (game.titanScene case final s?
-                                  when s.age >= s.eyes && s.age < s.leap)
-                                UltimateBanner(
-                                  name: game.ultimateName,
-                                  over: '대합체!',
-                                  t: 1 - (s.age - s.eyes) / (s.leap - s.eyes),
-                                  at: .94,
-                                  band: true,
-                                ),
-                              if (_intro)
-                                SortieIntro(
-                                  key: ValueKey('launch-$_runId'),
-                                  hull: game.shipIndex,
-                                  hidden: ShipSpriteArt.hiddenFor(
-                                    game.moduleLoadout,
-                                  ),
-                                  shed: game.assembleInFlight
-                                      ? InFlightAssembly.allLayers
-                                      : const {},
-                                  look: ShipSpriteArt.look,
-                                  target: game.position - game.camera,
-                                  stage: game.stageIndex,
-                                  night: game.nightStage,
-                                  onCue: sound.play,
-                                  onDone: () {
-                                    if (mounted) {
-                                      setState(() => _intro = false);
+                                  onPointerUp: (e) {
+                                    if (e.pointer == _pointer) {
+                                      _lift(e.localPosition, bounds.maxWidth);
                                     }
                                   },
-                                ),
-                              Positioned.fill(
-                                child: ForkSigns(
-                                  game: game,
-                                  size: bounds.biggest,
-                                ),
-                              ),
-                              // over the sortie too: the pause sign is always there
-                              Positioned(
-                                top: MediaQuery.paddingOf(context).top,
-                                left: 0,
-                                right: 0,
-                                child: _hud(),
-                              ),
-                              if (game.resolvingBoss)
-                                IgnorePointer(
-                                  child: Center(
-                                    child: Opacity(
-                                      opacity:
-                                          game.bossResolution!.time <
-                                              BossResolution.clearAt
-                                          ? 0
-                                          : ((game.bossResolution!.time -
-                                                        BossResolution
-                                                            .clearAt) *
-                                                    4)
-                                                .clamp(0.0, 1.0),
-                                      child: SkyTitle(
-                                        game.bossResolution!.message,
-                                        key: const Key('boss-clear-banner'),
-                                        color: Kraft.cheeseLit,
+                                  onPointerCancel: (e) {
+                                    if (e.pointer == _pointer) {
+                                      _clearInput();
+                                      _waiting = false;
+                                    }
+                                  },
+                                  child: MouseRegion(
+                                    onExit: (_) {
+                                      if (_pointer == null) return;
+                                      _clearInput();
+                                      _waiting = false;
+                                    },
+                                    child: Semantics(
+                                      label: tr('전투 영역'),
+                                      container: true,
+                                      child: RepaintBoundary(
+                                        child: CustomPaint(
+                                          painter: BattlePainter(
+                                            game,
+                                            reducedEffects: p.reducedEffects,
+                                            hideHero: _intro,
+                                            mirrored: p.controls.leftActions,
+                                            showHitCore:
+                                                _pointer != null ||
+                                                _keys.isNotEmpty,
+                                          ),
+                                          size: Size.infinite,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              if (_anchor != null && !controlsLocked)
-                                Positioned(
-                                  left: _anchor!.dx - 44,
-                                  top: _anchor!.dy - 44,
-                                  child: IgnorePointer(
-                                    child: const DotRing(88),
+                                if (!widget.presentationAutoplay)
+                                  BossIntroCard(
+                                    world: game.worldIndex,
+                                    arrival: game.bossArrivals,
+                                    name: game.giantHunt ? '대왕 세탁기' : null,
+                                  ),
+                                if (!widget.presentationAutoplay)
+                                  VacuumKingTransmission(
+                                    defeat: game.bossDefeats,
+                                  ),
+                                if (game.ultimateShow > 0)
+                                  UltimateBanner(
+                                    name: game.ultimateBanner,
+                                    over: '융합!',
+                                    t: game.ultimateShow / 1.6,
+                                  ),
+                                if (game.titanScene case final s?
+                                    when s.age >= s.eyes && s.age < s.leap)
+                                  UltimateBanner(
+                                    name: game.ultimateName,
+                                    over: '대합체!',
+                                    t: 1 - (s.age - s.eyes) / (s.leap - s.eyes),
+                                    at: .94,
+                                    band: true,
+                                  ),
+                                if (_intro)
+                                  SortieIntro(
+                                    key: ValueKey('launch-$_runId'),
+                                    hull: game.shipIndex,
+                                    hidden: ShipSpriteArt.hiddenFor(
+                                      game.moduleLoadout,
+                                    ),
+                                    shed: game.assembleInFlight
+                                        ? InFlightAssembly.allLayers
+                                        : const {},
+                                    look: ShipSpriteArt.look,
+                                    target: game.position - game.camera,
+                                    stage: game.stageIndex,
+                                    night: game.nightStage,
+                                    onCue: sound.play,
+                                    onDone: () {
+                                      if (mounted) {
+                                        setState(() => _intro = false);
+                                      }
+                                    },
+                                  ),
+                                Positioned.fill(
+                                  child: ForkSigns(
+                                    game: game,
+                                    size: bounds.biggest,
                                   ),
                                 ),
-                              if (_stick != null && !controlsLocked)
+                                // over the sortie too: the pause sign is always there
                                 Positioned(
-                                  left: _stick!.dx - 15,
-                                  top: _stick!.dy - 15,
-                                  child: IgnorePointer(
-                                    child: const DotRing(30),
-                                  ),
+                                  top: MediaQuery.paddingOf(context).top,
+                                  left: 0,
+                                  right: 0,
+                                  child: _hud(),
                                 ),
-                              if (!widget.presentationAutoplay &&
-                                  !controlsLocked &&
-                                  game.fork == null &&
-                                  game.titanScene == null &&
-                                  game.hasCommonUltimate)
-                                // v12.16: small, beside the craft;
-                                // faint while charging, vivid when full
-                                Positioned(
-                                  left:
-                                      ((game.position - game.camera).dx *
-                                                  bounds.maxWidth /
-                                                  420 +
-                                              // clear of the craft, or of
-                                              // the robot's elbows
-                                              (game.titanUp ? 56 : 0) *
-                                                  (p.controls.leftActions
-                                                      ? -1
-                                                      : 1) +
-                                              (p.controls.leftActions
-                                                  ? -92
-                                                  : 44))
-                                          .clamp(0.0, bounds.maxWidth - 48),
-                                  top:
-                                      ((game.position - game.camera).dy *
-                                                  bounds.maxWidth /
-                                                  420 -
-                                              24)
-                                          .clamp(0.0, bounds.maxHeight - 48),
-                                  child: PawButton(
-                                    key: const Key('common-ultimate'),
-                                    time: _wall,
-                                    charge: game.titanUp
-                                        ? game.titanLeft * 100
-                                        : game.ultimateCharge,
-                                    fed: game.chargeFlash > 0,
-                                    ready: game.ultimateReady,
-                                    firing: game.ultimateRemaining > 0,
-                                    onPressed: !game.ultimateReady
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              game.activateCommonUltimate();
-                                              // the robot waits for the thumb
-                                              _clearInput();
-                                            });
-                                            _focus.requestFocus();
-                                          },
+                                if (game.resolvingBoss)
+                                  IgnorePointer(
+                                    child: Center(
+                                      child: Opacity(
+                                        opacity:
+                                            game.bossResolution!.time <
+                                                BossResolution.clearAt
+                                            ? 0
+                                            : ((game.bossResolution!.time -
+                                                          BossResolution
+                                                              .clearAt) *
+                                                      4)
+                                                  .clamp(0.0, 1.0),
+                                        child: SkyTitle(
+                                          game.bossResolution!.message,
+                                          key: const Key('boss-clear-banner'),
+                                          color: Kraft.cheeseLit,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              if (!controlsLocked && game.pilotHasActive)
-                                Positioned(
-                                  right: p.controls.leftActions ? null : 12,
-                                  left: p.controls.leftActions ? 12 : null,
-                                  bottom: 64,
-                                  width: 128,
-                                  child: KraftButton(
-                                    label: game.pilotAbilityCooldown > 0
-                                        ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
-                                        : game.pilotAbilityLabel,
-                                    onPressed: game.pilotAbilityCooldown > 0
-                                        ? null
-                                        : () {
-                                            setState(() {
-                                              game.activatePilotAbility();
-                                              _clearInput();
-                                            });
-                                            _focus.requestFocus();
-                                          },
+                                if (_anchor != null && !controlsLocked)
+                                  Positioned(
+                                    left: _anchor!.dx - 44,
+                                    top: _anchor!.dy - 44,
+                                    child: IgnorePointer(
+                                      child: const DotRing(88),
+                                    ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        );
-                      },
+                                if (_stick != null && !controlsLocked)
+                                  Positioned(
+                                    left: _stick!.dx - 15,
+                                    top: _stick!.dy - 15,
+                                    child: IgnorePointer(
+                                      child: const DotRing(30),
+                                    ),
+                                  ),
+                                if (!widget.presentationAutoplay &&
+                                    !controlsLocked &&
+                                    game.fork == null &&
+                                    game.titanScene == null &&
+                                    game.hasCommonUltimate)
+                                  // v12.16: small, beside the craft;
+                                  // faint while charging, vivid when full
+                                  Positioned(
+                                    left:
+                                        ((game.position - game.camera).dx *
+                                                    bounds.maxWidth /
+                                                    420 +
+                                                // clear of the craft, or of
+                                                // the robot's elbows
+                                                (game.titanUp ? 56 : 0) *
+                                                    (p.controls.leftActions
+                                                        ? -1
+                                                        : 1) +
+                                                (p.controls.leftActions
+                                                    ? -92
+                                                    : 44))
+                                            .clamp(0.0, bounds.maxWidth - 48),
+                                    top:
+                                        ((game.position - game.camera).dy *
+                                                    bounds.maxWidth /
+                                                    420 -
+                                                24)
+                                            .clamp(0.0, bounds.maxHeight - 48),
+                                    child: PawButton(
+                                      key: const Key('common-ultimate'),
+                                      time: _wall,
+                                      charge: game.titanUp
+                                          ? game.titanLeft * 100
+                                          : game.ultimateCharge,
+                                      fed: game.chargeFlash > 0,
+                                      ready: game.ultimateReady,
+                                      firing: game.ultimateRemaining > 0,
+                                      onPressed: !game.ultimateReady
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                game.activateCommonUltimate();
+                                                // the robot waits for the thumb
+                                                _clearInput();
+                                              });
+                                              _focus.requestFocus();
+                                            },
+                                    ),
+                                  ),
+                                if (!controlsLocked && game.pilotHasActive)
+                                  Positioned(
+                                    right: p.controls.leftActions ? null : 12,
+                                    left: p.controls.leftActions ? 12 : null,
+                                    bottom: 64,
+                                    width: 128,
+                                    child: KraftButton(
+                                      label: game.pilotAbilityCooldown > 0
+                                          ? '고유 ${game.pilotAbilityCooldown.ceil()}초'
+                                          : game.pilotAbilityLabel,
+                                      onPressed: game.pilotAbilityCooldown > 0
+                                          ? null
+                                          : () {
+                                              setState(() {
+                                                game.activatePilotAbility();
+                                                _clearInput();
+                                              });
+                                              _focus.requestFocus();
+                                            },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
                     if (game.choices.isNotEmpty &&
                         !game.finished &&
@@ -1068,6 +1087,13 @@ class _BattleScreenState extends State<BattleScreen>
     return game.pickupNotice;
   }
 
+  /// The phone's own strip (gestures or three buttons): the board of a result
+  /// runs under it, its buttons stay above.
+  double get _phoneBar {
+    final bar = MediaQuery.paddingOf(context).bottom;
+    return (bar / Dots.cell).ceilToDouble() * Dots.cell;
+  }
+
   bool get _overlayUp => game.finished || game.choices.isNotEmpty;
 
   /// The dark sheets stop at the safe area; this fills the phone's own strip.
@@ -1075,7 +1101,7 @@ class _BattleScreenState extends State<BattleScreen>
     left: 0,
     right: 0,
     bottom: 0,
-    height: MediaQuery.paddingOf(context).bottom,
+    height: _phoneBar,
     child: ColoredBox(color: ink.withValues(alpha: .94)),
   );
 
@@ -1395,7 +1421,8 @@ class _BattleScreenState extends State<BattleScreen>
     final words = RoundWords.of(book);
     final prize = book.next;
     final gifts = GameReward.of(_roundGift);
-    const foot = 53 * Dots.cell + 16;
+    final bar = _phoneBar;
+    final foot = 53 * Dots.cell + 16 + bar;
     return Semantics(
       container: true,
       label: words.score(score),
@@ -1475,7 +1502,7 @@ class _BattleScreenState extends State<BattleScreen>
             bottom: 0,
             height: Dots.snapCell(foot),
             child: KraftBox(
-              padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+              padding: EdgeInsets.fromLTRB(8, 14, 8, 8 + bar),
               child: Column(
                 children: [
                   SizedBox(
@@ -1558,8 +1585,9 @@ class _BattleScreenState extends State<BattleScreen>
     final counts = !widget.training;
     final offer = _adOfferShown;
     final note = p.saveError ?? _adStatus;
+    final bar = _phoneBar;
     final foot = Dots.snapCell(
-      158 + (offer ? 66.0 : 0) + (note != null ? 24 : 0),
+      158 + bar + (offer ? 66.0 : 0) + (note != null ? 24 : 0),
     );
     final earned = _earned;
     final again = win && counts && !night && StarBook.count(kept) < 3;
@@ -1655,7 +1683,7 @@ class _BattleScreenState extends State<BattleScreen>
             bottom: 0,
             height: foot,
             child: KraftBox(
-              padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+              padding: EdgeInsets.fromLTRB(8, 14, 8, 8 + bar),
               child: Column(
                 children: [
                   SizedBox(
@@ -1888,4 +1916,40 @@ class _RoundAction extends StatelessWidget {
 String _clock(double seconds) {
   final v = seconds.floor();
   return '${(v ~/ 60).toString().padLeft(2, '0')}:${(v % 60).toString().padLeft(2, '0')}';
+}
+
+/// More courses of the roof at the foot of the street, for the strip under
+/// the phone's own bar.
+class EavesPainter extends CustomPainter {
+  const EavesPainter({required this.night, required this.pan});
+  final bool night;
+
+  /// How far the street is pushed aside, in field pixels.
+  final double pan;
+
+  @override
+  void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
+    c.save();
+    c.clipRect(Offset.zero & size);
+    c.drawRect(Offset.zero & size, Paint()..color = Kraft.dark);
+    // the picture is a 4-dot ridge over two courses of 4; each one drawn
+    // hides the ridge of the one below it
+    final rows = (size.height / (8 * Dots.cell)).ceil();
+    for (var i = rows - 1; i >= 0; i--) {
+      PixelStage.sprite(
+        c,
+        night ? 'eaves-night' : 'eaves-day',
+        Offset(
+          size.width / 2 - pan * size.width / 420,
+          (i * 8 - 4 + 6) * Dots.cell,
+        ),
+        scale: 2,
+      );
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(EavesPainter old) => old.night != night || old.pan != pan;
 }

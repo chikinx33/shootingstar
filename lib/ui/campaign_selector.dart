@@ -135,7 +135,13 @@ class CampaignSelector extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              // a bottom sheet runs under the phone's own bar
+              padding: EdgeInsets.fromLTRB(
+                12,
+                12,
+                12,
+                12 + MediaQuery.paddingOf(context).bottom,
+              ),
               child: GameActionButton(
                 label: '선택 완료',
                 icon: Icons.check,

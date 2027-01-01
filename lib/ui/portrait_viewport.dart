@@ -9,10 +9,14 @@ import 'package:flutter/material.dart';
 import 'game_theme.dart';
 
 /// One portrait viewport for every route, dialog and battle. Keyboard insets
-/// never change the viewport width; phones use their full available width.
+/// never change the viewport width; phones use their full available width,
+/// unless their own bars leave less than [shortest] of height for it.
 class PortraitViewport extends StatelessWidget {
   const PortraitViewport({super.key, required this.child});
   final Widget child;
+
+  /// Height to width of the shortest screen the pages are laid out for.
+  static const shortest = 639 / 360;
   @override
   Widget build(BuildContext context) {
     AppLanguage.watch(context);
@@ -22,7 +26,14 @@ class PortraitViewport extends StatelessWidget {
         final fullHeight = bounds.maxHeight;
         final phonePortrait = bounds.maxWidth <= 600;
         final width = phonePortrait
-            ? bounds.maxWidth
+            ? math.min(
+                bounds.maxWidth,
+                // an old 16:9 phone with a three-button bar
+                math.max(
+                  bounds.maxWidth * .8,
+                  (fullHeight - media.viewPadding.vertical) / shortest,
+                ),
+              )
             : math.min(480.0, math.min(bounds.maxWidth, fullHeight * 9 / 19.5));
         final rotate =
             fullHeight < 500 &&

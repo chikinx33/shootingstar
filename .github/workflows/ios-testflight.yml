@@ -32,6 +32,17 @@ jobs:
           test "$(ls assets/audio/*.ogg | wc -l)" -eq "$(ls ios/audio/*.m4a | wc -l)"
           rm assets/audio/*.ogg
           cp ios/audio/*.m4a assets/audio/
+      # Optional: without the secret the app is built with statistics off.
+      - name: Google Analytics settings
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$PLIST_B64" ]; then
+            printf '%s' "$PLIST_B64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            plutil -lint ios/Runner/GoogleService-Info.plist
+          else
+            echo "::warning::GOOGLE_SERVICE_INFO_PLIST_B64 is not set: statistics stay off in this build"
+          fi
       - run: flutter pub get
       - name: Generate the Xcode settings
         run: flutter build ios --release --config-only --no-codesign

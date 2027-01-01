@@ -59,13 +59,16 @@ class UpdateService {
   static bool newerBuild(Object? build) =>
       (int.tryParse('$build') ?? 0) > int.parse(AppVersion.build);
 
-  /// By numbers: 15.9.0 is older than 15.10.0.
+  /// By numbers, every place of them however many there are: 15.9.0 is older
+  /// than 15.10.0, and 15.20.2 than 15.20.2.1. What follows a + is the build.
   @visibleForTesting
   static bool newerVersion(String store, String here) {
-    List<int> parts(String v) =>
-        v.split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    List<int> parts(String v) => [
+      for (final n in RegExp(r'\d+').allMatches(v.split('+').first))
+        int.parse(n[0]!),
+    ];
     final a = parts(store), b = parts(here);
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < a.length || i < b.length; i++) {
       final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
       if (x != y) return x > y;
     }

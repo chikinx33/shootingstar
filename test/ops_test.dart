@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -35,9 +36,7 @@ void main() {
         calls.add((path, jsonDecode(r.body) as Map<String, dynamic>));
         return http.Response.bytes(
           utf8.encode(
-            jsonEncode(
-              path == 'ops/live' ? live : {'ok': true, 'error': 'no'},
-            ),
+            jsonEncode(path == 'ops/live' ? live : {'ok': true, 'error': 'no'}),
           ),
           status,
           headers: {'content-type': 'application/json; charset=utf-8'},
@@ -102,10 +101,28 @@ void main() {
     expect(o.live.notice, isEmpty);
   });
 
+  test('the app knows itself by the version in pubspec.yaml', () {
+    final line = RegExp(
+      r'^version:\s*(\S+)\s*$',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())![1];
+    expect('${AppVersion.name}+${AppVersion.build}', line);
+  });
+
   test('versions compare by number', () {
     expect(UpdateService.newerVersion('15.10.0', '15.9.9'), isTrue);
     expect(UpdateService.newerVersion('15.9.9', '15.10.0'), isFalse);
     expect(UpdateService.newerVersion('15.9.9', '15.9.9'), isFalse);
+    // every place counts, however many there are
+    expect(UpdateService.newerVersion('15.20.3', '15.20.2'), isTrue);
+    expect(UpdateService.newerVersion('15.20.2.1', '15.20.2'), isTrue);
+    expect(UpdateService.newerVersion('15.20.2.10', '15.20.2.9'), isTrue);
+    expect(UpdateService.newerVersion('15.20.2.9', '15.20.2.10'), isFalse);
+    expect(UpdateService.newerVersion('15.20.2', '15.20.2.1'), isFalse);
+    expect(UpdateService.newerVersion('15.20.2', '15.20.2.0'), isFalse);
+    expect(UpdateService.newerVersion('1.0.0.0.2', '1.0.0.0.1'), isTrue);
+    expect(UpdateService.newerVersion('v15.20.3', '15.20.2'), isTrue);
+    expect(UpdateService.newerVersion('15.20.2+181', '15.20.2'), isFalse);
     expect(UpdateService.newerBuild(AppVersion.build), isFalse);
     expect(
       UpdateService.newerBuild('${int.parse(AppVersion.build) + 1}'),
