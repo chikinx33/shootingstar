@@ -28,7 +28,7 @@
 - 앱 아이콘 세트는 `store/ios/AppIcon-1024.png`와 같은 불투명 그림이며 `tools/make_app_icon.py`가 함께 내보낸다.
 - AdMob(2026-12-18): iOS 앱 ID `ca-app-pub-1789414876927818~2005847541`은 `ios/Flutter/Release.xcconfig`의 `SS_ADMOB_APP_ID`에, iOS 보상형 단위 `.../1088672497`은 `lib/services/commerce_config.dart`에 있다. Debug.xcconfig와 디버그 빌드는 구글 시험 번호를 쓴다. SKAdNetwork 목록은 퍼즐나이트와 같다.
 - 보상형 광고는 안드로이드·iOS 모두 켜져 있고(`adsSupported`), 동의 흐름(UMP)도 같다. 아이폰의 추적 허용(ATT) 창은 동의 확인 뒤 앱이 직접 띄운다(`lib/services/tracking.dart`). 개인정보 라벨 답은 `docs/APP_PRIVACY.md`.
-- 인앱 결제는 StoreKit 2로 두 스토어를 함께 지원한다. App Store 상품 5종·글·스크린샷은 초안으로 등록돼 있고 심사에는 내지 않았다.
+- 인앱 결제는 StoreKit 2로 두 스토어를 함께 지원한다. 15.20.3(181)과 상품 5종을 2027-01-01 App Store 심사에 냈다(운영 본부, 수동 출시, 173개 나라). 아이폰에서 추적 허용 창과 시험 구매는 아직 확인하지 않았다.
 
 사용자 확정 지시 · 2026-10-17:
 

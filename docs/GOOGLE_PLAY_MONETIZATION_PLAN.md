@@ -105,7 +105,7 @@
 - 앱 6849025688, 버전 1.0. 글 `Game-Management/play/ios_listings/purrtectors.json`, 스크린샷 `python tools/store_screenshots.py --ios`(원본 `store/ios/<언어>/<크기>/`).
 - 첫 인앱 상품은 앱 심사와 함께 낸다. 제출은 `Game-Management/play/ios_first_submit.mjs`이며 엔케님 지시가 있을 때만 한다. 공개 방식은 손으로 공개(MANUAL).
 - 시험 구매는 TestFlight 앱에서 한다. TestFlight 구매는 돈이 나가지 않는다.
-- 심사에 낼 빌드는 15.20.3(181)이다(2027-01-01 TestFlight). 아이폰 시험 구매는 아직 한 번도 하지 않았다. 남은 것: App Store 개인정보 라벨(콘솔 화면에서만 입력). 라벨 답은 `APP_PRIVACY.md`.
+- 15.20.3(181)을 2027-01-01 심사에 냈다. 아이폰 시험 구매는 아직 한 번도 하지 않았다. 개인정보 라벨 답은 `APP_PRIVACY.md`.
 
 ---
 
