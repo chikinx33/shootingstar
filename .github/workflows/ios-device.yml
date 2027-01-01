@@ -1,0 +1,129 @@
+# iPhone/iPad app for the owner's registered devices (ad hoc), for when TestFlight installs are blocked.
+# Started by hand only (gh workflow run ios-device.yml). Uploads nothing to Apple and releases nothing.
+# Same build and signing steps as ios-testflight.yml; only the export method differs.
+# This repository is public, so the app file leaves here encrypted (only the owner holds the private key,
+# Game-Management .local/ios_device/key.pem) and device ids are masked in the log.
+name: iOS device install
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-device
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      KEY_ID: ${{ secrets.APP_STORE_KEY_ID }}
+      ISSUER_ID: ${{ secrets.APP_STORE_ISSUER_ID }}
+      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.5
+          channel: stable
+          cache: true
+      - name: Use the iPhone sound files
+        run: |
+          test "$(ls assets/audio/*.ogg | wc -l)" -eq "$(ls ios/audio/*.m4a | wc -l)"
+          rm assets/audio/*.ogg
+          cp ios/audio/*.m4a assets/audio/
+      # Optional: without the secret the app is built with statistics off.
+      - name: Google Analytics settings
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          if [ -n "$PLIST_B64" ]; then
+            printf '%s' "$PLIST_B64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            plutil -lint ios/Runner/GoogleService-Info.plist
+          else
+            echo "::warning::GOOGLE_SERVICE_INFO_PLIST_B64 is not set: statistics stay off in this build"
+          fi
+      - run: flutter pub get
+      - name: Generate the Xcode settings
+        run: flutter build ios --release --config-only --no-codesign
+      - name: App Store Connect key
+        env:
+          KEY_P8: ${{ secrets.APP_STORE_KEY_P8 }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY_P8" > "$KEY_PATH"
+          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+      # Unsigned archive: automatic signing here wants a development profile (a registered iPhone).
+      # The export below signs for distribution.
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="$TEAM_ID"
+      # Apple rejects ad hoc signatures left on prebuilt Google frameworks (ITMS-90035).
+      - name: Drop the ad hoc signatures
+        run: |
+          for FRAMEWORK in "$RUNNER_TEMP"/Runner.xcarchive/Products/Applications/Runner.app/Frameworks/*.framework; do
+            echo "== $(basename "$FRAMEWORK")"
+            codesign --remove-signature "$FRAMEWORK" || true
+            rm -rf "$FRAMEWORK/_CodeSignature"
+          done
+      - name: Sign for the registered devices
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>release-testing</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>thinning</key><string>&lt;none&gt;</string>
+          </dict></plist>
+          PLIST
+          sed -i '' 's/^ *//' "$RUNNER_TEMP/ExportOptions.plist"
+          STATUS=0
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" > "$RUNNER_TEMP/export.log" 2>&1 || STATUS=$?
+          sed -E 's/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}/(device)/g' "$RUNNER_TEMP/export.log" | tail -60
+          exit $STATUS
+      - name: Encrypt the app file
+        run: |
+          cat > "$RUNNER_TEMP/pub.pem" <<'PEM'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA1kYi2YbeG3VZiGKSKT9l
+          1IPySAMM9uUlTe1qaXrlkpurYAOwtH+yIBqVHVLcAqwWJ1C3U5QfZVFTpXEe1xgZ
+          3ZFbzhGhYCxCdDTVsey4vHX9ncDBWZi+a4ywH8of0JSLVSWr3daAyW+iF97qHZXr
+          +FKBjtJt8W6dBGiUvPgpFDOMNamVLTYUhl2SYLDlheNWd9EXML+aAeGMWlpFYLnN
+          9k+pnv3rXHgqgCfDSFqT/fEhAm99XxUtV1LV2P89SJtYi1fmSFNIwKE3Rgztz9ji
+          1Ts359GyrPp5oC9aPydf+kR/8qeftqkp2X5G6hDhgcoO0HNpmshuYy7vlzlDL9CJ
+          eTfVU7XdcPiHxVVX/58TWTYR5/7i6UnBjuviKSBZEwqRnRxxNcoC2pPQpr+73tfE
+          2vejlrmUne6/VO2K1mYbqp0B4sdr2UNCcIY5O9RiLwzQJTcBklKqkynt972tIZG/
+          gGnBIZqWL3E65SeXJ6adecyghiEUfku2s3VUKce4CPVHAgMBAAE=
+          -----END PUBLIC KEY-----
+          PEM
+          sed -i '' 's/^ *//' "$RUNNER_TEMP/pub.pem"
+          mkdir "$RUNNER_TEMP/out"
+          openssl rand -hex 32 > "$RUNNER_TEMP/pass"
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/pass" -in "$RUNNER_TEMP"/export/*.ipa -out "$RUNNER_TEMP/out/app.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/pub.pem" -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/pass" -out "$RUNNER_TEMP/out/pass.enc"
+          rm "$RUNNER_TEMP/pass"
+          ls -l "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: ${{ runner.temp }}/out
+          retention-days: 1
+          if-no-files-found: error
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
